@@ -35,6 +35,8 @@ adb shell pm grant $PKG android.permission.CAMERA
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell settings put global hide_error_dialogs 1
 adb emu sensor set acceleration 9.81:0:0
+# This emulator's rotation sensor jumps while nothing moves, which swings every window out of view.
+adb shell setprop debug.nexus.fixed_head 1
 sleep 20
 
 # Start Shizuku exactly as its ADB instructions do: as the shell user, never as root.
@@ -90,7 +92,8 @@ adb shell am force-stop $PKG
 sleep 8
 check "no Nexus display is left after Nexus stops" bash -c "! adb shell dumpsys display | grep -q '\"nexus-native\"'"
 
-# Back, from a physical keyboard's Escape key, takes the same path as the window's Back button.
+# The window's own Back button, pressed on the screen. It takes the same path as a pinch on it.
+# (A keyboard or controller is not tested: Android sends its keys to whichever display has focus.)
 reopen() {
   adb shell am force-stop $PKG
   adb shell am force-stop $TARGET
@@ -102,8 +105,10 @@ reopen() {
 check "open the app again" reopen
 check "it starts on a new private display" wait_log "target created on display [1-9]" 90
 sleep 20
-adb shell input keyevent KEYCODE_ESCAPE
-check "Back reaches the app" wait_log "target got back" 40
+adb exec-out screencap -p > e2e/native-before-back.png
+# Where the button is drawn on this 2400x1080 test screen, straight ahead.
+adb shell input swipe $((W * 289 / 720)) $((H * 286 / 324)) $((W * 289 / 720)) $((H * 286 / 324)) 150
+check "the window's Back button reaches the app" wait_log "target got back" 40
 
 # Stopping Shizuku must close the window with a message and leave Nexus running.
 check "open the app a third time" reopen

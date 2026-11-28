@@ -258,7 +258,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         stereo = intent.getBooleanExtra(EXTRA_HEADSET, false)
 
         head = HeadTracker(this)
-        head.fixed = intent.getBooleanExtra("fixedHead", false)
+        head.fixed = intent.getBooleanExtra("fixedHead", false) || testHoldsHead()
         if (head.fixed) Log.i("NexusXR", "Head tracking held still for testing")
         hands = HandTracker(this, settings.gpuTracking)
         if (hands.gpuCrashed) {
@@ -484,6 +484,16 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
     }
 
     /** Direction and, with walk-around tracking, position. Called from the main and GL threads. */
+    /**
+     * Emulator tests that must go through Nexus's own screens cannot pass an extra this far, so debug builds
+     * also read a system property that only `adb` can set.
+     */
+    @SuppressLint("PrivateApi")
+    private fun testHoldsHead(): Boolean = applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0 && runCatching {
+        Class.forName("android.os.SystemProperties").getMethod("get", String::class.java)
+            .invoke(null, "debug.nexus.fixed_head") == "1"
+    }.getOrDefault(false)
+
     private fun currentPose(): Pose6 {
         val sensor = head.orientation()
         return renderer.walk?.fusion?.pose(sensor) ?: Pose6(sensor, Vec3(0f, 0f, 0f))
