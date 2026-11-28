@@ -21,6 +21,8 @@ finish() {
   echo "=== display and buffer messages"
   cat e2e/display.txt 2>/dev/null
   grep -iE "bufferqueue|surfacetexture|updateTexImage|nexus-native|nexus-[0-9]|VirtualDisplay" e2e/logcat-first.txt | tail -60
+  echo "=== first run: what Nexus and the test app did"
+  grep -E " (NexusXR|NexusNative|NexusProbe|ActivityTaskManager|InputDispatcher|InputManager|AndroidRuntime) *:" e2e/logcat-first.txt | grep -vE "\bat |Head yaw|UnsatisfiedLink" | sed -n '/open the setup/,$p;p' | tail -120
   echo "=== results"; cat e2e/result.txt
   exit $fail
 }
@@ -75,6 +77,8 @@ adb shell "dumpsys display | grep -i -A3 nexus-native; dumpsys SurfaceFlinger --
 check "the app's red screen is visible inside the Nexus window" python3 $here/colour.py e2e/native-window-red.png red
 # A screen touch takes the same ray, window and injection path as a pinch.
 adb shell input swipe $((W / 2)) $((H / 2)) $((W / 2)) $((H / 2)) 600
+sleep 2
+adb exec-out screencap -p > e2e/native-window-tapped.png
 check "a tap on the window reaches the app" wait_log "target tapped" 30
 sleep 12
 adb exec-out screencap -p > e2e/native-window-green.png
