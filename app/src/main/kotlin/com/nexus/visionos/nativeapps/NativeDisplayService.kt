@@ -29,7 +29,7 @@ private const val TAG = "NexusNative"
 private const val MAX_DISPLAYS = 2
 
 /**
- * Runs in a separate process that Shizuku starts with the shell identity. It only answers this
+ * Runs in a separate process that [ServerMain] starts with the shell identity. It only answers this
  * app, only touches displays it created, and never types into system or security screens.
  */
 @Keep

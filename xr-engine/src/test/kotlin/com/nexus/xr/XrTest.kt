@@ -905,17 +905,35 @@ class XrTest {
     }
 
     @Test fun nativeSetupAsksForOneStepAtATime() {
-        val ready = ShizukuStatus(34, installed = true, running = true, version = 13, granted = true, uid = 2000)
-        assertEquals(NativeState.READY, NativeApps.state(ready))
-        assertEquals(NativeState.OLD_ANDROID, NativeApps.state(ready.copy(sdk = 30)))
-        assertEquals(NativeState.INSTALL_SHIZUKU, NativeApps.state(ShizukuStatus(34, installed = false, running = false)))
-        assertEquals(NativeState.START_SHIZUKU, NativeApps.state(ShizukuStatus(34, installed = true, running = false)))
-        assertEquals(NativeState.UPDATE_SHIZUKU, NativeApps.state(ready.copy(version = 12)))
-        // Revoked permission and a stopped service both leave the ready state.
-        assertEquals(NativeState.CONNECT, NativeApps.state(ready.copy(granted = false)))
-        assertEquals(NativeState.DENIED, NativeApps.state(ready.copy(granted = false, deniedForGood = true)))
-        assertEquals(NativeState.START_SHIZUKU, NativeApps.state(ready.copy(running = false)))
-        assertEquals(NativeState.WRONG_IDENTITY, NativeApps.state(ready.copy(uid = 0)))
+        val fresh = LinkStatus(34, developerOptions = false, paired = false)
+        assertEquals(NativeState.DEVELOPER_OPTIONS, NativeApps.state(fresh))
+        assertEquals(NativeState.PAIR, NativeApps.state(fresh.copy(developerOptions = true)))
+        val paired = fresh.copy(developerOptions = true, paired = true)
+        assertEquals(NativeState.CONNECT, NativeApps.state(paired))
+        assertEquals(NativeState.CONNECTING, NativeApps.state(paired.copy(connecting = true)))
+        assertEquals(NativeState.READY, NativeApps.state(paired.copy(serverUid = 2000)))
+        // A helper that is already running stays usable, but root is never accepted.
+        assertEquals(NativeState.READY, NativeApps.state(paired.copy(developerOptions = false, serverUid = 2000)))
+        assertEquals(NativeState.CONNECT, NativeApps.state(paired.copy(serverUid = 0)))
+        assertEquals(NativeState.OLD_ANDROID, NativeApps.state(paired.copy(sdk = 30, serverUid = 2000)))
+    }
+
+    @Test fun pairingCodesAreSixDigits() {
+        assertEquals("123456", NativeApps.pairingCode(" 123 456\n"))
+        assertEquals("007007", NativeApps.pairingCode("007-007"))
+        for (bad in listOf("", "12345", "1234567", "12345a", "١٢٣٤٥٦")) assertNull(bad, NativeApps.pairingCode(bad))
+    }
+
+    @Test fun theOnlyDebugCommandStartsNexusOwnHelper() {
+        val token = "0123456789abcdef".repeat(2)
+        val path = "/data/app/~~Ab_c-1==/com.nexus.visionos-x+y==/base.apk"
+        val command = NativeApps.serverCommand(path, token, 0)
+        assertTrue(command.startsWith("CLASSPATH='$path' setsid /system/bin/app_process "))
+        assertTrue(command.contains(" ${NativeApps.SERVER_CLASS} $token 0 "))
+        for ((p, t) in listOf("/a';reboot;'.apk" to token, "/a b.apk" to token, "relative.apk" to token,
+            path to "short", path to "z".repeat(32), path to "a".repeat(31) + ";"))
+            assertThrows(IllegalArgumentException::class.java) { NativeApps.serverCommand(p, t, 0) }
+        assertThrows(IllegalArgumentException::class.java) { NativeApps.serverCommand(path, token, -1) }
     }
 
     @Test fun securityScreensAreProtectedFromInput() {

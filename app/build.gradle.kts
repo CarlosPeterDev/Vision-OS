@@ -37,14 +37,17 @@ android {
     kotlinOptions { jvmTarget = "17" }
     androidResources { noCompress += "task" }
     buildFeatures { aidl = true }
+    packaging { resources { excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF" } }
 }
 dependencies {
     implementation(project(":audio-engine"))
     implementation(project(":ai-assistant"))
     implementation(project(":xr-engine"))
-    // Optional Native Apps support (MIT licence).
-    implementation("dev.rikka.shizuku:api:13.1.5")
-    implementation("dev.rikka.shizuku:provider:13.1.5")
+    // Optional Android app windows: pairing with this phone's own Wireless debugging.
+    // Licences are listed in docs/THIRD_PARTY.md.
+    implementation("com.github.MuntashirAkon:libadb-android:3.1.1")
+    implementation("org.conscrypt:conscrypt-android:2.5.3")
+    implementation("org.bouncycastle:bcpkix-jdk15to18:1.81")
     implementation("com.google.mediapipe:tasks-vision:0.10.26")
     implementation("com.google.ar:core:1.57.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")

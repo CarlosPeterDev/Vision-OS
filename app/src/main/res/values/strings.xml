@@ -456,44 +456,16 @@
     <string name="app_native_apps">Android apps</string>
     <string name="app_native_window">Android app</string>
     <string name="native_open_setup">Android apps setup (optional)</string>
-    <string name="native_intro">This opens compatible apps already on your phone inside a Nexus window. It is optional and experimental. It uses Shizuku, a separate free app. Root is not needed, and Nexus’s own apps work without it. Not every app works: banking apps, protected video and some others may refuse.</string>
-    <string name="native_check_installed">Shizuku installed</string>
-    <string name="native_check_running">Shizuku service running</string>
-    <string name="native_check_granted">Nexus allowed in Shizuku</string>
-    <string name="native_check_ready">Ready to try apps</string>
-    <string name="native_state_old">Android apps in windows need Android 12 or newer. The rest of Nexus works on this phone.</string>
-    <string name="native_state_install">Next: install Shizuku from one of the official links.</string>
-    <string name="native_state_start">Next: start Shizuku. On Android 11 or newer: connect to Wi-Fi, turn on Developer options, open Shizuku, choose Pairing, then in Android’s Wireless debugging choose “Pair device with pairing code” and type the code into Shizuku’s notification. Go back to Shizuku and press Start. Only pair your own phone, and never send the code to anyone.</string>
-    <string name="native_state_update">Next: update Shizuku to version 13 or newer.</string>
-    <string name="native_state_connect">Next: press Connect and allow Nexus in Shizuku’s own dialog.</string>
-    <string name="native_state_denied">Permission was denied. Open Shizuku, go to authorised applications and allow Nexus.</string>
-    <string name="native_state_identity">Shizuku is running with root. Nexus only supports starting it with Wireless debugging or ADB.</string>
-    <string name="native_state_ready">Ready. Choose an app below. Each phone and app behaves differently, so this is not a promise that it will work.</string>
-    <string name="native_download">Official download page</string>
-    <string name="native_download_github">Official releases on GitHub</string>
-    <string name="native_open_shizuku">Open Shizuku</string>
-    <string name="native_developer_settings">Open Developer options</string>
-    <string name="native_connect">Connect</string>
-    <string name="native_guide">Official setup guide with pictures</string>
-    <string name="native_check_again">Check again</string>
     <string name="native_search">Search apps</string>
     <string name="native_open_in_nexus">Open %1$s in Nexus</string>
     <string name="native_cannot_open">This screen could not be opened on your phone.</string>
     <string name="native_help_title">Help</string>
-    <string name="native_help">• No developer options: in Android Settings, open About phone and tap Build number seven times. Menu names differ between phones.
-• After a restart Shizuku usually stops: start it again, then press Check again.
-• To turn this off or remove permission: open Shizuku, authorised applications, and switch Nexus off.
-• Black window or an app that will not open: that app may not support a second screen.
-• Nexus never sends touches to Settings, permission, install or Shizuku screens. Close the window and use the phone for those.
-• The window’s arrow button is Android Back. Typing from the Nexus keyboard works for English letters, numbers and symbols only.
-• Do not turn off any security protection to make an app work.</string>
     <string name="native_library_ready">Choose an app. The window’s arrow button is Back.</string>
     <string name="native_library_setup">Android apps need a one-time setup on the phone screen. Take the headset off first.</string>
     <string name="native_not_ready">Android apps are not ready. Check setup.</string>
     <string name="native_no_display">This phone did not allow a window for the app.</string>
     <string name="native_launch_refused">Android did not open this app in a window. Open it normally instead.</string>
     <string name="native_input_blocked">Input is blocked on this screen, or could not be sent. Use the phone for security screens.</string>
-    <string name="native_lost">The connection to Shizuku was lost, so the window closed.</string>
     <string name="native_latin_only">Only English letters, numbers and symbols can be typed into this app.</string>
     <string name="native_install_apk">Install an APK file</string>
     <string name="native_apk_reading">Reading the file…</string>
@@ -516,4 +488,41 @@ Only install files you trust. Android will ask you to confirm.</string>
     <string name="install_invalid">This is not a valid APK. Split APKs and AAB files are not supported.</string>
     <string name="install_space">There is not enough storage.</string>
     <string name="install_failed">The installation failed.</string>
+    <string name="native_intro">This opens compatible apps already on your phone inside a Nexus window. No other app is needed. It is optional and experimental, and uses this phone’s own Wireless debugging, which you pair once. Root is not needed. Not every app works: banking apps, protected video and some others may refuse.</string>
+    <string name="native_check_developer">Developer options on</string>
+    <string name="native_check_paired">Paired with this phone</string>
+    <string name="native_check_ready">Connected and ready</string>
+    <string name="native_state_old">Android apps in windows need Android 12 or newer. The rest of Nexus works on this phone.</string>
+    <string name="native_state_developer">Next: turn on Developer options. Open About phone and tap Build number seven times, then come back. Menu names differ between phones.</string>
+    <string name="native_state_pair">Next: pair once. Connect to Wi-Fi and tap “Start pairing”. In the screen that opens, turn on Wireless debugging, open it, and tap “Pair device with pairing code”. Keep that code on screen, pull down the notifications and type it into the Nexus notification. Only pair your own phone, and never send the code to anyone.</string>
+    <string name="native_state_connect">Next: connect to Wi-Fi, turn on Wireless debugging in Developer options, then press Connect.</string>
+    <string name="native_state_connecting">Connecting…</string>
+    <string name="native_state_ready">Ready. Choose an app below. Each phone and app behaves differently, so this is not a promise that it will work.</string>
+    <string name="native_about_phone">Open About phone</string>
+    <string name="native_developer_settings">Open Developer options</string>
+    <string name="native_connect">Connect</string>
+    <string name="native_forget">Turn off and delete the pairing</string>
+    <string name="native_guide">Android’s help for Wireless debugging</string>
+    <string name="native_check_again">Check again</string>
+    <string name="native_problem_wireless">Wireless debugging was not found. It needs Wi-Fi, and Android may turn it off after a restart or a network change.</string>
+    <string name="native_problem_not_paired">This phone no longer trusts the pairing. Pair again.</string>
+    <string name="native_problem_helper">Wireless debugging answered, but the Nexus helper did not start. This phone may not allow it.</string>
+    <string name="native_help">• After a restart, turn Wireless debugging on again, then press Connect. Pairing is normally needed only once.\n• Once connected, an app window keeps working while Nexus stays running, even if Wireless debugging is turned off.\n• Android shows a notice that wireless debugging is connected. Nexus closes that connection as soon as its helper has started.\n• To remove it completely: press “Turn off and delete the pairing”, then in Wireless debugging remove “Nexus Vision OS” from paired devices.\n• Some phones need “USB debugging (Security settings)” or similar for taps to work. Turn it off again when you stop using this feature.\n• Black window or an app that will not open: that app may not support a second screen.\n• Nexus never sends touches to Settings, permission or install screens. Close the window and use the phone for those.\n• The window’s arrow button is Android Back. Typing from the Nexus keyboard works for English letters, numbers and symbols only.\n• Do not turn off any security protection to make an app work.</string>
+    <string name="native_lost">The connection to the Nexus helper was lost, so the window closed.</string>
+    <string name="pair_channel">Pairing for Android app windows</string>
+    <string name="pair_title">Nexus pairing</string>
+    <string name="pair_start">Start pairing</string>
+    <string name="pair_started">Look for the Nexus notification while Android shows the pairing code.</string>
+    <string name="pair_waiting">In Wireless debugging, tap “Pair device with pairing code”.</string>
+    <string name="pair_found">Pairing screen found. Type its six-digit code here.</string>
+    <string name="pair_enter_code">Enter code</string>
+    <string name="pair_code_hint">Six-digit pairing code</string>
+    <string name="pair_here">Or, with Settings beside Nexus in split screen, type the code here:</string>
+    <string name="pair_now">Pair with this code</string>
+    <string name="pair_working">Pairing…</string>
+    <string name="pair_bad_code">A pairing code is six digits.</string>
+    <string name="pair_failed">Pairing failed. Keep Android’s pairing screen open and type its current code.</string>
+    <string name="pair_done">Paired. Open Nexus and press Connect.</string>
+    <string name="pair_ready">Paired and connected. Return to Nexus.</string>
+    <string name="pair_no_notification">Without notifications, use split screen and type the code below.</string>
 </resources>

@@ -4,7 +4,7 @@ import android.view.Surface;
 
 // The whole privileged interface. It deliberately has no way to run a command.
 interface INativeDisplayService {
-    // Shizuku's reserved transaction for stopping a user service.
+    // Stops the helper process.
     void destroy() = 16777114;
 
     // Returns the new display's id.

@@ -1,28 +1,45 @@
 package com.nexus.xr
 
 /** Where Native Apps setup stands. Each state has one next step. */
-enum class NativeState { OLD_ANDROID, INSTALL_SHIZUKU, START_SHIZUKU, UPDATE_SHIZUKU, CONNECT, DENIED, WRONG_IDENTITY, READY }
+enum class NativeState { OLD_ANDROID, DEVELOPER_OPTIONS, PAIR, CONNECT, CONNECTING, READY }
 
-/** What the phone and Shizuku report. */
-data class ShizukuStatus(
-    val sdk: Int, val installed: Boolean, val running: Boolean, val version: Int = 0,
-    val granted: Boolean = false, val deniedForGood: Boolean = false, val uid: Int = -1
+/** What the phone reports. [serverUid] is the identity of the running helper, or -1 without one. */
+data class LinkStatus(
+    val sdk: Int, val developerOptions: Boolean, val paired: Boolean,
+    val connecting: Boolean = false, val serverUid: Int = -1
 )
 
 object NativeApps {
     /** The platform checks behind this feature were only run from Android 12. */
     const val MIN_SDK = 31
-    private const val SHELL_UID = 2000
-    private const val MIN_SHIZUKU = 13
+    /** The identity Android debugging gives. Root is neither needed nor accepted. */
+    const val SHELL_UID = 2000
+    const val SERVER_CLASS = "com.nexus.visionos.nativeapps.ServerMain"
 
-    fun state(s: ShizukuStatus): NativeState = when {
+    fun state(s: LinkStatus): NativeState = when {
         s.sdk < MIN_SDK -> NativeState.OLD_ANDROID
-        !s.running -> if (s.installed) NativeState.START_SHIZUKU else NativeState.INSTALL_SHIZUKU
-        s.version < MIN_SHIZUKU -> NativeState.UPDATE_SHIZUKU
-        !s.granted -> if (s.deniedForGood) NativeState.DENIED else NativeState.CONNECT
-        // Root is neither needed nor supported.
-        s.uid != SHELL_UID -> NativeState.WRONG_IDENTITY
-        else -> NativeState.READY
+        s.serverUid == SHELL_UID -> NativeState.READY
+        s.connecting -> NativeState.CONNECTING
+        !s.developerOptions -> NativeState.DEVELOPER_OPTIONS
+        !s.paired -> NativeState.PAIR
+        else -> NativeState.CONNECT
+    }
+
+    /** The six digits of a pairing code as typed, with any spaces or dashes; null when it is not one. */
+    fun pairingCode(typed: CharSequence): String? =
+        typed.filterNot { it.isWhitespace() || it == '-' }.toString().takeIf { c -> c.length == 6 && c.all { it in '0'..'9' } }
+
+    /**
+     * The only command Nexus ever sends over Android debugging: start its own helper from its own APK.
+     * Nothing a person, a page or a model writes can reach it, and odd characters are refused outright.
+     */
+    fun serverCommand(apkPath: String, token: String, userId: Int): String {
+        require(apkPath.startsWith("/") && apkPath.endsWith(".apk") && apkPath.all { it.isLetterOrDigit() || it in "/._-=~+" }) { "Unexpected APK path" }
+        require(token.length == 32 && token.all { it in '0'..'9' || it in 'a'..'f' }) { "Bad token" }
+        require(userId >= 0)
+        // setsid keeps the helper alive after this debugging connection is closed again.
+        return "CLASSPATH='$apkPath' setsid /system/bin/app_process /system/bin --nice-name=nexus_apps " +
+            "$SERVER_CLASS $token $userId </dev/null >/dev/null 2>&1 & sleep 2; echo started"
     }
 
     private val PROTECTED = setOf(

@@ -1773,7 +1773,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             VoiceCommand.Photo -> capturePhoto()
             is VoiceCommand.Do -> return act(command.act)
             is VoiceCommand.Type -> {
-                // Voice and the AI model never drive another app (it runs through Shizuku).
+                // Voice and the AI model never drive another app (the helper has extra access).
                 if (focusedNative() != null) return false
                 return target()?.takeIf { it.hasTextFocus }?.type(command.text) == true
             }

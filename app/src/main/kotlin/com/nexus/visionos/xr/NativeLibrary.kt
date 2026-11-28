@@ -6,7 +6,7 @@ import android.text.TextWatcher
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.nexus.visionos.R
-import com.nexus.visionos.nativeapps.ShizukuLink
+import com.nexus.visionos.nativeapps.NativeLink
 import com.nexus.visionos.nativeapps.installedApps
 import com.nexus.xr.NativeState
 
@@ -17,6 +17,7 @@ internal fun nativeLibrary(context: Context, shell: Shell): SpatialApp {
     val apps by lazy { installedApps(context) }
     var shown: NativeState? = null
     var query = ""
+    var triedConnect = false
     val search = editor(context).apply { isSingleLine = true; hint = context.getString(R.string.native_search) }
     fun fill() {
         list.removeAllViews()
@@ -29,7 +30,12 @@ internal fun nativeLibrary(context: Context, shell: Shell): SpatialApp {
         }
     }
     fun refresh() {
-        val state = ShizukuLink.state(context)
+        val state = NativeLink.state(context)
+        // Once paired, opening this window is enough to connect.
+        if (state == NativeState.CONNECT && !triedConnect) {
+            triedConnect = true
+            NativeLink.connect(context) {}
+        }
         if (state == shown) return
         shown = state
         status.text = context.getString(if (state == NativeState.READY) R.string.native_library_ready else R.string.native_library_setup)

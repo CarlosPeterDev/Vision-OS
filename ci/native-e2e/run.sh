@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
-# Real Shizuku, real virtual display, real Nexus window, on an emulator. It uses a test app of our
-# own. It does not show behaviour on a physical phone or with other companies' apps.
+# Real Wireless debugging pairing, real helper process, real virtual display and real Nexus window,
+# on an emulator, with no other app installed to help. It uses a test app of our own. It does not show behaviour on a physical phone or with other companies' apps.
 set -uo pipefail
 PKG=com.nexus.visionos
-SHIZUKU=moe.shizuku.privileged.api
 TARGET=com.nexus.probetarget
 here=ci/native-e2e
 mkdir -p e2e
@@ -22,7 +21,7 @@ finish() {
   cat e2e/display.txt 2>/dev/null
   grep -iE "bufferqueue|surfacetexture|updateTexImage|nexus-native|nexus-[0-9]|VirtualDisplay" e2e/logcat-first.txt | tail -60
   echo "=== first run: what Nexus and the test app did"
-  grep -E " (NexusXR|NexusNative|NexusProbe|ActivityTaskManager|InputDispatcher|InputManager|AndroidRuntime) *:" e2e/logcat-first.txt | grep -vE "\bat |Head yaw|UnsatisfiedLink" | sed -n '/open the setup/,$p;p' | tail -120
+  grep -E " (adbd|AdbDebuggingManager|AdbService|NexusXR|NexusNative|NexusProbe|ActivityTaskManager|InputDispatcher|InputManager|AndroidRuntime) *:" e2e/logcat-first.txt | grep -vE "\bat |Head yaw|UnsatisfiedLink" | sed -n '/open the setup/,$p;p' | tail -120
   echo "=== results"; cat e2e/result.txt
   exit $fail
 }
@@ -30,8 +29,8 @@ finish() {
 adb wait-for-device
 adb install -r app/build/outputs/apk/debug/app-debug.apk || exit 1
 adb install -r ci/native-probe/out/target.apk || exit 1
-adb install -r e2e-input/shizuku.apk || exit 1
 adb shell pm grant $PKG android.permission.CAMERA
+adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell settings put global hide_error_dialogs 1
 adb emu sensor set acceleration 9.81:0:0
@@ -39,28 +38,82 @@ adb emu sensor set acceleration 9.81:0:0
 adb shell setprop debug.nexus.fixed_head 1
 sleep 20
 
-# Start Shizuku exactly as its ADB instructions do: as the shell user, never as root.
-adb shell monkey -p $SHIZUKU -c android.intent.category.LAUNCHER 1 > /dev/null
+ui() { python3 $here/ui.py "$@"; }
+shot() { adb exec-out screencap -p > "e2e/$1.png"; }
+helper_runs() { adb shell ps -A -o USER,ARGS | grep -qE '^shell .*nexus_apps'; }
+helper_gone() { for _ in $(seq 1 20); do helper_runs || return 0; sleep 1; done; return 1; }
+
+# Wireless debugging, switched on the way a person does it, including Android's own question.
+wireless_on() {
+  adb shell settings put global adb_wifi_enabled 1
+  sleep 4
+  ui tap "Allow" 8 || true
+  sleep 3
+  [ "$(adb shell settings get global adb_wifi_enabled | tr -d '\r')" = 1 ]
+}
+wireless_off() { adb shell settings put global adb_wifi_enabled 0; sleep 4; }
+
+adb shell settings put global development_settings_enabled 1
+adb shell svc wifi enable
 sleep 8
-dir=$(adb shell pm path $SHIZUKU | head -1 | tr -d '\r' | sed 's/^package://; s#/base.apk$##')
-adb shell "$dir/lib/x86_64/libshizuku.so" | tee e2e/shizuku-start.txt
-sleep 6
-check "Shizuku server is running as shell" bash -c "adb shell ps -A -o USER,NAME | grep -E '^shell +shizuku_server'"
+check "Wireless debugging turns on" wireless_on
+shot wireless
 adb shell input keyevent KEYCODE_HOME
 
 adb logcat -c
 adb shell am start -W -n $PKG/.MainActivity > /dev/null
 sleep 5
-check "open the setup screen from the main screen" python3 $here/ui.py tap "Android apps setup"
-check "setup shows the Connect step" wait_log "setup state CONNECT" 30
-adb exec-out screencap -p > e2e/setup-connect.png
-check "press Connect" python3 $here/ui.py tap "Connect"
+check "open the setup screen from the main screen" ui tap "Android apps setup"
+check "setup asks to pair" wait_log "setup state PAIR" 30
+shot setup-pair
+check "press Start pairing" ui tap "Start pairing"
+sleep 6
+shot developer-options
+check "open Wireless debugging in Android's settings" ui press "Wireless debugging" 60
+sleep 3
+check "open Android's pairing code screen" ui press "Pair device with pairing code" 40
+code=$(ui read '[0-9]{6}' 20)
+check "Android shows a pairing code" test -n "$code"
+check "Nexus finds the pairing screen by itself" wait_log "pairing screen found" 40
+shot pairing-code
+
+# The code goes into Nexus's notification, without leaving Android's pairing screen.
+type_code() {
+  adb shell cmd statusbar expand-notifications
+  sleep 3
+  ui tap "Enter code" 20 || return 1
+  sleep 2
+  adb shell input text "$1"
+  sleep 1
+  adb shell input keyevent KEYCODE_ENTER
+}
+wrong=$(printf '%06d' $(((10#${code:-0} + 1) % 1000000)))
+check "type a wrong code in the notification" type_code "$wrong"
+check "a wrong code is refused" wait_log "paired: false" 30
+adb shell cmd statusbar collapse
+sleep 3
+# Android may issue a new code after a failed attempt.
+code=$(ui read '[0-9]{6}' 8) || { ui press "Pair device with pairing code" 30; code=$(ui read '[0-9]{6}' 20); }
+sleep 3
+shot pairing-retry
+check "type the shown code in the notification" type_code "$code"
+shot notification
+check "pairing succeeds" wait_log "paired: true" 40
+check "Nexus starts its own helper" wait_log "service connected" 60
+check "the helper runs as shell, not root" helper_runs
+adb shell cmd statusbar collapse
+adb shell input keyevent KEYCODE_HOME
+sleep 2
+check "turn Wireless debugging off again" bash -c "adb shell settings put global adb_wifi_enabled 0"
+sleep 6
+check "the helper keeps running with Wireless debugging off" helper_runs
+adb logcat -c
+adb shell am start -W --activity-clear-top -n $PKG/.MainActivity > /dev/null
 sleep 4
-adb exec-out screencap -p > e2e/shizuku-dialog.png
-check "allow in Shizuku's own dialog" python3 $here/ui.py tap "Allow all the time"
+check "return to setup" ui tap "Android apps setup"
 check "setup reaches Ready" wait_log "setup state READY" 30
 sleep 4
-adb exec-out screencap -p > e2e/setup-ready.png
+shot setup-ready
 
 # Everything runs as the ordinary shell user, through the same buttons a person would press.
 read -r A B < <(adb shell wm size | grep -m1 'Physical size' | grep -o '[0-9]*x[0-9]*' | sed 's/x/ /')
@@ -73,11 +126,10 @@ continue_if_halted() {
     adb shell input tap $((W / 2)) $((H / 2)); sleep 8
   fi
 }
-open_in_nexus() { python3 $here/ui.py tap "Open Probe target in Nexus" 60; }
+open_in_nexus() { ui tap "Open Probe target in Nexus" 60; }
 
 adb logcat -c
 check "open the test app from the setup screen's list" open_in_nexus
-check "Nexus's own service connected" wait_log "service connected" 90
 check "private display created" wait_log "display [0-9]* created" 30
 check "test app opened on it" wait_log "native app open on display" 40
 check "test app reports that display" wait_log "target created on display [1-9]" 30
@@ -100,6 +152,19 @@ adb logcat -d > e2e/logcat-first.txt
 adb shell am force-stop $PKG
 sleep 8
 check "no Nexus display is left after Nexus stops" bash -c "! adb shell dumpsys display | grep -q '\"nexus-native\"'"
+check "the helper exits when Nexus stops" helper_gone
+
+# With the saved pairing and Wireless debugging off, setup says what is missing.
+adb logcat -c
+adb shell am start -W -n $PKG/.MainActivity > /dev/null
+sleep 4
+ui tap "Android apps setup"
+check "without Wireless debugging, setup says so" wait_log "connect failed: NO_WIRELESS_DEBUGGING" 40
+shot setup-no-wireless
+check "Wireless debugging turns on again" wireless_on
+adb logcat -c
+check "press Connect" ui tap "Connect" 30
+check "it reconnects without pairing again" wait_log "service connected" 60
 
 # The window's own Back button, pressed on the screen. It takes the same path as a pinch on it.
 # (A keyboard or controller is not tested: Android sends its keys to whichever display has focus.)
@@ -109,7 +174,7 @@ reopen() {
   adb logcat -c
   adb shell am start -W -n $PKG/.MainActivity > /dev/null
   sleep 4
-  python3 $here/ui.py tap "Android apps setup" && sleep 3 && open_in_nexus
+  ui tap "Android apps setup" && sleep 3 && open_in_nexus
 }
 check "open the app again" reopen
 check "it starts on a new private display" wait_log "target created on display [1-9]" 90
@@ -125,15 +190,26 @@ else
   check "the window's Back button reaches the app" wait_log "target got back" 40
 fi
 
-# Stopping Shizuku must close the window with a message and leave Nexus running.
+# Losing the helper must close the window with a message and leave Nexus running.
 check "open the app a third time" reopen
 if wait_log "native app open on display" 90; then
   sleep 8
-  adb shell "pkill -f shizuku_server"; adb shell "pkill -f $PKG:nativedisplay"
-  check "losing the service is noticed" wait_log "service disconnected" 30
+  adb shell "pkill -f nexus_apps"
+  check "losing the helper is noticed" wait_log "service disconnected" 30
   sleep 6
-  adb exec-out screencap -p > e2e/native-lost.png
-  check "Nexus keeps running without Shizuku" bash -c "adb shell pidof $PKG > /dev/null"
-else bad "reopen before stopping Shizuku"; fi
+  shot native-lost
+  check "Nexus keeps running without the helper" bash -c "adb shell pidof $PKG > /dev/null"
+else bad "reopen before stopping the helper"; fi
+
+# Turning the feature off deletes the pairing and stops the helper.
+adb shell am force-stop $PKG
+adb logcat -c
+adb shell am start -W -n $PKG/.MainActivity > /dev/null
+sleep 4
+ui tap "Android apps setup"
+check "connected again" wait_log "setup state READY" 60
+check "press Turn off" ui tap "Turn off and delete the pairing" 30
+check "setup asks to pair again" wait_log "setup state PAIR" 30
+check "the helper is stopped" helper_gone
 check "no crash" bash -c "! adb logcat -d | grep -A3 'FATAL EXCEPTION' | grep -q 'com.nexus'"
 finish

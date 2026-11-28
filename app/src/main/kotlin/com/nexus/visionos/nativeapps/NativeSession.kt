@@ -52,7 +52,7 @@ class NativeSession(
         }
     }
 
-    init { ShizukuLink.lostListeners += lost }
+    init { NativeLink.lostListeners += lost }
 
     private fun report(problem: NativeProblem) = main.post { if (!closed) onProblem(problem) }
 
@@ -72,7 +72,7 @@ class NativeSession(
         }
         if (connecting) return
         connecting = true
-        ShizukuLink.connect(context) { connected ->
+        NativeLink.connect(context) { connected ->
             connecting = false
             val drawOn = surface
             if (closed || drawOn == null) return@connect
@@ -170,7 +170,7 @@ class NativeSession(
         if (closed) return
         cancelTouch()
         closed = true
-        ShizukuLink.lostListeners -= lost
+        NativeLink.lostListeners -= lost
         val current = service
         service = null
         worker.execute {

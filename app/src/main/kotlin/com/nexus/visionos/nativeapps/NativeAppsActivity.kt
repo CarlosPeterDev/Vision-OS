@@ -2,6 +2,7 @@ package com.nexus.visionos.nativeapps
 
 import android.app.AlertDialog
 import android.app.PendingIntent
+import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageInfo
 import android.content.pm.PackageInstaller
@@ -11,6 +12,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.util.Log
+import android.text.InputType
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -29,7 +31,6 @@ import com.nexus.xr.installOutcome
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import rikka.shizuku.Shizuku
 import java.io.File
 import java.security.MessageDigest
 
@@ -47,9 +48,14 @@ class NativeAppsActivity : ComponentActivity() {
     private var query = ""
     private var apps: List<InstalledApp> = emptyList()
 
-    private val received = Shizuku.OnBinderReceivedListener { refresh() }
-    private val dead = Shizuku.OnBinderDeadListener { refresh() }
-    private val permission = Shizuku.OnRequestPermissionResultListener { _, _ -> refresh() }
+    private val changed: () -> Unit = { refresh() }
+    /** Connecting by itself is tried once each time the screen is opened. */
+    private var triedConnect = false
+    private var codeBox: EditText? = null
+
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) startPairing() else installNote.setText(R.string.pair_no_notification)
+    }
 
     private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(::review) }
 
@@ -75,23 +81,20 @@ class NativeAppsActivity : ComponentActivity() {
             label(getString(R.string.native_help_title), 19f)
             label(getString(R.string.native_help))
         })
-        Shizuku.addBinderReceivedListenerSticky(received)
-        Shizuku.addBinderDeadListener(dead)
-        Shizuku.addRequestPermissionResultListener(permission)
+        NativeLink.changeListeners += changed
         handleInstall(intent)
     }
 
     override fun onResume() {
         super.onResume()
         shown = null
+        triedConnect = false
         refresh()
         loadApps()
     }
 
     override fun onDestroy() {
-        Shizuku.removeBinderReceivedListener(received)
-        Shizuku.removeBinderDeadListener(dead)
-        Shizuku.removeRequestPermissionResultListener(permission)
+        NativeLink.changeListeners -= changed
         super.onDestroy()
     }
 
@@ -103,49 +106,105 @@ class NativeAppsActivity : ComponentActivity() {
     }
 
     private fun refresh(): Unit = runOnUiThread {
-        val status = ShizukuLink.status(this)
+        val status = NativeLink.status(this)
         val state = com.nexus.xr.NativeApps.state(status)
         Log.i("NexusNative", "setup state $state")
         fun line(done: Boolean, text: Int) = (if (done) "✔ " else "○ ") + getString(text)
+        val ready = state == NativeState.READY
         checklist.text = listOf(
-            line(status.installed || status.running, R.string.native_check_installed),
-            line(status.running, R.string.native_check_running),
-            line(status.granted, R.string.native_check_granted),
-            line(state == NativeState.READY, R.string.native_check_ready)
+            line(status.developerOptions || ready, R.string.native_check_developer),
+            line(status.paired || ready, R.string.native_check_paired),
+            line(ready, R.string.native_check_ready)
         ).joinToString("\n")
-        if (state == shown) return@runOnUiThread
-        shown = state
-        next.setText(
+        if (state == NativeState.CONNECT && !triedConnect) {
+            triedConnect = true
+            NativeLink.connect(this) {}
+            return@runOnUiThread
+        }
+        val guidance = getString(
             when (state) {
                 NativeState.OLD_ANDROID -> R.string.native_state_old
-                NativeState.INSTALL_SHIZUKU -> R.string.native_state_install
-                NativeState.START_SHIZUKU -> R.string.native_state_start
-                NativeState.UPDATE_SHIZUKU -> R.string.native_state_update
+                NativeState.DEVELOPER_OPTIONS -> R.string.native_state_developer
+                NativeState.PAIR -> R.string.native_state_pair
                 NativeState.CONNECT -> R.string.native_state_connect
-                NativeState.DENIED -> R.string.native_state_denied
-                NativeState.WRONG_IDENTITY -> R.string.native_state_identity
+                NativeState.CONNECTING -> R.string.native_state_connecting
                 NativeState.READY -> R.string.native_state_ready
             }
         )
+        val failure = when (NativeLink.problem.takeUnless { ready }) {
+            null -> null
+            LinkProblem.NO_WIRELESS_DEBUGGING -> R.string.native_problem_wireless
+            LinkProblem.NOT_PAIRED -> R.string.native_problem_not_paired
+            LinkProblem.PAIRING_FAILED -> R.string.pair_failed
+            LinkProblem.HELPER_FAILED -> R.string.native_problem_helper
+        }
+        next.text = if (failure == null) guidance else getString(failure) + "\n\n" + guidance
+        if (state == shown) return@runOnUiThread
+        shown = state
         actions.removeAllViews()
+        codeBox = null
         when (state) {
-            NativeState.INSTALL_SHIZUKU, NativeState.UPDATE_SHIZUKU -> {
-                actions.button(getString(R.string.native_download)) { web("https://shizuku.rikka.app/download/") }
-                actions.button(getString(R.string.native_download_github)) { web("https://github.com/RikkaApps/Shizuku/releases") }
+            NativeState.DEVELOPER_OPTIONS -> {
+                actions.button(getString(R.string.native_about_phone)) { start(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS)) }
+                actions.button(getString(R.string.native_developer_settings)) { openDeveloperSettings() }
             }
-            NativeState.START_SHIZUKU -> {
-                actions.button(getString(R.string.native_open_shizuku)) { openShizuku() }
-                actions.button(getString(R.string.native_developer_settings)) {
-                    start(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
-                }
+            NativeState.PAIR -> pairingControls()
+            NativeState.CONNECT -> {
+                actions.button(getString(R.string.native_connect)) { NativeLink.connect(this) {} }
+                actions.button(getString(R.string.native_developer_settings)) { openDeveloperSettings() }
+                actions.button(getString(R.string.native_forget)) { NativeLink.forget(this) }
             }
-            NativeState.CONNECT -> actions.button(getString(R.string.native_connect)) { ShizukuLink.requestPermission() }
-            NativeState.DENIED -> actions.button(getString(R.string.native_open_shizuku)) { openShizuku() }
+            NativeState.READY -> actions.button(getString(R.string.native_forget)) { NativeLink.forget(this) }
             else -> {}
         }
-        actions.button(getString(R.string.native_guide)) { web("https://shizuku.rikka.app/guide/setup/") }
-        actions.button(getString(R.string.native_check_again)) { shown = null; refresh() }
+        if (state != NativeState.OLD_ANDROID) {
+            actions.button(getString(R.string.native_guide)) {
+                web("https://developer.android.com/tools/adb#connect-to-a-device-over-wi-fi")
+            }
+            actions.button(getString(R.string.native_check_again)) { shown = null; triedConnect = false; refresh() }
+        }
         fillApps()
+    }
+
+    private fun pairingControls() {
+        actions.button(getString(R.string.pair_start)) {
+            val allowed = Build.VERSION.SDK_INT < 33 ||
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+            if (allowed) startPairing() else notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        // Without notifications, the code can be typed here with Settings beside Nexus in split screen.
+        actions.label(getString(R.string.pair_here))
+        val box = EditText(this).apply {
+            hint = getString(R.string.pair_code_hint)
+            inputType = InputType.TYPE_CLASS_NUMBER
+            isSingleLine = true
+        }
+        actions.addView(box)
+        codeBox = box
+        actions.button(getString(R.string.pair_now)) {
+            val code = com.nexus.xr.NativeApps.pairingCode(box.text)
+            if (code == null) installNote.setText(R.string.pair_bad_code)
+            else {
+                installNote.setText(R.string.pair_working)
+                NativeLink.pair(this, code, null) { paired -> installNote.text = ""; if (paired) triedConnect = false; refresh() }
+            }
+        }
+    }
+
+    private fun startPairing() {
+        PairingService.start(this)
+        installNote.setText(R.string.pair_started)
+        openDeveloperSettings()
+    }
+
+    private fun openDeveloperSettings() {
+        // Asks Settings to scroll to and highlight Wireless debugging; phones that ignore this still open the list.
+        val highlight = Bundle().apply { putString(":settings:fragment_args_key", "toggle_adb_wireless") }
+        start(
+            Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
+                .putExtra(":settings:fragment_args_key", "toggle_adb_wireless")
+                .putExtra(":settings:show_fragment_args", highlight)
+        )
     }
 
     private fun fillApps() {
@@ -163,11 +222,6 @@ class NativeAppsActivity : ComponentActivity() {
     }
 
     private fun web(url: String) = start(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-
-    private fun openShizuku() {
-        val intent = packageManager.getLaunchIntentForPackage(SHIZUKU_PACKAGE)
-        if (intent != null) start(intent) else installNote.setText(R.string.native_cannot_open)
-    }
 
     // ---- Installing an APK, always through Android's own confirmation ----
 

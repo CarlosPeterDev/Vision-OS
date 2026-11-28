@@ -456,44 +456,16 @@
     <string name="app_native_apps">تطبيقات أندرويد</string>
     <string name="app_native_window">تطبيق أندرويد</string>
     <string name="native_open_setup">إعداد تطبيقات أندرويد (اختياري)</string>
-    <string name="native_intro">الميزة دي بتفتح التطبيقات المتوافقة اللي على موبايلك جوه نافذة Nexus. اختيارية وتجريبية. بتستخدم Shizuku وهو تطبيق مجاني منفصل. مش محتاج روت، وتطبيقات Nexus نفسها شغالة من غيره. مش كل التطبيقات هتشتغل: تطبيقات البنوك والفيديو المحمي وغيرها ممكن ترفض.</string>
-    <string name="native_check_installed">Shizuku متثبت</string>
-    <string name="native_check_running">خدمة Shizuku شغالة</string>
-    <string name="native_check_granted">Nexus مسموح له في Shizuku</string>
-    <string name="native_check_ready">جاهز تجرب التطبيقات</string>
-    <string name="native_state_old">فتح تطبيقات أندرويد في نوافذ محتاج أندرويد 12 أو أحدث. باقي Nexus شغال على موبايلك.</string>
-    <string name="native_state_install">الخطوة الجاية: ثبت Shizuku من واحد من الروابط الرسمية.</string>
-    <string name="native_state_start">الخطوة الجاية: شغل Shizuku. على أندرويد 11 أو أحدث: اتصل بالواي فاي، فعل خيارات المطور، افتح Shizuku واختار Pairing، وبعدين من Wireless debugging في إعدادات أندرويد اختار “Pair device with pairing code” واكتب الكود في إشعار Shizuku. ارجع لـ Shizuku ودوس Start. اقرن موبايلك أنت بس، ومتبعتش الكود لأي حد.</string>
-    <string name="native_state_update">الخطوة الجاية: حدث Shizuku لإصدار 13 أو أحدث.</string>
-    <string name="native_state_connect">الخطوة الجاية: دوس اتصال واسمح لـ Nexus من رسالة Shizuku نفسها.</string>
-    <string name="native_state_denied">الإذن اترفض. افتح Shizuku وادخل على التطبيقات المصرح لها واسمح لـ Nexus.</string>
-    <string name="native_state_identity">Shizuku شغال بصلاحيات روت. Nexus بيدعم تشغيله بـ Wireless debugging أو ADB بس.</string>
-    <string name="native_state_ready">جاهز. اختار تطبيق من تحت. كل موبايل وكل تطبيق بيتصرف بشكل مختلف، فده مش ضمان إنه هيشتغل.</string>
-    <string name="native_download">صفحة التحميل الرسمية</string>
-    <string name="native_download_github">الإصدارات الرسمية على GitHub</string>
-    <string name="native_open_shizuku">افتح Shizuku</string>
-    <string name="native_developer_settings">افتح خيارات المطور</string>
-    <string name="native_connect">اتصال</string>
-    <string name="native_guide">دليل الإعداد الرسمي بالصور</string>
-    <string name="native_check_again">افحص تاني</string>
     <string name="native_search">دور على تطبيق</string>
     <string name="native_open_in_nexus">افتح %1$s في Nexus</string>
     <string name="native_cannot_open">الشاشة دي مفتحتش على موبايلك.</string>
     <string name="native_help_title">مساعدة</string>
-    <string name="native_help">• مفيش خيارات المطور: من إعدادات أندرويد افتح حول الهاتف ودوس على رقم الإصدار سبع مرات. أسامي القوايم بتختلف من موبايل للتاني.
-• بعد إعادة تشغيل الموبايل Shizuku غالباً بيقف: شغله تاني ودوس افحص تاني.
-• علشان تقفل الميزة أو تلغي الإذن: افتح Shizuku وادخل التطبيقات المصرح لها واقفل Nexus.
-• نافذة سودا أو تطبيق مبيفتحش: ممكن التطبيق مبيدعمش شاشة تانية.
-• Nexus عمره ما بيبعت لمسات لشاشات الإعدادات أو الأذونات أو التثبيت أو Shizuku. اقفل النافذة واستخدم الموبايل فيها.
-• زرار السهم في النافذة هو زرار الرجوع. الكتابة من كيبورد Nexus شغالة للحروف الإنجليزي والأرقام والرموز بس.
-• متقفلش أي حماية في الموبايل علشان تطبيق يشتغل.</string>
     <string name="native_library_ready">اختار تطبيق. زرار السهم في النافذة هو الرجوع.</string>
     <string name="native_library_setup">تطبيقات أندرويد محتاجة إعداد على شاشة الموبايل. اقلع النضارة الأول.</string>
     <string name="native_not_ready">تطبيقات أندرويد مش جاهزة. راجع الإعداد.</string>
     <string name="native_no_display">الموبايل مسمحش بنافذة للتطبيق.</string>
     <string name="native_launch_refused">أندرويد مفتحش التطبيق في نافذة. افتحه بالطريقة العادية.</string>
     <string name="native_input_blocked">اللمس ممنوع على الشاشة دي أو متبعتش. استخدم الموبايل في شاشات الأمان.</string>
-    <string name="native_lost">الاتصال بـ Shizuku اتقطع فالنافذة اتقفلت.</string>
     <string name="native_latin_only">الكتابة في التطبيق ده متاحة بالحروف الإنجليزي والأرقام والرموز بس.</string>
     <string name="native_install_apk">ثبت ملف APK</string>
     <string name="native_apk_reading">بيقرا الملف…</string>
@@ -516,4 +488,41 @@
     <string name="install_invalid">ده مش ملف APK سليم. ملفات APK المقسمة وملفات AAB مش مدعومة.</string>
     <string name="install_space">المساحة مش كفاية.</string>
     <string name="install_failed">التثبيت فشل.</string>
+    <string name="native_intro">الميزة دي بتفتح التطبيقات المتوافقة اللي على موبايلك جوه نافذة Nexus. مش محتاج أي تطبيق تاني. هي اختيارية وتجريبية، وبتستخدم Wireless debugging بتاع الموبايل نفسه وبتعمل اقتران مرة واحدة. مش محتاج روت. مش كل التطبيقات هتشتغل: تطبيقات البنوك والفيديو المحمي وغيرها ممكن ترفض.</string>
+    <string name="native_check_developer">خيارات المطور شغالة</string>
+    <string name="native_check_paired">مقترن بالموبايل ده</string>
+    <string name="native_check_ready">متصل وجاهز</string>
+    <string name="native_state_old">فتح تطبيقات أندرويد في نوافذ محتاج أندرويد 12 أو أحدث. باقي Nexus شغال على موبايلك.</string>
+    <string name="native_state_developer">الخطوة الجاية: شغل خيارات المطور. افتح حول الهاتف ودوس على رقم الإصدار سبع مرات وارجع هنا. أسامي القوايم بتختلف من موبايل للتاني.</string>
+    <string name="native_state_pair">الخطوة الجاية: اقترن مرة واحدة. اتصل بالواي فاي ودوس “ابدأ الاقتران”. في الشاشة اللي هتفتح شغل Wireless debugging وادخل عليه ودوس “Pair device with pairing code”. سيب الكود ظاهر، ونزل الإشعارات واكتبه في إشعار Nexus. اقرن موبايلك أنت بس ومتبعتش الكود لأي حد.</string>
+    <string name="native_state_connect">الخطوة الجاية: اتصل بالواي فاي، وشغل Wireless debugging من خيارات المطور، وبعدين دوس اتصال.</string>
+    <string name="native_state_connecting">بيتصل…</string>
+    <string name="native_state_ready">جاهز. اختار تطبيق من تحت. كل موبايل وكل تطبيق بيتصرف بشكل مختلف، فده مش ضمان إنه هيشتغل.</string>
+    <string name="native_about_phone">افتح حول الهاتف</string>
+    <string name="native_developer_settings">افتح خيارات المطور</string>
+    <string name="native_connect">اتصال</string>
+    <string name="native_forget">اقفل الميزة وامسح الاقتران</string>
+    <string name="native_guide">شرح أندرويد لـ Wireless debugging</string>
+    <string name="native_check_again">افحص تاني</string>
+    <string name="native_problem_wireless">Wireless debugging مش ظاهر. محتاج واي فاي، وأندرويد ممكن يقفله بعد إعادة التشغيل أو تغيير الشبكة.</string>
+    <string name="native_problem_not_paired">الموبايل مبقاش واثق في الاقتران. اقترن تاني.</string>
+    <string name="native_problem_helper">Wireless debugging رد، بس المساعد بتاع Nexus مشتغلش. ممكن الموبايل ده ميسمحش بكده.</string>
+    <string name="native_help">• بعد إعادة التشغيل شغل Wireless debugging تاني ودوس اتصال. الاقتران غالبًا محتاج مرة واحدة بس.\n• بعد الاتصال، نافذة التطبيق بتفضل شغالة طول ما Nexus شغال حتى لو قفلت Wireless debugging.\n• أندرويد بيعرض إشعار إن فيه اتصال debugging. Nexus بيقفل الاتصال ده أول ما المساعد يشتغل.\n• علشان تشيله خالص: دوس “اقفل الميزة وامسح الاقتران”، وبعدين من Wireless debugging امسح “Nexus Vision OS” من الأجهزة المقترنة.\n• بعض الموبايلات محتاجة “USB debugging (Security settings)” أو حاجة زيها علشان اللمس يشتغل. اقفلها تاني لما تبطل تستخدم الميزة.\n• نافذة سودا أو تطبيق مش بيفتح: غالبًا التطبيق مش بيدعم شاشة تانية.\n• Nexus عمره ما بيبعت لمس لشاشات الإعدادات أو الأذونات أو التثبيت. اقفل النافذة واستخدم الموبايل.\n• زرار السهم في النافذة هو رجوع أندرويد. الكتابة من كيبورد Nexus بالإنجليزي والأرقام والرموز بس.\n• متقفلش أي حماية علشان تشغل تطبيق.</string>
+    <string name="native_lost">الاتصال بمساعد Nexus اتقطع فالنافذة اتقفلت.</string>
+    <string name="pair_channel">الاقتران لنوافذ تطبيقات أندرويد</string>
+    <string name="pair_title">اقتران Nexus</string>
+    <string name="pair_start">ابدأ الاقتران</string>
+    <string name="pair_started">دور على إشعار Nexus وأندرويد بيعرض كود الاقتران.</string>
+    <string name="pair_waiting">من Wireless debugging دوس “Pair device with pairing code”.</string>
+    <string name="pair_found">لقينا شاشة الاقتران. اكتب الكود اللي من ست أرقام هنا.</string>
+    <string name="pair_enter_code">اكتب الكود</string>
+    <string name="pair_code_hint">كود الاقتران (ست أرقام)</string>
+    <string name="pair_here">أو، لو الإعدادات جنب Nexus في تقسيم الشاشة، اكتب الكود هنا:</string>
+    <string name="pair_now">اقترن بالكود ده</string>
+    <string name="pair_working">بيقترن…</string>
+    <string name="pair_bad_code">كود الاقتران ست أرقام.</string>
+    <string name="pair_failed">الاقتران فشل. سيب شاشة الاقتران مفتوحة واكتب الكود اللي ظاهر دلوقتي.</string>
+    <string name="pair_done">تم الاقتران. افتح Nexus ودوس اتصال.</string>
+    <string name="pair_ready">تم الاقتران والاتصال. ارجع لـ Nexus.</string>
+    <string name="pair_no_notification">من غير إشعارات، استخدم تقسيم الشاشة واكتب الكود تحت.</string>
 </resources>

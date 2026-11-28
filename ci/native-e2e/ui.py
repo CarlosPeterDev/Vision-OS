@@ -1,4 +1,9 @@
-"""Taps a control on the emulator by its visible text. Usage: ui.py tap 'text' [seconds]"""
+"""Finds a control on the emulator by what it says.
+
+ui.py tap 'text' [seconds]     tap a clickable control containing the text
+ui.py press 'text' [seconds]   tap where the text is, for rows whose title is not itself clickable
+ui.py read 'regex' [seconds]   print the first text that fully matches
+"""
 import re, subprocess, sys, time
 import xml.etree.ElementTree as ET
 
@@ -10,24 +15,31 @@ def nodes():
     except ET.ParseError:
         return []
 
-wanted, limit = sys.argv[2].lower(), float(sys.argv[3]) if len(sys.argv) > 3 else 40
+mode, wanted = sys.argv[1], sys.argv[2]
+limit = float(sys.argv[3]) if len(sys.argv) > 3 else 40
 end = time.time() + limit
 seen = []
 while time.time() < end:
     found = nodes()
     seen = [n.get('text') for n in found if n.get('text')]
     for node in found:
-        if wanted in (node.get('text') or '').lower() and node.get('clickable') == 'true':
+        if mode == 'read':
+            if re.fullmatch(wanted, node.get('text') or ''):
+                print(node.get('text'))
+                sys.exit(0)
+            continue
+        said = ((node.get('text') or '') + ' ' + (node.get('content-desc') or '')).lower()
+        if wanted.lower() in said and (mode == 'press' or node.get('clickable') == 'true'):
             x1, y1, x2, y2 = map(int, re.findall(r'\d+', node.get('bounds')))
             if y2 - y1 > 4:
                 subprocess.run(['adb', 'shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2)])
-                print('tapped', node.get('text'))
+                print('tapped', said, file=sys.stderr)
                 sys.exit(0)
     # The test phone is held sideways, so swipe within whatever size the screen is right now.
-    if found:
+    if found and mode != 'read':
         _, _, width, height = map(int, re.findall(r'\d+', found[0].get('bounds')))
         x, y = str(width // 2), (height * 3 // 4, height // 3)
         subprocess.run(['adb', 'shell', 'input', 'swipe', x, str(y[0]), x, str(y[1]), '400'])
     time.sleep(2)
-print('not found:', wanted, '| on screen:', seen[:30])
+print('not found:', wanted, '| on screen:', seen[:40], file=sys.stderr)
 sys.exit(1)

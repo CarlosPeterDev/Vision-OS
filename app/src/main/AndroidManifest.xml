@@ -18,7 +18,6 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
-        <package android:name="moe.shizuku.privileged.api" />
     </queries>
 
     <!-- Only for "Install an APK file": Android still asks the user to confirm every installation. -->
@@ -27,6 +26,9 @@
     <!-- For the user's own reminders; both are optional to the rest of the app. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- Keeps the pairing notification's code box alive while Android's pairing screen is open. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
 
     <application
         android:allowBackup="false"
@@ -48,13 +50,13 @@
         </activity>
         <activity android:name=".SettingsActivity" />
         <activity android:name=".nativeapps.NativeAppsActivity" android:launchMode="singleTop" />
-        <!-- Required by Shizuku. Only the system and Shizuku hold the permission that guards it. -->
+        <service android:name=".nativeapps.PairingService" android:exported="false" android:foregroundServiceType="shortService" />
+        <!-- For Nexus's own helper process only. Ordinary apps cannot hold this permission, and the
+             provider also checks the caller and a one-time token. -->
         <provider
-            android:name="rikka.shizuku.ShizukuProvider"
-            android:authorities="${applicationId}.shizuku"
-            android:enabled="true"
+            android:name=".nativeapps.ServerLinkProvider"
+            android:authorities="${applicationId}.helper"
             android:exported="true"
-            android:multiprocess="false"
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
         <activity android:name=".PassthroughActivity" />
         <activity
