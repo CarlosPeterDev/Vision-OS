@@ -81,8 +81,7 @@ internal class LibraryPanel(private val context: Context, private val shell: She
                     .also { it.contentDescription = context.getString(R.string.library_speak) }
             }
             chips = row(height = context.px(42)) {}
-            val scroll = context.scrolling { list = this }
-            addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+            scrollingArea { list = this }
             row(height = context.px(42)) {
                 key(context.getString(R.string.library_places)) { places = !places; fill() }
                 key(context.getString(R.string.app_center)) { shell.open(AppType.CENTER) }

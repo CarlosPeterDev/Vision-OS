@@ -54,8 +54,7 @@ internal fun nativeLibrary(context: Context, shell: Shell): SpatialApp {
             key(context.getString(R.string.app_keyboard)) { shell.nativeKeyboard() }
             key(context.getString(R.string.native_open_setup)) { shell.openNativeSetup() }
         }
-        val scroll = context.scrolling { list = this }
-        addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        scrollingArea { list = this }
     }
     val stop = ticker(2000) { refresh() }
     return SpatialApp(view, stop)

@@ -151,8 +151,7 @@ internal fun controlCenter(context: Context, shell: Shell): SpatialApp {
         exitWasArmed = exitPress.armed(SystemClock.uptimeMillis())
         if (places) {
             Log.i("NexusXR", "Control Center lists places")
-            val list = context.scrolling { placeRows(shell) { build() } }
-            tiles.addView(list, LinearLayout.LayoutParams(-1, 0, 1f))
+            tiles.scrollingArea { placeRows(shell) { build() } }
             tiles.row(height = context.px(44)) { key(context.getString(R.string.library_back)) { places = false; build() } }
             return
         }

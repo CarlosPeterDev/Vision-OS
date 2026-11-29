@@ -217,6 +217,16 @@ internal fun Context.scrolling(build: LinearLayout.() -> Unit): ScrollView {
     }
 }
 
+/**
+ * A scrolling list that takes the space left in a column and stays inside it. The columns made by
+ * [vertical] let buttons draw past their edges, which would let list rows cover what is below.
+ */
+internal fun LinearLayout.scrollingArea(build: LinearLayout.() -> Unit) {
+    val frame = FrameLayout(context)
+    frame.addView(context.scrolling(build), FrameLayout.LayoutParams(-1, -1))
+    addView(frame, LinearLayout.LayoutParams(-1, 0, 1f))
+}
+
 /** Re-runs [update] every [periodMs] until the returned stop function is called. */
 internal fun ticker(periodMs: Long, update: () -> Unit): () -> Unit {
     val handler = Handler(Looper.getMainLooper())
