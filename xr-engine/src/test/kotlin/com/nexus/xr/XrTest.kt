@@ -1333,4 +1333,42 @@ class XrTest {
         assertFalse(LayoutCodec.decodeSession("NOTES,0.1,0.0,1.7,1.0,false,0.9,0.65", 0f, 0f).single().window.minimized)
         assertTrue(LayoutCodec.decode("NATIVE,$geometry,com.a.b", 0f, 0f).isEmpty())
     }
+
+    @Test fun openingAPhoneAppIsHeardInBothLanguagesButIsNotAVoiceCommand() {
+        assertEquals("youtube", PhoneApps.request("Open YouTube"))
+        assertEquals("you tube", PhoneApps.request("Nexus please open the you tube app"))
+        assertEquals(VoiceCommands.normalize("يوتيوب"), PhoneApps.request("افتح لي تطبيق يوتيوب"))
+        assertEquals("whatsapp", PhoneApps.request("launch my WhatsApp please"))
+        assertNull(PhoneApps.request("how do I open youtube"))
+        assertNull(PhoneApps.request("open"))
+        assertNull(PhoneApps.request("open the app"))
+        assertNull(PhoneApps.request("open one two three four five six"))
+        assertNull(PhoneApps.request("click youtube"))
+        // Neither the AI model nor a shortcut can ask for another company's app.
+        assertNull(VoiceCommands().parse("open youtube"))
+        assertTrue(AiControl.parse("DO: open youtube").steps.isEmpty())
+        // Nexus's own apps keep their meaning.
+        assertEquals(VoiceCommand.Open(AppType.BROWSER), VoiceCommands().parse("open browser"))
+    }
+
+    @Test fun spokenAppNamesFindInstalledApps() {
+        val apps = listOf(
+            "com.google.android.youtube" to "YouTube", "com.google.android.apps.youtube.music" to "YouTube Music",
+            "com.whatsapp" to "WhatsApp", "com.whatsapp.w4b" to "WhatsApp Business",
+            "com.google.android.apps.maps" to "Maps", "eg.example.bank" to "البنك الأهلي",
+            "com.example.ab" to "AB Player", "com.example.cd" to "CD Player"
+        )
+        assertEquals(listOf("com.google.android.youtube"), PhoneApps.match("youtube", apps))
+        assertEquals(listOf("com.google.android.youtube"), PhoneApps.match("you tube", apps))
+        assertEquals(listOf("com.google.android.youtube"), PhoneApps.match("يوتيوب", apps))
+        assertEquals(listOf("com.google.android.apps.youtube.music"), PhoneApps.match("youtube music", apps))
+        assertEquals(listOf("com.whatsapp"), PhoneApps.match("واتساب", apps))
+        assertEquals(listOf("com.google.android.apps.maps"), PhoneApps.match("google maps", apps))
+        assertEquals(listOf("eg.example.bank"), PhoneApps.match("البنك الاهلي", apps))
+        // Not exact: the person is offered what it could be.
+        assertEquals(listOf("com.example.ab", "com.example.cd"), PhoneApps.match("player", apps))
+        assertTrue(PhoneApps.match("netflix", apps).isEmpty())
+        assertTrue(PhoneApps.match("a", apps).isEmpty())
+        assertTrue(PhoneApps.match("", apps).isEmpty())
+    }
 }

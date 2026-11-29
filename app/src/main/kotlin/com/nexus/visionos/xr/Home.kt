@@ -103,7 +103,7 @@ internal fun home(context: Context, shell: Shell): SpatialApp {
         status.text = if (shell.settings.showStatus) shell.statusLine() else ""
         if (listing) library?.refresh()
     }
-    return SpatialApp(frame, stop)
+    return SpatialApp(frame, stop).apply { handOnly = { listing && library?.showsPhoneApps == true } }
 }
 
 private fun networkName(context: Context): String {

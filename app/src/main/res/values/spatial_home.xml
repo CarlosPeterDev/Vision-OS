@@ -29,4 +29,8 @@
     <string name="ctl_aim_hand">Aim: hand</string>
     <string name="exit_again">Press again to exit</string>
     <string name="native_restore_waiting">Your Android app windows from last time are kept. They open after Android apps setup is connected.</string>
+    <string name="voice_app_asked">You asked for “%1$s”. Pinch or tap the app to open it. Voice cannot press these buttons.</string>
+    <string name="voice_app_open">Open %1$s</string>
+    <string name="voice_app_confirm">Pinch the app to open it</string>
+    <string name="voice_app_unknown">No app on this phone matches “%1$s”</string>
 </resources>

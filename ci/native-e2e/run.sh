@@ -323,6 +323,38 @@ adb shell am force-stop $PKG
 sleep 8
 for name in two three four; do adb shell am force-stop com.nexus.probe$name; done
 
+# By voice: "open <app>" only offers the app. A spoken click cannot confirm it; a touch can.
+say() { adb shell "setprop debug.nexus.say '$1:$2'"; }
+adb shell setprop debug.nexus.open_native 0
+adb shell setprop debug.nexus.say 0
+for name in two three four; do adb shell am force-stop com.nexus.probe$name; done
+adb shell am force-stop $TARGET
+adb logcat -c
+adb shell am start -W --activity-clear-top -n $PKG/.MainActivity > /dev/null
+sleep 4
+check "start fresh for the voice test" ui tap "Start fresh with Home only" 30
+check "the fresh session is up" wait_log "Windows placed" 90
+sleep 10
+continue_if_halted
+say 1 "open probe two"
+check "voice finds the app that was asked for" wait_log "Voice asked for a phone app: 1 matches" 40
+sleep 10
+shot voice-asked
+check "hearing it opened nothing" test "$(displays)" = 0
+say 2 "click open probe two"
+check "a spoken click is heard" wait_log "Command ClickLabel" 40
+sleep 10
+check "a spoken click cannot confirm it" test "$(displays)" = 0
+tap_centre
+check "a touch confirms it and the app opens" wait_log "target created on display [1-9][0-9]* in com.nexus.probetwo" 90
+sleep 15
+continue_if_halted
+shot voice-opened
+check "one app window is open" test "$(displays)" = 1
+adb shell setprop debug.nexus.say 0
+adb shell am force-stop $PKG
+sleep 8
+
 # Losing the helper must close the window with a message and leave Nexus running.
 check "open the app a third time" reopen
 if wait_log "native app open on display" 90; then

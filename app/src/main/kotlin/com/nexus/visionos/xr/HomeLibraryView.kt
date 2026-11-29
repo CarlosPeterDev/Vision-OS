@@ -58,6 +58,9 @@ internal class LibraryPanel(private val context: Context, private val shell: She
     private val installed: List<InstalledApp> by lazy { installedApps(context) }
     private var shelf = LibraryShelf.ALL
     private var places = false
+    /** True while the list has a row that opens another company's app. */
+    var showsPhoneApps = false
+        private set
     private var state: NativeState? = null
     private var triedConnect = false
     private lateinit var list: LinearLayout
@@ -148,6 +151,7 @@ internal class LibraryPanel(private val context: Context, private val shell: She
                 .also { it.textSize = 12f; it.isSelected = chosen }
         }
         list.removeAllViews()
+        showsPhoneApps = false
         if (places) { list.placeRows(shell) { fill() }; return }
         if (shelf == LibraryShelf.ANDROID && state != NativeState.READY) {
             list.text(context.getString(R.string.native_library_setup), 13f)
@@ -169,7 +173,10 @@ internal class LibraryPanel(private val context: Context, private val shell: She
         )
         for (item in found.take(MAX_ROWS)) {
             list.row(height = context.px(50)) {
-                key(item.name + "\n" + kindName(item), weight = 6f) { open(item) }.also { it.textSize = 13f }
+                key(item.name + "\n" + kindName(item), weight = 6f) { open(item) }.also {
+                    it.textSize = 13f
+                    if (item.kind == LibraryKind.ANDROID) { it.tag = HAND_ONLY; showsPhoneApps = true }
+                }
                 if (item.canBeFavourite) {
                     val starred = item.key in favourites
                     key(if (starred) "★" else "☆") { phone.toggleFavourite(item.key); fill() }.also {

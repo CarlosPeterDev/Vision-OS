@@ -269,7 +269,7 @@
     <string name="weather_now">Now %1$.1f °C · humidity %2$d%% · wind %3$.0f km/h</string>
     <string name="weather_note">Weather data by Open-Meteo.com (free for non-commercial use). The city name is sent to their server.</string>
     <string name="voice_text_commands">With text:\n• type …\n• search for …\n• go to …\n• click …\n• set timer for 5 minutes\n• add task …\nAnything else goes to the AI model.</string>
-    <string name="voice_app_commands">Also: open/close (any app), close all, recenter, arrange, cinema, take photo, exit.</string>
+    <string name="voice_app_commands">Phone apps: say open and the app name, then pinch or tap it to confirm.\nAlso: open/close (any app), close all, recenter, arrange, cinema, take photo, exit.</string>
     <string name="voice_auto">Start with spatial mode</string>
     <string name="voice_language">Language</string>
     <string name="voice_offline_only">Offline only</string>

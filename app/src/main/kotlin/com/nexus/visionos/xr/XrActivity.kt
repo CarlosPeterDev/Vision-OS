@@ -57,6 +57,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import com.nexus.visionos.speechAttributes
 import com.nexus.visionos.phone.PhonePrefs
 import com.nexus.visionos.nativeapps.NativeLink
+import com.nexus.visionos.nativeapps.installedApps
 import com.nexus.xr.AppKeys
 import com.nexus.xr.Hit
 import com.nexus.xr.NativeApps
@@ -162,6 +163,8 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
     /** True when Android rebuilt the activity, so what the first start asked for is already done. */
     private var recreated = false
     private var savedAt = 0L
+    override var appRequest: AppRequest? = null
+        private set
     private var placed = false
     private var stillForward: Vec3? = null
     private var stillSince = 0L
@@ -525,6 +528,19 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         asked.substringAfter(':', "").takeIf { it.isNotEmpty() }?.let(::openNative)
     }
 
+    /** Test hook, in the same form as the one above: a sentence, as if the microphone had heard it. */
+    private fun testSaysSomething(now: Long) {
+        if (!placed || now - testSaidCheckedAt < 1000) return
+        testSaidCheckedAt = now
+        val asked = testProperty("debug.nexus.say")
+        if (asked == testSaid) return
+        testSaid = asked
+        asked.substringAfter(':', "").takeIf { it.isNotEmpty() }?.let { lifecycleScope.launch { heard(it) } }
+    }
+
+    private var testSaidCheckedAt = 0L
+    private var testSaid = ""
+
     private var testOpenCheckedAt = 0L
     private var testOpenDone = ""
 
@@ -697,6 +713,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         }
         placeWhenSettled(now)
         testOpensAnApp(now)
+        testSaysSomething(now)
         val pose = currentPose()
         val orientation = pose.orientation
         windows.viewer = pose.position
@@ -1339,6 +1356,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
     private fun focusedNative() = windows.focused?.let { nativeSlots[it.id]?.session }
 
     private fun voiceMayPress(hit: Hit): Boolean {
+        if (hit.region == Region.CONTENT && surfaces[hit.windowId]?.handOnlyShowing == true) return false
         val app = windows.get(hit.windowId)?.app ?: return false
         return NativeApps.voiceMayPress(app, hit.region, focusedNative() != null)
     }
@@ -1783,6 +1801,10 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             return runSteps(routine.steps)
         }
         val result = commands.handle(text, SystemClock.uptimeMillis())
+        if (result == null && offerPhoneApp(text)) {
+            aiHeld = null
+            return
+        }
         // The sentence itself is not logged: it may be something private being typed.
         Log.i("NexusXR", "Heard a " + if (result == null) "request for the AI model" else "built-in command")
         val held = aiHeld
@@ -1798,6 +1820,38 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             }
             null -> askAi(text)
         }
+    }
+
+    /**
+     * "Open <an app on this phone>". Hearing it opens nothing by itself, because opening another app
+     * uses the helper's extra access: the matches are shown, and the person pinches or taps one in a
+     * window that spoken and AI-chosen clicks cannot press.
+     */
+    private fun offerPhoneApp(sentence: String): Boolean {
+        val spoken = PhoneApps.request(sentence) ?: return false
+        val matches = PhoneApps.match(spoken, installedApps(this).map { it.packageName to it.label })
+        Log.i("NexusXR", "Voice asked for a phone app: ${matches.size} matches")
+        if (matches.isEmpty()) {
+            // The AI model may still understand a sentence that only looks like an app name.
+            if (settings.voiceAi && voice.llm.configured) return false
+            say(getString(R.string.voice_app_unknown, spoken), 6000)
+            return true
+        }
+        val had = windows.find(AppType.NATIVE_APPS) != null
+        appRequest = AppRequest(spoken, matches, (appRequest?.id ?: 0) + 1, !had)
+        val look = look()
+        open(AppType.NATIVE_APPS)
+        windows.find(AppType.NATIVE_APPS)?.let { windows.bringForward(it.id, yawOf(look), pitchOf(look)) }
+        say(getString(R.string.voice_app_confirm), 8000)
+        return true
+    }
+
+    override fun answerAppRequest(packageName: String?) {
+        val request = appRequest ?: return
+        appRequest = null
+        // A window opened only to ask goes away again.
+        if (request.openedWindow) windows.find(AppType.NATIVE_APPS)?.let { windows.close(it.id) }
+        if (packageName != null && packageName in request.packages) openNative(packageName)
     }
 
     private fun perform(command: VoiceCommand, label: String) {

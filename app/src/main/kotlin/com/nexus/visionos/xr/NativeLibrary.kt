@@ -3,10 +3,14 @@ package com.nexus.visionos.xr
 import android.content.Context
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.Gravity
+import android.view.View
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.nexus.visionos.R
 import com.nexus.visionos.nativeapps.NativeLink
+import com.nexus.visionos.nativeapps.appLabel
 import com.nexus.visionos.nativeapps.installedApps
 import com.nexus.xr.NativeState
 
@@ -47,7 +51,35 @@ internal fun nativeLibrary(context: Context, shell: Shell): SpatialApp {
         override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
         override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
     })
-    val view = context.vertical {
+    // What voice asked for. It fills the window, with the first choice in the very middle.
+    lateinit var question: LinearLayout
+    lateinit var usual: LinearLayout
+    var askedId: Int? = null
+    var askedState: NativeState? = null
+    fun showRequest() {
+        val request = shell.appRequest
+        if (request?.id == askedId && shown == askedState) return
+        askedId = request?.id
+        askedState = shown
+        question.visibility = if (request == null) View.GONE else View.VISIBLE
+        usual.visibility = if (request == null) View.VISIBLE else View.GONE
+        question.removeAllViews()
+        if (request == null) return
+        question.text(context.getString(R.string.voice_app_asked, request.spoken), 14f).also {
+            it.gravity = Gravity.CENTER
+            it.layoutParams = LinearLayout.LayoutParams(-1, context.px(56))
+        }
+        for (packageName in request.packages) question.row(height = context.px(56)) {
+            val ready = shown == NativeState.READY
+            val label = context.getString(R.string.voice_app_open, appLabel(context, packageName))
+            key(if (ready) label else label + "\n" + context.getString(if (shown == NativeState.OLD_ANDROID) R.string.library_android_old else R.string.library_android_setup), tint = 0x5AB0FF) {
+                if (ready) shell.answerAppRequest(packageName) else shell.openNativeSetup()
+            }
+        }
+        // As tall as the text above, so that a single choice sits exactly in the middle.
+        question.row(height = context.px(56)) { key(context.getString(android.R.string.cancel)) { shell.answerAppRequest(null) } }
+    }
+    val library = context.vertical {
         status = text(size = 13f)
         addView(search, LinearLayout.LayoutParams(-1, context.px(46)))
         row(height = context.px(50)) {
@@ -56,6 +88,17 @@ internal fun nativeLibrary(context: Context, shell: Shell): SpatialApp {
         }
         scrollingArea { list = this }
     }
-    val stop = ticker(2000) { refresh() }
+    val view = FrameLayout(context).apply {
+        usual = library
+        addView(library, FrameLayout.LayoutParams(-1, -1))
+        question = context.vertical { gravity = Gravity.CENTER_VERTICAL; visibility = View.GONE }
+        addView(question, FrameLayout.LayoutParams(-1, -1))
+    }
+    var sinceRefresh = 0
+    val stop = ticker(300) {
+        // The connection is looked at less often than a new request.
+        if (sinceRefresh-- <= 0) { sinceRefresh = 6; refresh() }
+        showRequest()
+    }
     return SpatialApp(view, stop)
 }

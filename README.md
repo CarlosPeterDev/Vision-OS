@@ -12,6 +12,9 @@ Download the APK from the latest [release](../../releases). It needs Android 10 
   (built-in apps, saved web pages, installed Android apps) with search, favourites and recent apps shared with the
   phone screens. Control Center adds a list of places, immersion, microphone status, tracking controls, Home, Settings
   and an Exit that must be pressed twice.
+- **Phone apps by voice:** say “open YouTube” (or “افتح يوتيوب”) with voice control on. Nexus shows the matching
+  installed apps, and you pinch or tap one to open it in a window. Voice and the AI model cannot press that button,
+  because opening another app uses the helper's extra access. It needs Android 12 or newer and the Android apps setup.
 - **Your windows come back:** open windows are saved while you use them, including minimized ones and Android app
   windows, and return the next time unless you choose to start fresh. What is inside an Android app is saved by that app,
   not by Nexus. The tutorial opens by itself only the first time.

@@ -41,7 +41,12 @@ class SpatialApp(val view: View, val dispose: () -> Unit = {}) {
     var back: () -> Boolean = { false }
     /** Runs before the views move to a window of a new shape. */
     var beforeReshape: () -> Unit = {}
+    /** True while buttons that a spoken click must not press are on screen. */
+    var handOnly: () -> Boolean = { false }
 }
+
+/** Marks a view that spoken and AI-chosen clicks pass over: the person presses it themselves. */
+const val HAND_ONLY = "hand-only"
 
 /**
  * A real Android view hierarchy rendered into a GPU texture: a private virtual display
@@ -71,6 +76,8 @@ class SpatialSurface(
     private var pressed: View? = null
     private var hovered: View? = null
     private val trail = ArrayDeque<Triple<Long, Float, Float>>()
+
+    val handOnlyShowing get() = app?.handOnly?.invoke() == true
 
     /** Progress of a still hold towards a long press. */
     val holdProgress get() = gate.progress
@@ -369,7 +376,7 @@ class SpatialSurface(
         val found = mutableListOf<Pair<Int, View>>()
         var web: WebView? = null
         fun visit(view: View) {
-            if (view.visibility != View.VISIBLE || !view.isShown) return
+            if (view.visibility != View.VISIBLE || !view.isShown || view.tag == HAND_ONLY) return
             if (view is WebView) { web = view; return }
             val text = VoiceCommands.normalize(
                 (view as? android.widget.TextView)?.text?.toString() ?: view.contentDescription?.toString().orEmpty()

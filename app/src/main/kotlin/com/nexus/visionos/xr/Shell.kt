@@ -28,6 +28,9 @@ class DeviceSample(
     val canInterrupt: Boolean
 )
 
+/** Phone apps heard by voice, waiting for the person to pick one by hand. */
+class AppRequest(val spoken: String, val packages: List<String>, val id: Int, val openedWindow: Boolean)
+
 /** What built-in apps may ask of the spatial shell. */
 interface Shell {
     val activity: Activity
@@ -37,6 +40,9 @@ interface Shell {
     fun open(app: AppType)
     /** Opens an installed Android app in a window of its own, beside any already open. */
     fun openNative(packageName: String)
+    val appRequest: AppRequest?
+    /** The person's choice from [appRequest]; null cancels. */
+    fun answerAppRequest(packageName: String?)
     /** The setup screen is on the phone itself, not in the headset view. */
     fun openNativeSetup()
     fun nativeKeyboard()

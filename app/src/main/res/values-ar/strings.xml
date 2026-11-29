@@ -269,7 +269,7 @@
     <string name="weather_now">دلوقتي %1$.1f °C · رطوبة %2$d%% · رياح %3$.0f كم/س</string>
     <string name="weather_note">بيانات الطقس من Open-Meteo.com (مجانية للاستخدام غير التجاري). اسم المدينة بيتبعت للسيرفر بتاعهم.</string>
     <string name="voice_text_commands">أوامر بكلام:\n• اكتب …\n• ابحث عن …\n• روح على موقع …\n• اضغط على …\n• مؤقت ٥ دقايق\n• ضيف مهمة …\nأي حاجة تانية بتروح للذكاء الاصطناعي.</string>
-    <string name="voice_app_commands">وكمان: افتح/اقفل (أي تطبيق)، اقفل الكل، وسط العرض، رتب، سينما، صور، خروج.</string>
+    <string name="voice_app_commands">تطبيقات الهاتف: قل افتح واسم التطبيق، ثم اقرصه أو المسه للتأكيد.\nوكمان: افتح/اقفل (أي تطبيق)، اقفل الكل، وسط العرض، رتب، سينما، صور، خروج.</string>
     <string name="voice_auto">يشتغل مع الوضع المكاني</string>
     <string name="voice_language">اللغة</string>
     <string name="voice_offline_only">من غير نت بس</string>
