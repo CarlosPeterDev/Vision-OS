@@ -59,9 +59,8 @@ while time.time() < end:
     if found and mode != 'read':
         _, _, width, height = map(int, re.findall(r'\d+', found[0].get('bounds')))
         x, y = str(width // 2), (height * 3 // 4, height // 3)
-        # First back towards the top: Android 14 opens Developer options already part of the way down.
-        # Then down the whole list, and round again.
-        if swipes % 34 < 8:
+        # Down the list for a long way, then back, in case the row was above.
+        if swipes // 30 % 2:
             y = y[::-1]
         swipes += 1
         drag(x, y[0], y[1])

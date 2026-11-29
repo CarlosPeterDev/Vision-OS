@@ -93,6 +93,10 @@ echo "=== after Start pairing"
 adb shell "dumpsys activity activities | grep -E 'ResumedActivity'"
 adb logcat -d | grep -aE "ActivityTaskManager: START|could not open|PairingService|NexusNative" | tail -20
 shot developer-options
+# Android 14 may open Developer options far down the list, so a person (and this test) goes to the top.
+for _ in $(seq 1 15); do adb shell input swipe 540 700 540 2100 80; done
+sleep 3
+shot developer-options-top
 check "open Wireless debugging in Android's settings" ui press "Wireless debugging" 150
 sleep 3
 check "open Android's pairing code screen" ui press "Pair device with pairing code" 90
