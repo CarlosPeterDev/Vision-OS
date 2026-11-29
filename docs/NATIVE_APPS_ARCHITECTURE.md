@@ -16,7 +16,7 @@ Optional, experimental, Android 12 or newer. See [setup](NATIVE_APPS_SETUP.md),
 6. Closing a window releases its display. The helper exits when Nexus stops; if the helper stops,
    the app windows close.
 
-Up to three app windows can be open. It relies on hidden Android interfaces, which a new Android
+Nexus sets no limit on app windows. It relies on hidden Android interfaces, which a new Android
 version or a manufacturer can change.
 
 ## End-to-end emulator test
@@ -56,7 +56,7 @@ other checks. **The full Nexus feature has not been run on Android 12.**
 
 ## Not tested
 Any physical phone or manufacturer build; Android 12, or 15 and newer, end to end; third-party apps;
-three apps at once on an emulator (the limit and placement have unit tests); heat, battery and speed
+more than four apps at once on an emulator (placement of 40 has unit tests); heat, battery and speed
 with several apps; secondary activities, dialogs and on-screen keyboards; typing, dragging and long
 press into an app; resizing by the corner with an app open; hand pinch; headset view with an app
 open; the APK installer.

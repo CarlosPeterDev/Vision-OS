@@ -460,8 +460,8 @@
     <string name="native_open_in_nexus">Open %1$s in Nexus</string>
     <string name="native_cannot_open">This screen could not be opened on your phone.</string>
     <string name="native_help_title">Help</string>
-    <string name="native_library_ready">Choose up to three apps; each opens in its own window. Under a window, the arrow is Back and the round arrow turns it between portrait and landscape.</string>
-    <string name="native_too_many">%1$d Android apps are already open. Close one first.</string>
+    <string name="native_library_ready">Choose any apps; each opens in its own window. Under a window, the arrow is Back and the round arrow turns it between portrait and landscape.</string>
+    <string name="native_many">%1$d Android apps are open. If the phone gets slow or hot, close some.</string>
     <string name="native_library_setup">Android apps need a one-time setup on the phone screen. Take the headset off first.</string>
     <string name="native_not_ready">Android apps are not ready. Check setup.</string>
     <string name="native_no_display">This phone did not allow a window for the app.</string>

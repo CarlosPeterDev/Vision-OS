@@ -25,9 +25,11 @@ Pair only your own phone, and never send the pairing code to anyone.
 or the Android apps window (or press **Connect**). Pairing is normally needed only once.
 
 ## Using app windows
-- **Several apps:** up to three can be open side by side. Choose another one from the Android apps
-  window. Choosing an app that is already open brings its window in front of you. Each open app is a
-  whole extra screen for the phone to draw, so expect more heat and battery use.
+- **Several apps:** Nexus sets no limit. Choose another one from the Android apps window; windows go
+  side by side, then in rows above and below. Choosing an app that is already open brings its window
+  in front of you. Each open app is a whole extra screen for the phone to draw, so your phone decides
+  how many are comfortable: expect lag, heat and battery use as you add more, and Android may close
+  apps when memory runs out. From four on, Nexus shows a reminder. It never closes one for this.
 - **Portrait or landscape:** press the **round arrow** under a window. Some apps restart when their
   shape changes and lose unsaved work. An app made for one shape only may show black bars.
 - Pinch, poke or tap inside a window as you would on the phone screen. Holding for 2 seconds
@@ -77,9 +79,10 @@ Wireless debugging الموجود في موبايلك، وبتقترن معاه 
 تطبيقات أندرويد (أو دوس **اتصال**). الاقتران غالبًا محتاج مرة واحدة بس.
 
 ## استخدام نوافذ التطبيقات
-- **أكتر من تطبيق:** تقدر تفتح لحد تلاتة جنب بعض. اختار تطبيق تاني من نافذة تطبيقات أندرويد. لو
-  اخترت تطبيق مفتوح، نافذته هتيجي قدامك. كل تطبيق مفتوح شاشة كاملة زيادة على الموبايل، فتوقع سخونة
-  واستهلاك بطارية أكتر.
+- **أكتر من تطبيق:** Nexus مش حاطط حد. اختار تطبيق تاني من نافذة تطبيقات أندرويد، والنوافذ بتترص
+  جنب بعض وبعدين في صفوف فوق وتحت. لو اخترت تطبيق مفتوح، نافذته هتيجي قدامك. كل تطبيق مفتوح شاشة
+  كاملة زيادة، فالموبايل هو اللي بيحدد العدد المريح: كل ما تزود هتلاقي بطء وسخونة واستهلاك بطارية،
+  وأندرويد ممكن يقفل تطبيقات لو الذاكرة خلصت. من أول أربعة Nexus بيفكرك، ومبيقفلش حاجة علشان كده.
 - **طولي أو عرضي:** دوس على **السهم المدوّر** تحت النافذة. فيه تطبيقات بتعيد تشغيل نفسها لما شكلها
   يتغير وبتضيع الشغل اللي متحفظش، والتطبيق المعمول لشكل واحد ممكن يظهر بحواف سودا.
 - اعمل قرصة أو المس أو دوس جوه النافذة زي شاشة الموبايل.

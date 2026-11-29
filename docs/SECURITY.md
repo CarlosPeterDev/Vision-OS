@@ -30,8 +30,8 @@ display; open an installed app's launcher screen on it; send a touch or key to i
 that runs a command typed by anyone.
 
 - Every call checks that the caller is Nexus's own Android user ID.
-- It acts only on displays it created (three windows, plus one spare while one is closing), within
-  size limits.
+- It acts only on displays it created, within size limits. Their number is not limited; only Nexus
+  can ask for one.
 - The screen to open is looked up from the package name by Android's package manager. The only
   program it starts is `am start`, with arguments passed separately (no shell).
 - Settings, system UI, permission, installer, credential, VPN and certificate screens, Shizuku and

@@ -181,9 +181,16 @@ object LayoutCodec {
 }
 
 private val FAN = floatArrayOf(0f, 0.62f, -0.62f, 1.24f, -1.24f, 0f)
+private val NEAR_TURNS = listOf(0f, 0.62f, -0.62f, 1.24f, -1.24f)
+private val FAR_TURNS = listOf(1.86f, -1.86f, 2.48f, -2.48f)
+/** How far apart rows are, in radians: a little more than a tall app window takes up. */
+private const val ROW = 0.72f
 
 /** Window list in focus order: the last element is focused. Not thread safe. */
-class WindowManager(private val maxWindows: Int = 6) {
+class WindowManager(
+    /** No limit unless one is given; then the window used longest ago makes room. */
+    private val maxWindows: Int = Int.MAX_VALUE
+) {
     private val items = mutableListOf<SpatialWindow>()
     private var nextId = 1
 
@@ -242,26 +249,44 @@ class WindowManager(private val maxWindows: Int = 6) {
         val (width, height) = sizeOf(app)
         // Fan new windows out around the current heading so they do not cover each other.
         val used = items.count { !it.minimized && it.app != AppType.KEYBOARD }
+        val spot = if (beside) freeSpot(headYaw, eye) else null
         val offset = when {
             keyboard -> 0f
-            beside -> freeOffset(headYaw)
+            beside -> spot?.first ?: 0f
             else -> FAN[used % FAN.size]
         }
+        // With every place taken, the new window goes in front of the others so it is not hidden.
+        val distance = when {
+            keyboard -> 1.35f
+            beside && spot == null -> minOf(defaultDistance, nearestDistance() ?: defaultDistance).coerceAtLeast(0.9f)
+            else -> defaultDistance
+        }
         val window = SpatialWindow(
-            nextId++, app, headYaw + offset, restingPitch(app, eye),
-            if (keyboard) 1.35f else defaultDistance, width, height, anchor = viewer
+            nextId++, app, headYaw + offset, spot?.second ?: restingPitch(app, eye),
+            distance, width, height, anchor = viewer
         )
         items += window
         return window
     }
 
-    /** The place nearest to straight ahead that no visible window already covers. */
-    private fun freeOffset(headYaw: Float): Float {
+    /**
+     * The most comfortable place no visible window already covers, as a turn from straight ahead and
+     * a height: first around eye level, then a row above and below, then farther round.
+     */
+    private fun freeSpot(headYaw: Float, eye: Float): Pair<Float, Float>? {
         val taken = items.filter { !it.minimized && it.app != AppType.KEYBOARD }
-        return FAN.firstOrNull { offset ->
-            taken.none { abs(atan2(sin(it.yaw - headYaw - offset), cos(it.yaw - headYaw - offset))) < 0.45f }
-        } ?: 0f
+        val rows = floatArrayOf(eye, eye + ROW, eye - ROW).filter { abs(it) <= 1.1f }
+        val near = rows.flatMap { pitch -> NEAR_TURNS.map { it to pitch } }
+        val far = rows.flatMap { pitch -> FAR_TURNS.map { it to pitch } }
+        return (near + far).firstOrNull { (turn, pitch) ->
+            taken.none {
+                abs(atan2(sin(it.yaw - headYaw - turn), cos(it.yaw - headYaw - turn))) < 0.45f && abs(it.pitch - pitch) < 0.6f
+            }
+        }
     }
+
+    private fun nearestDistance(except: Int = -1) =
+        items.filter { it.id != except && !it.minimized && it.app != AppType.KEYBOARD }.minOfOrNull { it.distance }
 
     private fun sizeOf(app: AppType) = when (app) {
         AppType.KEYBOARD -> 0.95f to 0.42f
@@ -310,8 +335,7 @@ class WindowManager(private val maxWindows: Int = 6) {
      */
     fun bringForward(id: Int, headYaw: Float, headPitch: Float, distance: Float = 1.45f) {
         val window = get(id) ?: return
-        val nearest = items.filter { it.id != id && !it.minimized && it.app != AppType.KEYBOARD }
-            .minOfOrNull { it.distance } ?: distance
+        val nearest = nearestDistance(except = id) ?: distance
         replace(
             window.copy(
                 minimized = false, yaw = headYaw, pitch = headPitch.coerceIn(-0.7f, 0.7f),

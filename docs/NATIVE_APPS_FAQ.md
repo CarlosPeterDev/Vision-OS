@@ -4,7 +4,7 @@
 
 **Do Nexus's own apps need this setup?** No.
 
-**How many apps at once?** Up to three, each in its own window.
+**How many apps at once?** Nexus sets no limit. Your phone does: more apps mean more lag and heat.
 
 **Will every app work?** No promise. Apps may refuse a second screen, stay black, or open on the
 phone instead. Banking apps, protected video and games with anti-cheat checks may refuse. Nexus does
@@ -37,7 +37,7 @@ had a security audit. See [SECURITY.md](SECURITY.md).
 
 **تطبيقات Nexus محتاجة الإعداد ده؟** لأ.
 
-**كام تطبيق في نفس الوقت؟** لحد تلاتة، وكل واحد في نافذة لوحده.
+**كام تطبيق في نفس الوقت؟** Nexus مش حاطط حد. الحد من الموبايل: كل ما تزود يبقى فيه بطء وسخونة أكتر.
 
 **كل التطبيقات هتشتغل؟** مفيش ضمان. فيه تطبيقات ممكن ترفض الشاشة التانية أو تفضل سودا أو تفتح على
 الموبايل. تطبيقات البنوك والفيديو المحمي والألعاب اللي فيها حماية من الغش ممكن ترفض، و Nexus مبيحاولش

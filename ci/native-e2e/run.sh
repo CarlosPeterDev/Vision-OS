@@ -29,7 +29,7 @@ finish() {
 adb wait-for-device
 adb install -r app/build/outputs/apk/debug/app-debug.apk || exit 1
 adb install -r ci/native-probe/out/target.apk || exit 1
-adb install -r ci/native-probe/out/two.apk || exit 1
+for name in two three four; do adb install -r ci/native-probe/out/$name.apk || exit 1; done
 adb shell pm grant $PKG android.permission.CAMERA
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
 adb shell settings put secure immersive_mode_confirmations confirmed
@@ -276,11 +276,30 @@ check "the second was not tapped again" test "$(count "target tapped in com.nexu
 check "asking again made no third display" test "$(displays)" = 2
 echo "=== two apps: what happened"
 log | grep -aE "native window|screen touch|NexusProbe"
+
+# No limit: a third and a fourth join them, and none of the earlier ones is closed.
+ask_open 4 com.nexus.probethree
+check "a third app opens" wait_log "target created on display [1-9][0-9]* in com.nexus.probethree" 90
+sleep 10
+continue_if_halted
+ask_open 5 com.nexus.probefour
+check "a fourth app opens" wait_log "target created on display [1-9][0-9]* in com.nexus.probefour" 90
+sleep 20
+continue_if_halted
+shot four-apps
+check "Nexus has four private displays" test "$(displays)" = 4
+check "no earlier app was closed" test "$(count "target destroyed in com.nexus.probe")" = 0
+ask_open 6 com.nexus.probefour
+sleep 8
+tap_centre
+check "a tap reaches the fourth app" wait_log "target tapped in com.nexus.probefour" 30
+echo "=== four apps: what happened"
+log | grep -aE "native window|screen touch|NexusProbe"
 adb shell setprop debug.nexus.open_native 0
 adb shell am force-stop $PKG
 sleep 8
-check "both displays are gone after Nexus stops" test "$(displays)" = 0
-adb shell am force-stop com.nexus.probetwo
+check "all four displays are gone after Nexus stops" test "$(displays)" = 0
+for name in two three four; do adb shell am force-stop com.nexus.probe$name; done
 
 # Losing the helper must close the window with a message and leave Nexus running.
 check "open the app a third time" reopen

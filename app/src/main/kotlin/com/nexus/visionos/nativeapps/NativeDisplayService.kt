@@ -26,8 +26,6 @@ import kotlin.system.exitProcess
 
 private const val OWN_PACKAGE = "com.nexus.visionos"
 private const val TAG = "NexusNative"
-/** One spare: a closed window's display may still be on its way out when the next one is made. */
-private const val MAX_DISPLAYS = NativeApps.MAX_WINDOWS + 1
 
 /**
  * Runs in a separate process that [ServerMain] starts with the shell identity. It only answers this
@@ -71,7 +69,6 @@ class NativeDisplayService @Keep constructor(private val context: Context) : INa
     override fun create(surface: Surface, width: Int, height: Int, dpi: Int): Int {
         checkCaller()
         checkSize(width, height, dpi)
-        check(displays.size < MAX_DISPLAYS) { "Too many native windows" }
         return asShell {
             // Hidden DisplayManager flags, with the values AOSP gives them.
             val basic = 1 or (1 shl 1) or (1 shl 3) or (1 shl 6) or (1 shl 8)

@@ -1231,13 +1231,14 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             windows.bringForward(it.id, yawOf(look), pitchOf(look))
             return
         }
-        if (open.size >= NativeApps.MAX_WINDOWS) return say(getString(R.string.native_too_many, NativeApps.MAX_WINDOWS), 6000)
         // Windows still fading out give up their displays now, to make room.
         val alive = windows.windows.map { it.id }.toSet()
         nativeSlots.keys.filter { it !in alive }.forEach(::endNative)
         Log.i("NexusXR", "open native window ${open.size + 1}")
         val window = windows.openAnother(AppType.NATIVE, yawOf(look), pitchOf(look))
         nativeSlots[window.id] = NativeSlot(packageName, appLabel(this, packageName))
+        // A warning only: how many a phone can draw is up to the phone, and Nexus closes none by itself.
+        if (open.size + 1 >= NativeApps.MANY_WINDOWS) say(getString(R.string.native_many, open.size + 1), 6000)
     }
 
     override fun onNewIntent(intent: Intent) {

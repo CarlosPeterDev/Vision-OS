@@ -928,19 +928,30 @@ class XrTest {
         again.restart(); assertEquals(Lesson.TAP, again.current)
     }
 
-    @Test fun severalAndroidAppWindowsOpenSideBySide() {
-        val manager = WindowManager(maxWindows = 6)
+    @Test fun anyNumberOfAndroidAppWindowsStayOpen() {
+        val manager = WindowManager()
         manager.open(AppType.HOME, 0f)
         val library = manager.open(AppType.NATIVE_APPS, 0f)
-        val apps = List(NativeApps.MAX_WINDOWS) { manager.openAnother(AppType.NATIVE, 0f) }
-        assertEquals(NativeApps.MAX_WINDOWS, apps.map { it.id }.toSet().size)
-        assertEquals(NativeApps.MAX_WINDOWS, manager.windows.count { it.app == AppType.NATIVE })
-        assertEquals(apps.last().id, manager.focused?.id)
-        // None of them sits on top of another.
-        for (a in apps) for (b in apps) if (a.id != b.id) assertTrue(abs(a.yaw - b.yaw) >= 0.45f)
+        val apps = List(40) { manager.openAnother(AppType.NATIVE, 0f) }
+        assertEquals(40, manager.windows.count { it.app == AppType.NATIVE })
         assertNotNull(manager.get(library.id))
-        manager.close(apps[0].id)
-        assertEquals(NativeApps.MAX_WINDOWS - 1, manager.windows.count { it.app == AppType.NATIVE })
+        assertNotNull(manager.find(AppType.HOME))
+        assertEquals(apps.last().id, manager.focused?.id)
+        // The first dozen each get a place of their own.
+        val first = apps.take(12)
+        for (a in first) for (b in first) if (a.id != b.id) {
+            assertTrue(abs(a.yaw - b.yaw) >= 0.45f || abs(a.pitch - b.pitch) >= 0.6f)
+        }
+        assertTrue(apps.all { abs(it.pitch) <= 1.1f })
+    }
+
+    @Test fun theNewestAppWindowIsNeverHiddenBehindOlderOnes() {
+        val manager = WindowManager()
+        repeat(40) {
+            val window = manager.openAnother(AppType.NATIVE, 0f)
+            val toIt = Ray(Vec3(0f, 0f, 0f), window.center.normalized())
+            assertEquals("window ${it + 1}", window.id, manager.pick(toIt)?.windowId)
+        }
     }
 
     @Test fun askingForAnOpenAppPutsItsWindowInFrontOfNearerOnes() {
