@@ -1221,4 +1221,57 @@ class XrTest {
         manager.replace(window)
         assertTrue(animator.update(manager.windows, 0.016f, 0).single().window.yaw > 0.5f)
     }
+
+    private val shelfItems = listOf(
+        LibraryItem("b:NOTES", "Notes", LibraryKind.NEXUS),
+        LibraryItem("b:CLOCK", "Clock", LibraryKind.NEXUS),
+        LibraryItem.web("Wiki", "https://example.org/wiki"),
+        LibraryItem("a:com.example.maps", "خرائط المدينة", LibraryKind.ANDROID)
+    )
+
+    private fun names(shelf: LibraryShelf, query: String = "", favourites: List<String> = emptyList(), recent: List<String> = emptyList()) =
+        HomeLibrary.show(shelf, query, shelfItems, favourites, recent).map { it.name }
+
+    @Test fun libraryShelvesKeepFavouriteAndRecentOrderAndDropGoneApps() {
+        val favourites = listOf("a:com.example.maps", "a:com.example.removed", "b:CLOCK")
+        assertEquals(listOf("خرائط المدينة", "Clock"), names(LibraryShelf.FAVOURITES, favourites = favourites))
+        assertEquals(listOf("خرائط المدينة", "Clock", "Notes", "Wiki"), names(LibraryShelf.ALL, favourites = favourites))
+        assertEquals(listOf("Clock", "Notes"), names(LibraryShelf.RECENT, recent = listOf("b:CLOCK", "b:GONE", "b:NOTES")))
+        assertEquals(listOf("Notes", "Clock"), names(LibraryShelf.NEXUS))
+        assertEquals(listOf("Wiki"), names(LibraryShelf.WEB))
+        assertEquals(listOf("خرائط المدينة"), names(LibraryShelf.ANDROID))
+    }
+
+    @Test fun librarySearchStaysInItsShelfAndFindsWebAddresses() {
+        assertEquals(listOf("Wiki"), names(LibraryShelf.ALL, "example.org"))
+        assertEquals(listOf("خرائط المدينة"), names(LibraryShelf.ALL, "خرايط".replace("ي", "ئ")))
+        assertEquals(listOf("Clock"), names(LibraryShelf.NEXUS, "cl"))
+        assertTrue(names(LibraryShelf.ANDROID, "notes").isEmpty())
+        // An Android package name is not something a person types to find an app.
+        assertTrue(names(LibraryShelf.ALL, "com.example.maps").isEmpty())
+        assertFalse(shelfItems[2].canBeFavourite)
+        assertEquals("https://example.org/wiki", shelfItems[2].address)
+        assertNull(shelfItems[0].address)
+        assertEquals("https://a.example", LibraryItem.web("  ", "https://a.example").name)
+    }
+
+    @Test fun microphoneStatusNamesWhoIsUsingIt() {
+        assertEquals(MicUse.NOT_ALLOWED, MicUse.of(false, true, true, true, true))
+        assertEquals(MicUse.OFF, MicUse.of(true, false, false, false, false))
+        assertEquals(MicUse.VOICE_CONTROL, MicUse.of(true, true, false, true, false))
+        assertEquals(MicUse.DICTATION, MicUse.of(true, false, true, false, false))
+        assertEquals(MicUse.ASSISTANT, MicUse.of(true, false, false, true, false))
+        assertEquals(MicUse.TEST, MicUse.of(true, false, false, false, true))
+    }
+
+    @Test fun exitNeedsASecondPressInTime() {
+        val exit = SecondPress(4000)
+        assertFalse(exit.press(1000))
+        assertTrue(exit.armed(4999))
+        assertFalse(exit.armed(5000))
+        assertFalse(exit.press(6000)) // too late: it only asks again
+        assertTrue(exit.press(6500))
+        assertFalse(exit.armed(6600))
+        assertFalse(exit.press(6700))
+    }
 }

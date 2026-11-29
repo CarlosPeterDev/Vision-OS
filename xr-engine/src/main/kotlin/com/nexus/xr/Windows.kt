@@ -349,6 +349,7 @@ class WindowManager(
         AppType.CALCULATOR -> 0.55f to 0.72f
         AppType.BROWSER, AppType.MEDIA, AppType.PHOTOS, AppType.FILES, AppType.PAINT -> 1.2f to 0.75f
         AppType.GAMES -> 0.7f to 0.75f
+        AppType.CENTER -> 0.9f to 0.74f
         // Most phone apps are drawn for a tall screen.
         AppType.NATIVE -> 0.62f to 1.0f
         AppType.PRACTICE, AppType.CHECKUP -> 0.9f to 0.78f

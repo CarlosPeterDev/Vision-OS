@@ -6,6 +6,7 @@ import android.net.Uri
 import com.nexus.visionos.R
 import com.nexus.xr.AppType
 import com.nexus.xr.DeviceReport
+import com.nexus.xr.MicUse
 import com.nexus.xr.Routine
 import com.nexus.xr.Space
 import com.nexus.xr.Subtitles
@@ -79,6 +80,9 @@ interface Shell {
     fun toggleRecording()
     fun isRecording(): Boolean
     fun statusLine(): String
+    /** How the head and hands are being tracked right now. */
+    fun trackingLine(): String
+    fun microphoneUse(): MicUse
 
     fun recenter()
     fun arrange()

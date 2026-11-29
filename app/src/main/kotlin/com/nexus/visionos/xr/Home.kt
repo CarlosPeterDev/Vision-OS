@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.BatteryManager
+import android.os.SystemClock
 import android.util.Log
 import android.view.Gravity
 import android.view.View
@@ -14,7 +15,10 @@ import android.widget.TextView
 import com.nexus.visionos.R
 import com.nexus.xr.AppType
 import com.nexus.xr.Lesson
+import com.nexus.xr.MicUse
+import com.nexus.xr.SecondPress
 import com.nexus.xr.TutorialProgress
+import kotlin.math.roundToInt
 
 private class Entry(val label: String, val icon: Int, val colours: IntArray, val action: () -> Unit)
 
@@ -38,6 +42,7 @@ internal fun home(context: Context, shell: Shell): SpatialApp {
         )
     )
     var page = 0
+    var openLibrary: () -> Unit = {}
     lateinit var status: TextView
     lateinit var grid: LinearLayout
     lateinit var indicator: TextView
@@ -71,12 +76,34 @@ internal fun home(context: Context, shell: Shell): SpatialApp {
             for (button in listOf(back, next)) button.layoutParams = LinearLayout.LayoutParams(context.px(54), context.px(30))
             removeView(next)
             addView(next)
+            key(context.getString(R.string.library_open)) { openLibrary() }.also {
+                it.textSize = 12f
+                it.layoutParams = LinearLayout.LayoutParams(context.px(130), context.px(30)).apply { marginStart = context.px(14) }
+            }
         }
+    }
+    // The grid of icons and the searchable list take turns in the same window.
+    val frame = FrameLayout(context).apply { clipChildren = false; addView(view) }
+    var library: LibraryPanel? = null
+    var listing = false
+    openLibrary = {
+        val panel = library ?: LibraryPanel(context, shell) {
+            listing = false
+            library?.view?.visibility = View.GONE
+            view.visibility = View.VISIBLE
+        }.also { library = it; frame.addView(it.view) }
+        listing = true
+        view.visibility = View.GONE
+        panel.view.visibility = View.VISIBLE
+        panel.show()
     }
     show()
     Log.i("NexusXR", "Home built")
-    val stop = ticker(2000) { status.text = if (shell.settings.showStatus) shell.statusLine() else "" }
-    return SpatialApp(view, stop)
+    val stop = ticker(2000) {
+        status.text = if (shell.settings.showStatus) shell.statusLine() else ""
+        if (listing) library?.refresh()
+    }
+    return SpatialApp(frame, stop)
 }
 
 private fun networkName(context: Context): String {
@@ -92,22 +119,46 @@ private fun networkName(context: Context): String {
     )
 }
 
-/** Quick settings. */
+/** Quick settings: sound, light, surroundings, microphone, windows, tracking and the way out. */
 internal fun controlCenter(context: Context, shell: Shell): SpatialApp {
     val settings = shell.settings
+    val exitPress = SecondPress()
+    var places = false
     lateinit var header: TextView
+    lateinit var state: TextView
     lateinit var tiles: LinearLayout
+    var exitWasArmed = false
     fun refresh() {
         val battery = context.applicationContext.getSystemService(BatteryManager::class.java)
         val time = android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date())
         header.text = "$time    ${context.getString(R.string.battery, battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY))}" +
             (if (battery.isCharging) " +" else "") + "    ${networkName(context)}"
+        val microphone = context.getString(
+            when (shell.microphoneUse()) {
+                MicUse.NOT_ALLOWED -> R.string.mic_state_not_allowed
+                MicUse.OFF -> R.string.mic_state_off
+                MicUse.VOICE_CONTROL -> R.string.mic_state_voice
+                MicUse.DICTATION -> R.string.mic_state_dictation
+                MicUse.ASSISTANT -> R.string.mic_state_assistant
+                MicUse.TEST -> R.string.mic_state_test
+            }
+        )
+        val immersion = (settings.dim / XrSettings.MAX_DIM * 100).roundToInt()
+        state.text = microphone + "  ·  " + context.getString(R.string.immersion_level, immersion) + "\n" + shell.trackingLine().replace("\n", "  ·  ")
     }
     fun build() {
         tiles.removeAllViews()
+        exitWasArmed = exitPress.armed(SystemClock.uptimeMillis())
+        if (places) {
+            Log.i("NexusXR", "Control Center lists places")
+            val list = context.scrolling { placeRows(shell) { build() } }
+            tiles.addView(list, LinearLayout.LayoutParams(-1, 0, 1f))
+            tiles.row(height = context.px(44)) { key(context.getString(R.string.library_back)) { places = false; build() } }
+            return
+        }
         fun line(add: LinearLayout.() -> Unit) = tiles.row(1f) { add() }
         fun LinearLayout.tile(icon: Int, label: Int, active: Boolean = false, action: () -> Unit) =
-            iconKey(icon, context.getString(label), active = active) { action(); build() }
+            iconKey(icon, context.getString(label), active = active) { action(); build(); refresh() }
         line {
             tile(R.drawable.ic_ui_volume_down, R.string.volume_less) { shell.volume(-1) }
             tile(R.drawable.ic_ui_volume_up, R.string.volume_more) { shell.volume(1) }
@@ -118,11 +169,9 @@ internal fun controlCenter(context: Context, shell: Shell): SpatialApp {
             tile(R.drawable.ic_ui_camera, if (settings.passthrough) R.string.env_camera else R.string.env_virtual, settings.passthrough) {
                 settings.passthrough = !settings.passthrough; shell.settingsChanged()
             }
-            tile(R.drawable.ic_ui_photos, R.string.next_scene) {
-                settings.scene = Places.next(context, settings.scene); settings.passthrough = false; shell.settingsChanged()
-            }
-            tile(R.drawable.ic_ui_farther, R.string.dim_less) { settings.dim -= 0.2f }
-            tile(R.drawable.ic_ui_nearer, R.string.dim_more) { settings.dim += 0.2f }
+            tile(R.drawable.ic_ui_photos, R.string.library_places) { places = true }
+            tile(R.drawable.ic_ui_farther, R.string.immersion_less) { settings.dim -= 0.2f }
+            tile(R.drawable.ic_ui_nearer, R.string.immersion_more) { settings.dim += 0.2f }
         }
         line {
             tile(R.drawable.ic_ui_reload, R.string.ctl_recenter) { shell.recenter() }
@@ -131,14 +180,37 @@ internal fun controlCenter(context: Context, shell: Shell): SpatialApp {
             tile(R.drawable.ic_ui_tabs, R.string.ctl_headset, shell.isHeadset()) { shell.toggleHeadset() }
             tile(R.drawable.ic_ui_mic, R.string.app_voice, shell.isListening()) { shell.toggleVoiceControl() }
         }
+        line {
+            tile(R.drawable.ic_ui_practice, R.string.ctl_hands, settings.showHands) { settings.showHands = !settings.showHands }
+            tile(R.drawable.ic_ui_center, if (settings.lookAndPinch) R.string.ctl_aim_look else R.string.ctl_aim_hand, settings.lookAndPinch) {
+                settings.lookAndPinch = !settings.lookAndPinch; shell.settingsChanged()
+            }
+            tile(R.drawable.ic_ui_spaces, R.string.walk_mode, settings.walkTracking) {
+                settings.walkTracking = !settings.walkTracking; shell.settingsChanged()
+            }
+            tile(R.drawable.ic_ui_fit, R.string.calibrate) { shell.startCalibration() }
+        }
+        line {
+            tile(R.drawable.ic_ui_launcher, R.string.app_home) { shell.open(AppType.HOME) }
+            tile(R.drawable.ic_ui_settings, R.string.app_controls) { shell.open(AppType.SETTINGS) }
+            // One stray pinch must not end the session.
+            tile(R.drawable.ic_ui_exit, if (exitWasArmed) R.string.exit_again else R.string.exit_spatial, exitWasArmed) {
+                if (exitPress.press(SystemClock.uptimeMillis())) shell.exit()
+            }
+        }
     }
     val view = context.vertical {
         header = text(size = 15f).apply { gravity = Gravity.CENTER }
+        state = text(size = 11f).apply { gravity = Gravity.CENTER; maxLines = 2 }
         tiles = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         addView(tiles, LinearLayout.LayoutParams(-1, 0, 1f))
     }
     build()
-    val stop = ticker(2000) { refresh() }
+    val stop = ticker(1000) {
+        refresh()
+        // The second-press offer lapses by itself.
+        if (exitWasArmed && !exitPress.armed(SystemClock.uptimeMillis())) build()
+    }
     return SpatialApp(view, stop)
 }
 

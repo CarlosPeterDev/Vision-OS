@@ -55,7 +55,7 @@ class XrSettings(context: Context) {
     var workWindows by Text("")
     var studyWindows by Text("")
     var cinemaWindows by Text("")
-    var dim by Decimal(0f, 0f, 0.85f)
+    var dim by Decimal(0f, 0f, MAX_DIM)
     var showHands by Bool(true)
     /** A Bluetooth or USB mouse, keyboard or game controller works inside the view. */
     var airInput by Bool(true)
@@ -142,6 +142,11 @@ class XrSettings(context: Context) {
     var layout: String
         get() = prefs.getString("layout", "") ?: ""
         set(v) = prefs.edit().putString("layout", v).apply()
+
+    companion object {
+        /** The darkest the surroundings are made; Control Center calls this full immersion. */
+        const val MAX_DIM = 0.85f
+    }
 
     fun gestures() = GestureConfig(
         if (poke) ClickStyle.POKE else ClickStyle.PINCH, pressRatio, releaseRatio, smoothing, HandChoice.entries[handChoice]

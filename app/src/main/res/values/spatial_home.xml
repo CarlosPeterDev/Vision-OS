@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home and Control Center inside the headset. -->
+<resources>
+    <string name="library_open">All apps · Search</string>
+    <string name="library_back">Back</string>
+    <string name="library_speak">Speak the search</string>
+    <string name="library_places">Places</string>
+    <string name="library_tips">Tips</string>
+    <string name="shelf_all">All</string>
+    <string name="shelf_recent">Recent</string>
+    <string name="shelf_nexus">Nexus</string>
+    <string name="shelf_web">Web</string>
+    <string name="shelf_android">Android</string>
+    <string name="library_web_page">Saved web page</string>
+    <string name="library_android_setup">Android app · needs setup on the phone</string>
+    <string name="library_android_old">Android app · windows need Android 12</string>
+    <string name="library_no_favourites">No favourites yet. Press ☆ beside an app.</string>
+    <string name="library_no_recent">Nothing opened yet.</string>
+    <string name="mic_state_not_allowed">Microphone: not allowed</string>
+    <string name="mic_state_off">Microphone: off</string>
+    <string name="mic_state_voice">Microphone: ON (voice control)</string>
+    <string name="mic_state_dictation">Microphone: ON (dictation)</string>
+    <string name="mic_state_assistant">Voice assistant is active</string>
+    <string name="mic_state_test">Microphone: ON (test)</string>
+    <string name="immersion_less">Immersion −</string>
+    <string name="immersion_more">Immersion +</string>
+    <string name="immersion_level">Immersion %1$d%%</string>
+    <string name="ctl_aim_look">Aim: look</string>
+    <string name="ctl_aim_hand">Aim: hand</string>
+    <string name="exit_again">Press again to exit</string>
+</resources>

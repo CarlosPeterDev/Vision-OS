@@ -8,6 +8,10 @@ Download the APK from the latest [release](../../releases). It needs Android 10 
 **arm64** phone. See [Keep your data across updates](#keep-your-data-across-updates).
 
 ## Features
+- **Home and Control Center in the headset:** Home keeps its icon pages and adds a list of everything it can open
+  (built-in apps, saved web pages, installed Android apps) with search, favourites and recent apps shared with the
+  phone screens. Control Center adds a list of places, immersion, microphone status, tracking controls, Home, Settings
+  and an Exit that must be pressed twice.
 - **Phone app:** Home, Apps, Learn and Settings in English and Arabic. First-run setup keeps your
   place and can be repeated; only the safety and privacy page cannot be skipped. Apps has search,
   favourites and recently used apps, Learn has searchable help, and Settings has one search across

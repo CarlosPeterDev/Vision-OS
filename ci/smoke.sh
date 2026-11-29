@@ -151,6 +151,34 @@ adb logcat -d >> smoke/logcat-batch2.txt
 adb shell pm clear $PKG > /dev/null
 adb shell pm grant $PKG android.permission.CAMERA
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null
+# Home's searchable list and one of its shelves, pressed by name.
+adb shell am force-stop $PKG
+adb logcat -c
+adb shell "am start -W -n $PKG/.xr.XrActivity --ez fixedHead true --ez fresh true --es say 'click all apps|click nexus'"
+if wait_for "Library shelf ALL lists" 90 && wait_for "Library shelf NEXUS lists" 60; then
+  sleep 8
+  adb exec-out screencap -p > smoke/home-library.png
+fi
+adb logcat -d >> smoke/logcat-batch2.txt
+# Control Center's places, and one press on Exit, which must not end the session.
+in_front() { adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | grep -q "XrActivity"; }
+adb shell am force-stop $PKG
+adb logcat -c
+adb shell "am start -W -n $PKG/.xr.XrActivity --ez fixedHead true --ez fresh true --es say 'open control center|click places'"
+if wait_for "Control Center lists places" 90; then
+  sleep 8
+  adb exec-out screencap -p > smoke/control-places.png
+fi
+adb logcat -d >> smoke/logcat-batch2.txt
+adb shell am force-stop $PKG
+adb logcat -c
+adb shell "am start -W -n $PKG/.xr.XrActivity --ez fixedHead true --ez fresh true --es say 'open control center|click exit'"
+if wait_for "Command ClickLabel done" 90; then
+  sleep 12
+  adb exec-out screencap -p > smoke/control-exit-asked.png
+  if in_front; then echo "PASS: one press on Exit kept the session"; else echo "FAIL: one press on Exit ended the session"; fail=1; fi
+fi
+adb logcat -d >> smoke/logcat-batch2.txt
 # Keys from a keyboard must reach the focused field, through the same path a Bluetooth keyboard uses.
 adb shell am force-stop $PKG
 adb logcat -c

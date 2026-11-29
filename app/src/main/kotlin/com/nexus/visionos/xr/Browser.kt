@@ -69,7 +69,7 @@ object BrowserData {
     }
 }
 
-private class Bookmarks(context: Context) {
+internal class Bookmarks(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("bookmarks", Context.MODE_PRIVATE)
     fun all(): List<Pair<String, String>> = runCatching {
         val list = JSONArray(prefs.getString("list", "[]"))

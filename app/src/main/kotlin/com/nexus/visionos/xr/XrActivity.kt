@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.activity.result.PickVisualMediaRequest
 import com.nexus.voice.SttEvent
+import com.nexus.voice.VoiceState
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
@@ -2093,6 +2094,12 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
     override fun statusLine(): String {
         val battery = getSystemService(BatteryManager::class.java).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
         val time = android.text.format.DateFormat.getTimeFormat(this).format(java.util.Date())
+        val hot = if (thermal.step > 0) " · " + getString(R.string.heat_easing) else ""
+        return "$time · $battery% · ${renderer.fps} FPS$hot\n" + trackingLine() +
+            (if (voiceNotice.isEmpty()) "" else "\n$voiceNotice")
+    }
+
+    override fun trackingLine(): String {
         val latest = hands.latest
         val hand = hands.error?.let { "✗ $it" }
             ?: latest?.let { "${it.hands.size} · ${it.latencyMs} ms" } ?: "…"
@@ -2102,11 +2109,16 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             tracked.trouble.isEmpty() -> getString(R.string.six_dof)
             else -> walkHint(tracked.trouble)
         }
-        val hot = if (thermal.step > 0) " · " + getString(R.string.heat_easing) else ""
-        return "$time · $battery% · ${renderer.fps} FPS$hot\n" +
-            getString(R.string.status_tracking, tracking, hand) +
-            (if (voiceNotice.isEmpty()) "" else "\n$voiceNotice")
+        return getString(R.string.status_tracking, tracking, hand)
     }
+
+    override fun microphoneUse() = MicUse.of(
+        allowed = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED,
+        voiceControl = isListening(),
+        dictation = dictation?.isActive == true,
+        assistant = voice.engine.state.value !in setOf(VoiceState.IDLE, VoiceState.ERROR, VoiceState.OFFLINE),
+        test = testJob?.isActive == true
+    )
 
     override fun recenter() {
         faceForward()

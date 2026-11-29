@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home and Control Center inside the headset. -->
+<resources>
+    <string name="library_open">كل التطبيقات · بحث</string>
+    <string name="library_back">رجوع</string>
+    <string name="library_speak">انطق البحث</string>
+    <string name="library_places">الأماكن</string>
+    <string name="library_tips">نصائح</string>
+    <string name="shelf_all">الكل</string>
+    <string name="shelf_recent">الأخيرة</string>
+    <string name="shelf_nexus">Nexus</string>
+    <string name="shelf_web">الويب</string>
+    <string name="shelf_android">أندرويد</string>
+    <string name="library_web_page">صفحة ويب محفوظة</string>
+    <string name="library_android_setup">تطبيق أندرويد · يحتاج إعدادًا على الهاتف</string>
+    <string name="library_android_old">تطبيق أندرويد · النوافذ تحتاج أندرويد 12</string>
+    <string name="library_no_favourites">لا توجد مفضلة بعد. اضغط ☆ بجانب تطبيق.</string>
+    <string name="library_no_recent">لم تفتح شيئًا بعد.</string>
+    <string name="mic_state_not_allowed">الميكروفون: غير مسموح</string>
+    <string name="mic_state_off">الميكروفون: متوقف</string>
+    <string name="mic_state_voice">الميكروفون: يعمل (التحكم الصوتي)</string>
+    <string name="mic_state_dictation">الميكروفون: يعمل (الإملاء)</string>
+    <string name="mic_state_assistant">المساعد الصوتي نشط</string>
+    <string name="mic_state_test">الميكروفون: يعمل (اختبار)</string>
+    <string name="immersion_less">انغماس −</string>
+    <string name="immersion_more">انغماس +</string>
+    <string name="immersion_level">الانغماس %1$d%%</string>
+    <string name="ctl_aim_look">التصويب: بالنظر</string>
+    <string name="ctl_aim_hand">التصويب: باليد</string>
+    <string name="exit_again">اضغط مرة أخرى للخروج</string>
+</resources>
