@@ -24,6 +24,10 @@ adb shell settings put system user_rotation 0
 adb emu sensor set acceleration 0:9.81:0
 adb shell setprop debug.nexus.fixed_head 1
 sleep 20
+# A slow emulator's launcher can stop responding at boot; its dialog would cover the app.
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null
+adb shell am force-stop com.google.android.apps.nexuslauncher
+sleep 5
 adb logcat -c
 
 start

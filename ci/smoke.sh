@@ -154,11 +154,15 @@ adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null
 # Home's searchable list and one of its shelves, pressed by name.
 adb shell am force-stop $PKG
 adb logcat -c
-adb shell "am start -W -n $PKG/.xr.XrActivity --ez fixedHead true --ez fresh true --es say 'click all apps|click nexus'"
-if wait_for "Library shelf ALL lists" 90 && wait_for "Library shelf NEXUS lists" 60; then
+adb shell "am start -W -n $PKG/.xr.XrActivity --ez fixedHead true --ez fresh true --es say 'click all apps|click web'"
+if wait_for "Library shelf ALL lists" 90 && wait_for "Library shelf WEB lists" 60; then
   sleep 8
   adb exec-out screencap -p > smoke/home-library.png
 fi
+adb shell am force-stop $PKG
+adb logcat -c
+adb shell "am start -W -n $PKG/.xr.XrActivity --ez fixedHead true --ez fresh true --es say 'click all apps'"
+if wait_for "Library shelf ALL lists" 90; then sleep 8; adb exec-out screencap -p > smoke/home-library-all.png; fi
 adb logcat -d >> smoke/logcat-batch2.txt
 # Control Center's places, and one press on Exit, which must not end the session.
 in_front() { adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | grep -q "XrActivity"; }
@@ -216,6 +220,10 @@ adb shell am force-stop $PKG
 adb shell am start -W -n $PKG/.MainActivity; sleep 8
 adb exec-out screencap -p > smoke/start-screen.png
 adb logcat -d > smoke/logcat-last.txt
+# Screens to look at in the job log, where the artifact cannot be fetched.
+for shot in spatial-home home-library home-library-all app-center control-places control-exit-asked; do
+  [ -f smoke/$shot.png ] && echo "IMG smoke/$shot.png $(base64 -w0 smoke/$shot.png)"
+done
 cat smoke/logcat-capture.txt smoke/logcat-voice.txt smoke/logcat-headset.txt smoke/logcat-batch2.txt smoke/logcat-last.txt > smoke/logcat.txt
 grep -E "NexusXR|FATAL EXCEPTION" smoke/logcat.txt > smoke/summary.txt
 grep -q "FATAL EXCEPTION" smoke/logcat.txt && { echo "FAIL: crash detected"; fail=1; }
