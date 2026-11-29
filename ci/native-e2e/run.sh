@@ -306,6 +306,23 @@ sleep 8
 check "all four displays are gone after Nexus stops" test "$(displays)" = 0
 for name in two three four; do adb shell am force-stop com.nexus.probe$name; done
 
+# Those four were never closed in Nexus, so the next visit brings them back, connecting by itself.
+adb shell am force-stop $TARGET
+restored_displays() { for _ in $(seq 1 "$2"); do test "$(displays)" = "$1" && return 0; sleep 1; done; return 1; }
+adb logcat -c
+adb shell am start -W --activity-clear-top -n $PKG/.MainActivity > /dev/null
+sleep 4
+check "the previous session is offered after a force stop" ui tap "Continue previous session" 30
+check "the four app windows left open come back" restored_displays 4 150
+sleep 20
+continue_if_halted
+shot restored-apps
+echo "=== restore: what happened"
+log | grep -aE "Session restored|native window|service connected|NexusProbe"
+adb shell am force-stop $PKG
+sleep 8
+for name in two three four; do adb shell am force-stop com.nexus.probe$name; done
+
 # Losing the helper must close the window with a message and leave Nexus running.
 check "open the app a third time" reopen
 if wait_log "native app open on display" 90; then
