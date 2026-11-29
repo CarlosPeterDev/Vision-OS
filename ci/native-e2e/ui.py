@@ -20,6 +20,7 @@ mode, wanted = sys.argv[1], sys.argv[2]
 limit = float(sys.argv[3]) if len(sys.argv) > 3 else 40
 end = time.time() + limit
 seen = []
+swipes = 0
 while time.time() < end:
     found = nodes()
     seen = [n.get('text') for n in found if n.get('text')]
@@ -45,7 +46,11 @@ while time.time() < end:
     if found and mode != 'read':
         _, _, width, height = map(int, re.findall(r'\d+', found[0].get('bounds')))
         x, y = str(width // 2), (height * 3 // 4, height // 3)
-        subprocess.run(['adb', 'shell', 'input', 'swipe', x, str(y[0]), x, str(y[1]), '400'])
+        # Slowly, so a long list does not fly past a row; after eight swipes, back the other way.
+        if swipes // 8 % 2:
+            y = y[::-1]
+        swipes += 1
+        subprocess.run(['adb', 'shell', 'input', 'swipe', x, str(y[0]), x, str(y[1]), '900'])
     time.sleep(2)
 print('not found:', wanted, '| on screen:', seen[:40], file=sys.stderr)
 sys.exit(1)

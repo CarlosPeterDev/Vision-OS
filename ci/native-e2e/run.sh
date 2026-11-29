@@ -35,6 +35,10 @@ adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell settings put global hide_error_dialogs 1
 adb emu sensor set acceleration 9.81:0:0
+# Held upright for the setup and Settings screens, which are very short when the phone is sideways.
+# Nexus's headset view turns itself sideways regardless.
+adb shell settings put system accelerometer_rotation 0
+adb shell settings put system user_rotation 0
 # This emulator's rotation sensor jumps while nothing moves, which swings every window out of view.
 adb shell setprop debug.nexus.fixed_head 1
 sleep 20
