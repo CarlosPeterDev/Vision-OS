@@ -186,9 +186,10 @@ sleep 4
 ui tap "Android apps setup"
 check "without Wireless debugging, setup says so" wait_log "connect failed: NO_WIRELESS_DEBUGGING" 40
 shot setup-no-wireless
-check "Wireless debugging turns on again" wireless_on
 adb logcat -c
-check "press Connect" ui tap "Connect" 30
+check "Wireless debugging turns on again" wireless_on
+# Coming back to the screen may connect by itself; the button is there if it does not.
+ui tap "Connect" 15 || true
 check "it reconnects without pairing again" wait_log "service connected" 60
 
 # The window's own Back button, pressed on the screen. It takes the same path as a pinch on it.

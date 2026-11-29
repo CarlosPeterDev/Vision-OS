@@ -144,12 +144,17 @@ object NativeLink {
     }
 
     private fun startHelper(context: Context): LinkProblem? {
-        val port = runCatching { discover(context, AdbMdns.SERVICE_TYPE_TLS_CONNECT, 8_000) }.getOrNull()
+        val announced = runCatching { discover(context, AdbMdns.SERVICE_TYPE_TLS_CONNECT, 10_000) }.getOrNull()
+        // Android does not always answer a second search. Its port stays the same until Wireless
+        // debugging is restarted, so the one that worked last time is tried then.
+        val port = announced ?: prefs(context).getInt("port", -1).takeIf { it > 0 }
             ?: return LinkProblem.NO_WIRELESS_DEBUGGING
+        Log.i(TAG, if (announced != null) "Wireless debugging found" else "not announced; trying the last port")
         var identity: AdbIdentity? = null
         try {
             val adb = AdbIdentity.load(context).also { identity = it }
             if (!adb.connect(LOCAL, port)) return LinkProblem.HELPER_FAILED
+            prefs(context).edit().putInt("port", port).apply()
             val token = ByteArray(16).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
             val expecting = Expected(token)
             expected = expecting
@@ -174,7 +179,8 @@ object NativeLink {
             return LinkProblem.NOT_PAIRED
         } catch (e: Exception) {
             Log.w(TAG, "could not start the helper", e)
-            return LinkProblem.HELPER_FAILED
+            // Nothing answering on an old port simply means Wireless debugging is off.
+            return if (announced == null) LinkProblem.NO_WIRELESS_DEBUGGING else LinkProblem.HELPER_FAILED
         } finally {
             expected = null
             // Nothing else is ever sent over Android debugging, so it does not stay open.
