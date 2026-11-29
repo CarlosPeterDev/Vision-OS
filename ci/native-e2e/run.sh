@@ -93,9 +93,9 @@ echo "=== after Start pairing"
 adb shell "dumpsys activity activities | grep -E 'ResumedActivity'"
 adb logcat -d | grep -aE "ActivityTaskManager: START|could not open|PairingService|NexusNative" | tail -20
 shot developer-options
-check "open Wireless debugging in Android's settings" ui press "Wireless debugging" 60
+check "open Wireless debugging in Android's settings" ui press "Wireless debugging" 150
 sleep 3
-check "open Android's pairing code screen" ui press "Pair device with pairing code" 40
+check "open Android's pairing code screen" ui press "Pair device with pairing code" 90
 code=$(ui read '[0-9]{6}' 20)
 check "Android shows a pairing code" test -n "$code"
 check "Nexus finds the pairing screen by itself" wait_log "pairing screen found" 40

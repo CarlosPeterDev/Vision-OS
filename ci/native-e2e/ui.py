@@ -16,6 +16,17 @@ def nodes():
     except ET.ParseError:
         return []
 
+def drag(x, start, stop):
+    """Moves a list and rests before letting go, so it does not fly past rows as a swipe would."""
+    def touch(kind, at):
+        subprocess.run(['adb', 'shell', 'input', 'motionevent', kind, x, str(at)])
+    touch('DOWN', start)
+    for step in range(1, 6):
+        touch('MOVE', start + (stop - start) * step // 5)
+    time.sleep(0.4)
+    touch('MOVE', stop)
+    touch('UP', stop)
+
 mode, wanted = sys.argv[1], sys.argv[2]
 limit = float(sys.argv[3]) if len(sys.argv) > 3 else 40
 end = time.time() + limit
@@ -46,11 +57,11 @@ while time.time() < end:
     if found and mode != 'read':
         _, _, width, height = map(int, re.findall(r'\d+', found[0].get('bounds')))
         x, y = str(width // 2), (height * 3 // 4, height // 3)
-        # Slowly, so a long list does not fly past a row; after eight swipes, back the other way.
-        if swipes // 8 % 2:
+        # After fourteen drags, back the other way.
+        if swipes // 14 % 2:
             y = y[::-1]
         swipes += 1
-        subprocess.run(['adb', 'shell', 'input', 'swipe', x, str(y[0]), x, str(y[1]), '900'])
+        drag(x, y[0], y[1])
     time.sleep(2)
 print('not found:', wanted, '| on screen:', seen[:40], file=sys.stderr)
 sys.exit(1)
