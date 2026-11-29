@@ -29,6 +29,7 @@ finish() {
 adb wait-for-device
 adb install -r app/build/outputs/apk/debug/app-debug.apk || exit 1
 adb install -r ci/native-probe/out/target.apk || exit 1
+adb install -r ci/native-probe/out/two.apk || exit 1
 adb shell pm grant $PKG android.permission.CAMERA
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
 adb shell settings put secure immersive_mode_confirmations confirmed
@@ -47,7 +48,8 @@ helper_gone() { for _ in $(seq 1 20); do helper_runs || return 0; sleep 1; done;
 wireless_on() {
   adb shell settings put global adb_wifi_enabled 1
   sleep 4
-  ui tap "Allow" 8 || true
+  # Exactly "Allow": the dialog also has an "Always allow" tick box.
+  ui button "Allow" 8 || true
   sleep 3
   [ "$(adb shell settings get global adb_wifi_enabled | tr -d '\r')" = 1 ]
 }
@@ -67,7 +69,10 @@ check "open the setup screen from the main screen" ui tap "Android apps setup"
 check "setup asks to pair" wait_log "setup state PAIR" 30
 shot setup-pair
 check "press Start pairing" ui tap "Start pairing"
-sleep 6
+sleep 15
+echo "=== after Start pairing"
+adb shell "dumpsys activity activities | grep -E 'ResumedActivity'"
+adb logcat -d | grep -aE "ActivityTaskManager: START|could not open|PairingService|NexusNative" | tail -20
 shot developer-options
 check "open Wireless debugging in Android's settings" ui press "Wireless debugging" 60
 sleep 3
@@ -181,6 +186,20 @@ check "it starts on a new private display" wait_log "target created on display [
 sleep 20
 continue_if_halted
 adb exec-out screencap -p > e2e/native-before-back.png
+if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" != 33 ]; then
+  # The round-arrow button, first in portrait and then where it moves to in landscape.
+  check "the app starts in portrait" wait_log "target is portrait" 20
+  adb shell input swipe $((W * 263 / 720)) $((H * 286 / 324)) $((W * 263 / 720)) $((H * 286 / 324)) 150
+  check "the rotate button turns the app to landscape" wait_log "target is landscape" 40
+  sleep 15
+  continue_if_halted
+  shot native-landscape
+  adb logcat -c
+  adb shell input swipe $((W * 255 / 720)) $((H * 244 / 324)) $((W * 255 / 720)) $((H * 244 / 324)) 150
+  check "and back to portrait" wait_log "target is portrait" 40
+  sleep 15
+  continue_if_halted
+fi
 if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 33 ]; then
   # This image's camera has such a narrow view that the window's buttons are below the screen.
   echo "SKIP: the window's Back button (off this emulator's screen)" | tee -a e2e/result.txt
@@ -189,6 +208,46 @@ else
   adb shell input swipe $((W * 284 / 720)) $((H * 286 / 324)) $((W * 284 / 720)) $((H * 286 / 324)) 150
   check "the window's Back button reaches the app" wait_log "target got back" 40
 fi
+
+# Two apps at once: each on its own display, and a tap reaches only the one it lands on.
+count() { log | grep -c "$1"; }
+displays() { adb shell dumpsys display | grep -o 'DisplayDeviceInfo{"nexus-native"' | wc -l; }
+ask_open() { adb shell setprop debug.nexus.open_native "$1:$2"; }
+tap_centre() { adb shell input swipe $((W / 2)) $((H / 2)) $((W / 2)) $((H / 2)) 600; sleep 5; }
+adb shell setprop debug.nexus.open_native 0
+check "open one app for the two-app test" reopen
+check "the first app is up" wait_log "target created on display [1-9][0-9]* in $TARGET" 90
+sleep 15
+continue_if_halted
+ask_open 1 com.nexus.probetwo
+check "a second app opens beside it" wait_log "target created on display [1-9][0-9]* in com.nexus.probetwo" 60
+sleep 20
+continue_if_halted
+shot two-apps
+check "Nexus has two private displays" test "$(displays)" = 2
+check "the first app was not closed" test "$(count "target destroyed in $TARGET")" = 0
+first_display=$(log | grep -o "target created on display [0-9]* in $TARGET" | tail -1 | awk '{print $5}')
+second_display=$(log | grep -o "target created on display [0-9]* in com.nexus.probetwo" | tail -1 | awk '{print $5}')
+check "the two apps are on different displays" test "$first_display" != "$second_display"
+# Asking again for an open app brings its window straight ahead, on top.
+ask_open 2 com.nexus.probetwo
+sleep 8
+tap_centre
+shot two-apps-tap-second
+check "a tap reaches the second app" wait_log "target tapped in com.nexus.probetwo" 30
+check "and not the first" test "$(count "target tapped in $TARGET")" = 0
+ask_open 3 $TARGET
+sleep 8
+tap_centre
+shot two-apps-tap-first
+check "a tap reaches the first app once it is in front" wait_log "target tapped in $TARGET" 30
+check "the second was not tapped again" test "$(count "target tapped in com.nexus.probetwo")" = 1
+check "asking again made no third display" test "$(displays)" = 2
+adb shell setprop debug.nexus.open_native 0
+adb shell am force-stop $PKG
+sleep 8
+check "both displays are gone after Nexus stops" test "$(displays)" = 0
+adb shell am force-stop com.nexus.probetwo
 
 # Losing the helper must close the window with a message and leave Nexus running.
 check "open the app a third time" reopen

@@ -34,7 +34,7 @@ interface Shell {
     val stats: Stats
 
     fun open(app: AppType)
-    /** Opens an installed Android app in the one native window. */
+    /** Opens an installed Android app in a window of its own, beside any already open. */
     fun openNative(packageName: String)
     /** The setup screen is on the phone itself, not in the headset view. */
     fun openNativeSetup()

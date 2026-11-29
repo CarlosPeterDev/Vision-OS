@@ -12,6 +12,8 @@ data class LinkStatus(
 object NativeApps {
     /** The platform checks behind this feature were only run from Android 12. */
     const val MIN_SDK = 31
+    /** Android apps open side by side. Each one is a whole extra screen for the phone to draw. */
+    const val MAX_WINDOWS = 3
     /** The identity Android debugging gives. Root is neither needed nor accepted. */
     const val SHELL_UID = 2000
     const val SERVER_CLASS = "com.nexus.visionos.nativeapps.ServerMain"

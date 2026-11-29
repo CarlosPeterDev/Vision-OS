@@ -642,6 +642,7 @@ class XrRenderer(
                 Region.NEARER -> R.drawable.ic_ui_nearer
                 Region.RESIZE -> R.drawable.ic_ui_resize
                 Region.BACK -> R.drawable.ic_ui_back
+                Region.ROTATE -> R.drawable.ic_ui_rotate
                 else -> 0
             }
             if (control.region == Region.GRAB) hh = 0.013f * grow

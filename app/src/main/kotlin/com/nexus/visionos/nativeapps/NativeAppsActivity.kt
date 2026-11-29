@@ -212,13 +212,20 @@ class NativeAppsActivity : ComponentActivity() {
         if (shown != NativeState.READY) return
         apps.filter { query.isBlank() || it.label.contains(query, ignoreCase = true) }.take(150).forEach { app ->
             appList.button(getString(R.string.native_open_in_nexus, app.label)) {
-                startActivity(Intent(this, XrActivity::class.java).putExtra(XrActivity.EXTRA_NATIVE, app.packageName))
+                startActivity(
+                    Intent(this, XrActivity::class.java).putExtra(XrActivity.EXTRA_NATIVE, app.packageName)
+                        // Returns to a running headset view, so its open app windows stay.
+                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                )
             }
         }
     }
 
     private fun start(intent: Intent) {
-        runCatching { startActivity(intent) }.onFailure { installNote.setText(R.string.native_cannot_open) }
+        runCatching { startActivity(intent) }.onFailure {
+            Log.w("NexusNative", "could not open ${intent.action}: ${it.javaClass.simpleName}")
+            installNote.setText(R.string.native_cannot_open)
+        }
     }
 
     private fun web(url: String) = start(Intent(Intent.ACTION_VIEW, Uri.parse(url)))

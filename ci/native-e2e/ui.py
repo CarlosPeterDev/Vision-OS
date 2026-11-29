@@ -1,7 +1,8 @@
 """Finds a control on the emulator by what it says.
 
 ui.py tap 'text' [seconds]     tap a clickable control containing the text
-ui.py press 'text' [seconds]   tap where the text is, for rows whose title is not itself clickable
+ui.py press 'text' [seconds]   tap where exactly this text is, for rows whose title is not itself clickable
+ui.py button 'text' [seconds]  tap a clickable control saying exactly this
 ui.py read 'regex' [seconds]   print the first text that fully matches
 """
 import re, subprocess, sys, time
@@ -29,7 +30,12 @@ while time.time() < end:
                 sys.exit(0)
             continue
         said = ((node.get('text') or '') + ' ' + (node.get('content-desc') or '')).lower()
-        if wanted.lower() in said and (mode == 'press' or node.get('clickable') == 'true'):
+        if mode in ('press', 'button'):
+            # Exact words only: Nexus's own instructions mention Android's menu names too.
+            matches = wanted.lower() in ((node.get('text') or '').lower(), (node.get('content-desc') or '').lower())
+        else:
+            matches = wanted.lower() in said
+        if matches and (mode == 'press' or node.get('clickable') == 'true'):
             x1, y1, x2, y2 = map(int, re.findall(r'\d+', node.get('bounds')))
             if y2 - y1 > 4:
                 subprocess.run(['adb', 'shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2)])

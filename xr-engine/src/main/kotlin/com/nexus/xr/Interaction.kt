@@ -186,6 +186,8 @@ class InteractionController(private val windows: WindowManager, private val list
             Region.CLOSE -> { windows.close(win.id); listener.onClosed(win.id) }
             Region.MINIMIZE -> windows.minimize(win.id)
             Region.BACK -> listener.onBack(win.id)
+            // Swaps the sides, so a tall (portrait) window becomes a wide (landscape) one and back.
+            Region.ROTATE -> windows.replace(win.copy(width = win.height, height = win.width))
             Region.NEARER -> windows.replace(win.copy(distance = (win.distance - 0.2f).coerceAtLeast(0.9f)))
             Region.FARTHER -> windows.replace(win.copy(distance = (win.distance + 0.2f).coerceAtMost(3.5f)))
             else -> {}

@@ -14,13 +14,15 @@ public class TargetActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
         View view = new View(this);
         view.setBackgroundColor(Color.RED);
-        view.setOnClickListener(v -> { v.setBackgroundColor(Color.GREEN); Log.i("NexusProbe", "target tapped"); });
+        view.setOnClickListener(v -> { v.setBackgroundColor(Color.GREEN); Log.i("NexusProbe", "target tapped in " + getPackageName()); });
+        view.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) ->
+                Log.i("NexusProbe", "target is " + (r - l > b - t ? "landscape" : "portrait") + " in " + getPackageName()));
         setContentView(view);
-        Log.i("NexusProbe", "target created on display " + getWindowManager().getDefaultDisplay().getDisplayId());
+        Log.i("NexusProbe", "target created on display " + getWindowManager().getDefaultDisplay().getDisplayId() + " in " + getPackageName());
     }
     /** Android 12 and newer keeps a root launcher screen open on Back, so this one closes itself. */
     @SuppressWarnings("deprecation")
     @Override public void onBackPressed() { Log.i("NexusProbe", "target got back"); finish(); }
 
-    @Override protected void onDestroy() { Log.i("NexusProbe", "target destroyed"); super.onDestroy(); }
+    @Override protected void onDestroy() { Log.i("NexusProbe", "target destroyed in " + getPackageName()); super.onDestroy(); }
 }

@@ -121,6 +121,30 @@ class XrTest {
         assertNull(m.get(w.id)); assertEquals(listOf(w.id), r.closed)
     }
 
+    @Test fun theRotateButtonSwitchesAnAppWindowBetweenPortraitAndLandscape() {
+        val m = WindowManager(); val c = InteractionController(m, Recorder())
+        val w = m.openAnother(AppType.NATIVE, 0f)
+        assertTrue(w.height > w.width)
+        fun pressRotate() {
+            val now = m.get(w.id)!!
+            val button = controlLayout(now).first { it.region == Region.ROTATE }
+            val aim = Ray(Vec3(0f, 0f, 0f), now.point(button.x, button.y).normalized())
+            c.handle(1, PointerPhase.DOWN, aim); c.handle(1, PointerPhase.UP, aim)
+        }
+        pressRotate()
+        val wide = m.get(w.id)!!
+        assertEquals(w.height, wide.width, 0f); assertEquals(w.width, wide.height, 0f)
+        pressRotate()
+        assertEquals(w.width, m.get(w.id)!!.width, 0f); assertEquals(w.height, m.get(w.id)!!.height, 0f)
+        // Only Android app windows turn, and the button sits clear of the other controls.
+        val notes = m.open(AppType.NOTES, 0f)
+        assertTrue(controlLayout(notes).none { it.region == Region.ROTATE })
+        for (shape in listOf(w, wide)) {
+            val row = controlLayout(shape).filter { it.region != Region.RESIZE }.sortedBy { it.x }
+            row.zipWithNext().forEach { (a, b) -> assertTrue(a.x + a.halfWidth < b.x - b.halfWidth) }
+        }
+    }
+
     private fun hand(gap: Float, open: Boolean = false): Hand {
         val p = MutableList(21) { Point(0.5f, 0.6f) }
         p[0] = Point(0.5f, 0.8f); p[9] = Point(0.5f, 0.6f); p[5] = Point(0.45f, 0.6f); p[17] = Point(0.58f, 0.62f)
@@ -902,6 +926,34 @@ class XrTest {
         val again = TutorialProgress(t.encode() + ",NOPE")
         again.skip(); assertEquals(setOf(Lesson.TAP, Lesson.MOVE), again.practised)
         again.restart(); assertEquals(Lesson.TAP, again.current)
+    }
+
+    @Test fun severalAndroidAppWindowsOpenSideBySide() {
+        val manager = WindowManager(maxWindows = 6)
+        manager.open(AppType.HOME, 0f)
+        val library = manager.open(AppType.NATIVE_APPS, 0f)
+        val apps = List(NativeApps.MAX_WINDOWS) { manager.openAnother(AppType.NATIVE, 0f) }
+        assertEquals(NativeApps.MAX_WINDOWS, apps.map { it.id }.toSet().size)
+        assertEquals(NativeApps.MAX_WINDOWS, manager.windows.count { it.app == AppType.NATIVE })
+        assertEquals(apps.last().id, manager.focused?.id)
+        // None of them sits on top of another.
+        for (a in apps) for (b in apps) if (a.id != b.id) assertTrue(abs(a.yaw - b.yaw) >= 0.45f)
+        assertNotNull(manager.get(library.id))
+        manager.close(apps[0].id)
+        assertEquals(NativeApps.MAX_WINDOWS - 1, manager.windows.count { it.app == AppType.NATIVE })
+    }
+
+    @Test fun aNewWindowDoesNotPushOutARunningAndroidApp() {
+        val manager = WindowManager(maxWindows = 4)
+        manager.open(AppType.HOME, 0f)
+        val first = manager.openAnother(AppType.NATIVE, 0f)
+        val second = manager.openAnother(AppType.NATIVE, 0f)
+        val notes = manager.open(AppType.NOTES, 0f)
+        val evicted = mutableListOf<Int>()
+        manager.open(AppType.CLOCK, 0f) { evicted += it }
+        assertEquals(listOf(notes.id), evicted)
+        assertNotNull(manager.get(first.id))
+        assertNotNull(manager.get(second.id))
     }
 
     @Test fun nativeSetupAsksForOneStepAtATime() {

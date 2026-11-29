@@ -26,7 +26,8 @@ import kotlin.system.exitProcess
 
 private const val OWN_PACKAGE = "com.nexus.visionos"
 private const val TAG = "NexusNative"
-private const val MAX_DISPLAYS = 2
+/** One spare: a closed window's display may still be on its way out when the next one is made. */
+private const val MAX_DISPLAYS = NativeApps.MAX_WINDOWS + 1
 
 /**
  * Runs in a separate process that [ServerMain] starts with the shell identity. It only answers this

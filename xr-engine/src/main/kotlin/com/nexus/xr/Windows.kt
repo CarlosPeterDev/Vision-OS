@@ -53,8 +53,8 @@ data class SpatialWindow(
     }
 }
 
-/** BACK exists only on a window running another Android app. */
-enum class Region { CONTENT, TITLE, GRAB, CLOSE, MINIMIZE, FARTHER, NEARER, RESIZE, BACK }
+/** BACK and ROTATE exist only on a window running another Android app. */
+enum class Region { CONTENT, TITLE, GRAB, CLOSE, MINIMIZE, FARTHER, NEARER, RESIZE, BACK, ROTATE }
 
 /** [u] and [v] are content coordinates in [0,1] from the top left (clamped outside it). */
 data class Hit(val windowId: Int, val region: Region, val t: Float, val u: Float, val v: Float)
@@ -74,8 +74,12 @@ fun controlLayout(win: SpatialWindow): List<Control> {
     val first = grabHalf + gap + r
     val second = first + 2 * r + gap
     val resizeX = maxOf(win.w / 2, second + r + gap + 0.035f)
-    val back = if (win.app == AppType.NATIVE) listOf(Control(Region.BACK, -(second + 2 * r + gap), y, r, r)) else emptyList()
-    return back + listOf(
+    val back = second + 2 * r + gap
+    val native = if (win.app != AppType.NATIVE) emptyList() else listOf(
+        Control(Region.ROTATE, -(back + 2 * r + gap), y, r, r),
+        Control(Region.BACK, -back, y, r, r)
+    )
+    return native + listOf(
         Control(Region.CLOSE, -second, y, r, r),
         Control(Region.MINIMIZE, -first, y, r, r),
         Control(Region.GRAB, 0f, y, grabHalf, r),
@@ -176,6 +180,8 @@ object LayoutCodec {
         ?.coerceIn(SpatialWindow.MIN_SIDE, SpatialWindow.MAX_SIDE) ?: 0f
 }
 
+private val FAN = floatArrayOf(0f, 0.62f, -0.62f, 1.24f, -1.24f, 0f)
+
 /** Window list in focus order: the last element is focused. Not thread safe. */
 class WindowManager(private val maxWindows: Int = 6) {
     private val items = mutableListOf<SpatialWindow>()
@@ -217,8 +223,18 @@ class WindowManager(private val maxWindows: Int = 6) {
             focus(shown.id)
             return shown
         }
+        return add(app, headYaw, eye, onEvict)
+    }
+
+    /** Opens a further window of [app] beside the others; only Android app windows have several. */
+    fun openAnother(app: AppType, headYaw: Float, headPitch: Float = 0f, onEvict: (Int) -> Unit = {}) =
+        add(app, headYaw, headPitch.coerceIn(-0.7f, 0.7f), onEvict, beside = true)
+
+    private fun add(app: AppType, headYaw: Float, eye: Float, onEvict: (Int) -> Unit, beside: Boolean = false): SpatialWindow {
         if (items.size >= maxWindows) {
-            val victim = items.firstOrNull { it.app != AppType.HOME && it.app != AppType.KEYBOARD } ?: items.first()
+            // A running Android app is the last thing to make room: closing it loses the user's place.
+            val spare = items.filter { it.app != AppType.HOME && it.app != AppType.KEYBOARD }
+            val victim = spare.firstOrNull { it.app != AppType.NATIVE } ?: spare.firstOrNull() ?: items.first()
             close(victim.id)
             onEvict(victim.id)
         }
@@ -226,13 +242,25 @@ class WindowManager(private val maxWindows: Int = 6) {
         val (width, height) = sizeOf(app)
         // Fan new windows out around the current heading so they do not cover each other.
         val used = items.count { !it.minimized && it.app != AppType.KEYBOARD }
-        val offset = if (keyboard) 0f else floatArrayOf(0f, 0.62f, -0.62f, 1.24f, -1.24f, 0f)[used % 6]
+        val offset = when {
+            keyboard -> 0f
+            beside -> freeOffset(headYaw)
+            else -> FAN[used % FAN.size]
+        }
         val window = SpatialWindow(
             nextId++, app, headYaw + offset, restingPitch(app, eye),
             if (keyboard) 1.35f else defaultDistance, width, height, anchor = viewer
         )
         items += window
         return window
+    }
+
+    /** The place nearest to straight ahead that no visible window already covers. */
+    private fun freeOffset(headYaw: Float): Float {
+        val taken = items.filter { !it.minimized && it.app != AppType.KEYBOARD }
+        return FAN.firstOrNull { offset ->
+            taken.none { abs(atan2(sin(it.yaw - headYaw - offset), cos(it.yaw - headYaw - offset))) < 0.45f }
+        } ?: 0f
     }
 
     private fun sizeOf(app: AppType) = when (app) {

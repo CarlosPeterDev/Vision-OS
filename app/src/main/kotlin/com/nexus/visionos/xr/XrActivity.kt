@@ -142,11 +142,16 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
     private var voiceNotice = ""
     private var resumedAt = 0L
     private var startApp: AppType? = null
-    /** The one window running another Android app. */
-    private var native: NativeSession? = null
-    private var nativeId = -1
-    private var nativePackage: String? = null
-    private var nativeResizing = false
+    /** A window running another Android app; [session] starts when the window is first drawn. */
+    private class NativeSlot(val packageName: String, val title: String) {
+        var session: NativeSession? = null
+        var resizing = false
+    }
+    private val nativeSlots = HashMap<Int, NativeSlot>()
+    /** The Android app window used last, which the keyboard button returns to. */
+    private var lastNativeId = -1
+    /** An app asked for before the windows were placed. */
+    private var startNative: String? = null
     private var placed = false
     private var stillForward: Vec3? = null
     private var stillSince = 0L
@@ -342,7 +347,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         // Optionally opens one more window in front. The activity is not exported to other apps.
         startApp = AppType.entries.firstOrNull { it.name == intent.getStringExtra("open") }
         // Set by the Native Apps screen; this activity is not exported.
-        intent.getStringExtra(EXTRA_NATIVE)?.let { nativePackage = it; startApp = AppType.NATIVE }
+        startNative = intent.getStringExtra(EXTRA_NATIVE)
         // Test hook (the activity is not exported): one photo, then four seconds of recording.
         if (intent.getBooleanExtra("captureTest", false)) {
             gl.postDelayed({ capturePhoto() }, 12_000)
@@ -400,8 +405,8 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
     override fun onDestroy() {
         surfaces.values.forEach { it.release() }
         surfaces.clear()
-        native?.release()
-        native = null
+        nativeSlots.values.forEach { it.session?.release() }
+        nativeSlots.clear()
         camera.shutdown()
         renderer.walk = null
         walking?.close()
@@ -488,11 +493,29 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
      * Emulator tests that must go through Nexus's own screens cannot pass an extra this far, so debug builds
      * also read a system property that only `adb` can set.
      */
+    private fun testHoldsHead(): Boolean = testProperty("debug.nexus.fixed_head") == "1"
+
     @SuppressLint("PrivateApi")
-    private fun testHoldsHead(): Boolean = applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0 && runCatching {
-        Class.forName("android.os.SystemProperties").getMethod("get", String::class.java)
-            .invoke(null, "debug.nexus.fixed_head") == "1"
-    }.getOrDefault(false)
+    private fun testProperty(name: String): String =
+        if (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE == 0) "" else runCatching {
+            Class.forName("android.os.SystemProperties").getMethod("get", String::class.java).invoke(null, name) as String
+        }.getOrDefault("")
+
+    /**
+     * Test hook for debuggable builds: the emulator test cannot pick from the list inside the headset
+     * view, so it names a package ("number:package") in a system property that only `adb` can set.
+     */
+    private fun testOpensAnApp(now: Long) {
+        if (!placed || now - testOpenCheckedAt < 1000) return
+        testOpenCheckedAt = now
+        val asked = testProperty("debug.nexus.open_native")
+        if (asked == testOpenDone) return
+        testOpenDone = asked
+        asked.substringAfter(':', "").takeIf { it.isNotEmpty() }?.let(::openNative)
+    }
+
+    private var testOpenCheckedAt = 0L
+    private var testOpenDone = ""
 
     private fun currentPose(): Pose6 {
         val sensor = head.orientation()
@@ -659,6 +682,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             else -> gl.width.toFloat() / gl.height
         }
         placeWhenSettled(now)
+        testOpensAnApp(now)
         val pose = currentPose()
         val orientation = pose.orientation
         windows.viewer = pose.position
@@ -770,7 +794,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             windows = shown.map { it.window },
             alphas = shown.associate { it.window.id to it.alpha },
             titles = shown.associate {
-                it.window.id to if (it.window.id == nativeId) nativeTitle() else appTitle(this, it.window.app)
+                it.window.id to (nativeSlots[it.window.id]?.title ?: appTitle(this, it.window.app))
             },
             focusedId = windows.focused?.id ?: -1,
             highlights = highlighted,
@@ -1082,7 +1106,15 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
                 windows.replace(it.copy(yaw = yawOf(look), pitch = pitchOf(look), distance = 1.45f, anchor = windows.viewer))
             }
         }
-        if (!settings.tutorialSeen && startApp == null) {
+        val firstNative = startNative
+        startNative = null
+        firstNative?.let { packageName ->
+            openNative(packageName)
+            // The one asked for from the phone starts straight ahead.
+            windows.focused?.takeIf { it.app == AppType.NATIVE }
+                ?.let { windows.replace(it.copy(yaw = yawOf(look), pitch = pitchOf(look), distance = 1.45f)) }
+        }
+        if (!settings.tutorialSeen && startApp == null && firstNative == null) {
             // Opened to the side; Home stays in front.
             windows.open(AppType.TUTORIAL, yawOf(look), pitchOf(look))
             windows.find(AppType.HOME)?.let { windows.focus(it.id) }
@@ -1110,8 +1142,9 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         // A closing window keeps its content until its fade has finished.
         surfaces.keys.filter { it !in alive && !animator.isVisible(it) }
             .forEach { id -> surfaces.remove(id)?.release(); renderer.destroyWindow(id) }
-        // Like other windows, it keeps its picture until its closing fade has finished.
-        if (nativeId >= 0 && nativeId !in alive && !animator.isVisible(nativeId)) endNative()
+        // Like other windows, these keep their picture until their closing fade has finished.
+        nativeSlots.keys.filter { it !in alive && !animator.isVisible(it) }.forEach(::endNative)
+        windows.focused?.takeIf { it.app == AppType.NATIVE }?.let { lastNativeId = it.id }
         for (win in windows.windows) {
             if (win.app == AppType.NATIVE) { syncNative(win); continue }
             surfaces[win.id]?.let { surface ->
@@ -1142,71 +1175,77 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
 
     // ---- Another Android app in a window ----
 
-    private var titleFor = ""
-    private var titleText = ""
-
-    private fun nativeTitle(): String {
-        val name = nativePackage ?: return appTitle(this, AppType.NATIVE)
-        if (name != titleFor) { titleFor = name; titleText = appLabel(this, name) }
-        return titleText
-    }
-
     private fun nativeSide(metres: Float) = (metres * PIXELS_PER_METRE).toInt().coerceIn(200, 2000)
 
     private fun syncNative(win: SpatialWindow) {
+        // A window with no app chosen for it has nothing to show.
+        val slot = nativeSlots[win.id] ?: return windows.close(win.id)
         val w = nativeSide(win.width)
         val h = nativeSide(win.height)
-        val current = native
-        if (current != null && nativeId == win.id) {
+        val current = slot.session
+        if (current != null) {
             // The app may redraw or restart on a new size, so it changes once the corner is let go.
             if ((kotlin.math.abs(w - current.width) > 12 || kotlin.math.abs(h - current.height) > 12) &&
-                !controller.isHeld(win.id) && !nativeResizing
+                !controller.isHeld(win.id) && !slot.resizing
             ) {
-                nativeResizing = true
+                slot.resizing = true
                 renderer.resizeWindow(win.id, w, h) {
-                    if (native === current) current.resize(w, h) {}
-                    nativeResizing = false
+                    if (slot.session === current) current.resize(w, h) {}
+                    slot.resizing = false
                 }
             }
             return
         }
-        val packageName = nativePackage ?: return windows.close(win.id)
-        endNative()
-        val session = NativeSession(this, packageName, w, h, { settings.longPressMs.toLong() }, ::nativeProblem)
-        native = session
-        nativeId = win.id
-        renderer.createWindow(win.id, w, h) { target -> if (native === session) session.attach(target) }
+        val session = NativeSession(this, slot.packageName, w, h, { settings.longPressMs.toLong() }) { nativeProblem(win.id, it) }
+        slot.session = session
+        renderer.createWindow(win.id, w, h) { target -> if (slot.session === session) session.attach(target) }
     }
 
-    private fun endNative() {
-        val id = nativeId
-        native?.release()
-        native = null
-        nativeId = -1
-        nativeResizing = false
-        if (id >= 0) renderer.destroyWindow(id)
+    private fun endNative(id: Int) {
+        val slot = nativeSlots.remove(id) ?: return
+        val session = slot.session ?: return
+        slot.session = null
+        session.release()
+        renderer.destroyWindow(id)
     }
 
-    private fun nativeProblem(problem: NativeProblem) {
-        say(
-            getString(
-                when (problem) {
-                    NativeProblem.NOT_READY -> R.string.native_not_ready
-                    NativeProblem.NO_DISPLAY -> R.string.native_no_display
-                    NativeProblem.LAUNCH_REFUSED -> R.string.native_launch_refused
-                    NativeProblem.INPUT_BLOCKED -> R.string.native_input_blocked
-                    NativeProblem.CONNECTION_LOST -> R.string.native_lost
-                }
-            ), 6000
+    private fun nativeProblem(id: Int, problem: NativeProblem) {
+        val message = getString(
+            when (problem) {
+                NativeProblem.NOT_READY -> R.string.native_not_ready
+                NativeProblem.NO_DISPLAY -> R.string.native_no_display
+                NativeProblem.LAUNCH_REFUSED -> R.string.native_launch_refused
+                NativeProblem.INPUT_BLOCKED -> R.string.native_input_blocked
+                NativeProblem.CONNECTION_LOST -> R.string.native_lost
+            }
         )
-        if (problem != NativeProblem.INPUT_BLOCKED && nativeId >= 0) windows.close(nativeId)
+        say(nativeSlots[id]?.let { "${it.title}: $message" } ?: message, 6000)
+        if (problem != NativeProblem.INPUT_BLOCKED && id in nativeSlots) windows.close(id)
     }
 
     override fun openNative(packageName: String) {
-        windows.find(AppType.NATIVE)?.let { windows.close(it.id) }
-        endNative()
-        nativePackage = packageName
-        open(AppType.NATIVE)
+        val open = windows.windows.filter { it.app == AppType.NATIVE }
+        val look = look()
+        // Android shows an app in one place at a time, so asking again brings its window forward.
+        open.firstOrNull { nativeSlots[it.id]?.packageName == packageName }?.let {
+            windows.focus(it.id)
+            windows.replace(it.copy(minimized = false, yaw = yawOf(look), pitch = pitchOf(look), anchor = windows.viewer))
+            return
+        }
+        if (open.size >= NativeApps.MAX_WINDOWS) return say(getString(R.string.native_too_many, NativeApps.MAX_WINDOWS), 6000)
+        // Windows still fading out give up their displays now, to make room.
+        val alive = windows.windows.map { it.id }.toSet()
+        nativeSlots.keys.filter { it !in alive }.forEach(::endNative)
+        Log.i("NexusXR", "open native window ${open.size + 1}")
+        val window = windows.openAnother(AppType.NATIVE, yawOf(look), pitchOf(look))
+        nativeSlots[window.id] = NativeSlot(packageName, appLabel(this, packageName))
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        // From the phone's setup screen while Nexus is already running: one more window.
+        val packageName = intent.getStringExtra(EXTRA_NATIVE) ?: return
+        if (placed) openNative(packageName) else startNative = packageName
     }
 
     override fun openNativeSetup() {
@@ -1214,17 +1253,22 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         startActivity(Intent(this, NativeAppsActivity::class.java))
     }
 
-    override fun nativeKeyboard() { open(AppType.KEYBOARD); windows.find(AppType.NATIVE)?.let { windows.focus(it.id) } }
+    override fun nativeKeyboard() {
+        open(AppType.KEYBOARD)
+        val target = windows.get(lastNativeId)?.takeIf { it.app == AppType.NATIVE && !it.minimized }
+            ?: windows.windows.lastOrNull { it.app == AppType.NATIVE && !it.minimized }
+        target?.let { windows.focus(it.id) }
+    }
 
-    /** The native window, when it is the one in use. */
-    private fun focusedNative() = native?.takeIf { windows.focused?.id == nativeId }
+    /** The Android app window in use, if that is what is in use. */
+    private fun focusedNative() = windows.focused?.let { nativeSlots[it.id]?.session }
 
     private fun voiceMayPress(hit: Hit): Boolean {
         val app = windows.get(hit.windowId)?.app ?: return false
         return NativeApps.voiceMayPress(app, hit.region, focusedNative() != null)
     }
 
-    override fun onBack(windowId: Int) { if (windowId == nativeId) native?.back() }
+    override fun onBack(windowId: Int) { nativeSlots[windowId]?.session?.back() }
 
     /** Touch uses the same pointer pipeline as the hands (handheld mode). */
     private fun touchFallback(event: MotionEvent) {
@@ -1265,7 +1309,8 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
     // ---- InteractionListener ----
 
     override fun onContentTouch(windowId: Int, action: TouchAction, u: Float, v: Float) {
-        if (windowId == nativeId) native?.touch(action, u, v) else surfaces[windowId]?.touch(action, u, v)
+        val app = nativeSlots[windowId]
+        if (app != null) app.session?.touch(action, u, v) else surfaces[windowId]?.touch(action, u, v)
     }
 
     override fun onContentHover(windowId: Int, u: Float, v: Float) { surfaces[windowId]?.hover(u, v) }

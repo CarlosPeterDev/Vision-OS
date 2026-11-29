@@ -460,7 +460,8 @@
     <string name="native_open_in_nexus">افتح %1$s في Nexus</string>
     <string name="native_cannot_open">الشاشة دي مفتحتش على موبايلك.</string>
     <string name="native_help_title">مساعدة</string>
-    <string name="native_library_ready">اختار تطبيق. زرار السهم في النافذة هو الرجوع.</string>
+    <string name="native_library_ready">اختار لحد تلات تطبيقات، وكل واحد بيفتح في نافذة لوحده. تحت النافذة، السهم هو الرجوع والسهم المدوّر بيقلبها بين الطولي والعرضي.</string>
+    <string name="native_too_many">فيه %1$d تطبيقات أندرويد مفتوحين. اقفل واحد الأول.</string>
     <string name="native_library_setup">تطبيقات أندرويد محتاجة إعداد على شاشة الموبايل. اقلع النضارة الأول.</string>
     <string name="native_not_ready">تطبيقات أندرويد مش جاهزة. راجع الإعداد.</string>
     <string name="native_no_display">الموبايل مسمحش بنافذة للتطبيق.</string>
