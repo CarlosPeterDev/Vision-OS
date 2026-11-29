@@ -27,6 +27,17 @@ def drag(x, start, stop):
     touch('MOVE', stop)
     touch('UP', stop)
 
+if sys.argv[1] == 'top':
+    # Back to the top of whatever list is showing, whichever way the screen is held.
+    found = nodes()
+    if not found:
+        sys.exit(1)
+    _, _, width, height = map(int, re.findall(r'\d+', found[0].get('bounds')))
+    for _ in range(15):
+        subprocess.run(['adb', 'shell', 'input', 'swipe', str(width // 2), str(height * 2 // 5),
+                        str(width // 2), str(height * 9 // 10), '80'])
+    sys.exit(0)
+
 mode, wanted = sys.argv[1], sys.argv[2]
 limit = float(sys.argv[3]) if len(sys.argv) > 3 else 40
 end = time.time() + limit

@@ -37,8 +37,13 @@ adb shell settings put global hide_error_dialogs 1
 adb emu sensor set acceleration 9.81:0:0
 # Held upright for the setup and Settings screens, which are very short when the phone is sideways.
 # Nexus's headset view turns itself sideways regardless.
-adb shell settings put system accelerometer_rotation 0
-adb shell settings put system user_rotation 0
+hold_upright() {
+  adb emu sensor set acceleration 0:9.81:0
+  adb shell settings put system accelerometer_rotation 0
+  adb shell settings put system user_rotation 0
+}
+hold_sideways() { adb emu sensor set acceleration 9.81:0:0; }
+hold_upright
 # This emulator's rotation sensor jumps while nothing moves, which swings every window out of view.
 adb shell setprop debug.nexus.fixed_head 1
 sleep 20
@@ -94,7 +99,7 @@ adb shell "dumpsys activity activities | grep -E 'ResumedActivity'"
 adb logcat -d | grep -aE "ActivityTaskManager: START|could not open|PairingService|NexusNative" | tail -20
 shot developer-options
 # Android 14 may open Developer options far down the list, so a person (and this test) goes to the top.
-for _ in $(seq 1 15); do adb shell input swipe 540 700 540 2100 80; done
+ui top
 sleep 3
 shot developer-options-top
 check "open Wireless debugging in Android's settings" ui press "Wireless debugging" 150
@@ -156,6 +161,7 @@ continue_if_halted() {
   fi
 }
 open_in_nexus() { ui tap "Open Probe target in Nexus" 60; }
+hold_sideways
 
 adb logcat -c
 check "open the test app from the setup screen's list" open_in_nexus
