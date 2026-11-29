@@ -56,6 +56,11 @@ wireless_on() {
 wireless_off() { adb shell settings put global adb_wifi_enabled 0; sleep 4; }
 
 adb shell settings put global development_settings_enabled 1
+# Settings only enables its Developer options screen once it has run with that switch on, which it has
+# when a person turns it on by hand.
+adb shell am start -W -a android.settings.SETTINGS > /dev/null
+sleep 8
+adb shell input keyevent KEYCODE_HOME
 adb shell svc wifi enable
 sleep 8
 check "Wireless debugging turns on" wireless_on
@@ -105,6 +110,7 @@ check "type the shown code in the notification" type_code "$code"
 shot notification
 check "pairing succeeds" wait_log "paired: true" 40
 check "Nexus starts its own helper" wait_log "service connected" 60
+if [ $fail != 0 ] && ! log | grep -q "service connected"; then adb logcat -d > e2e/logcat-first.txt; shot stopped-here; finish; fi
 check "the helper runs as shell, not root" helper_runs
 adb shell cmd statusbar collapse
 adb shell input keyevent KEYCODE_HOME
