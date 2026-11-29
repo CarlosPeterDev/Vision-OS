@@ -66,6 +66,7 @@ fun MainActivity.homeTab(page: LinearLayout) = with(page) {
             }, size = 13f)
         }
         pill(getString(R.string.home_enter_spatial), primary = previous.isEmpty()) { enterSpatial(fresh = previous.isNotEmpty()) }
+        if (previous.isNotEmpty()) body(getString(R.string.home_fresh_note), size = 13f)
         pill(getString(R.string.home_enter_headset)) { confirmHeadset() }
     }
 

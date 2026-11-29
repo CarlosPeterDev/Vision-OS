@@ -9,6 +9,7 @@ import com.nexus.visionos.PassthroughActivity
 import com.nexus.visionos.R
 import com.nexus.visionos.SettingsActivity
 import com.nexus.visionos.VoiceActivity
+import com.nexus.visionos.xr.Places
 import com.nexus.visionos.xr.XrSettings
 import com.nexus.xr.TextSearch
 import kotlin.math.abs
@@ -46,7 +47,7 @@ private fun MainActivity.categories(): List<Category> {
     return listOf(
         Category(R.string.set_look, listOf(
             flag(R.string.set_camera_view, R.string.set_camera_view_note, { xr.passthrough }) { xr.passthrough = it },
-            choice(R.string.set_place, { strings(R.array.scenes) }, { xr.scene }) { xr.scene = it },
+            choice(R.string.set_place, { strings(R.array.scenes).take(Places.count(this)) }, { xr.scene }) { xr.scene = it },
             choice(R.string.set_dim, { strings(R.array.set_dim_levels) }, { nearest(dims, xr.dim) }) { xr.dim = dims[it] },
             choice(R.string.set_glass, { strings(R.array.glass_levels) }, { xr.quality }) { xr.quality = it }
         )),

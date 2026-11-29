@@ -8,6 +8,10 @@ Download the APK from the latest [release](../../releases). It needs Android 10 
 **arm64** phone. See [Keep your data across updates](#keep-your-data-across-updates).
 
 ## Features
+- **Phone app:** Home, Apps, Learn and Settings in English and Arabic. First-run setup keeps your
+  place and can be repeated; only the safety and privacy page cannot be skipped. Apps has search,
+  favourites and recently used apps, Learn has searchable help, and Settings has one search across
+  the options it lists (more controls remain inside spatial mode).
 - **Windows:** liquid glass, smooth animations (reduced automatically below 15 FPS), move, scale,
   free width and height, distance, curved cinema screen, saved layouts, control center.
 - **Hands (MediaPipe):** pinch or direct poke to click, drag to scroll, flick, look-and-pinch,
@@ -98,6 +102,9 @@ physical phone.**
 | GPU hand tracking (off by default, falls back to CPU after a crash) | **Not tested** |
 | Release signing with your key | **Not tested** until the secrets are added |
 | Same window size in camera view and virtual places | Unit test and emulator screenshots |
+| Phone app: setup resume and skipping, app lists, help search rules | Unit tests |
+| Phone app: walk through setup, tabs, settings search, previous session and Arabic screens | Android 14 emulator |
+| Phone app: most individual settings switches, opening an installed app from the Apps tab, screen readers, small screens, large system text, tablets | **Not tested** |
 | Walk mode maths (pose joining, rays after walking, picture conversion) | Unit tests with made-up input |
 | Walk mode with real ARCore | **Not tested**; the emulator only checks that asking for it does not crash |
 | Input matches the animated window on screen; overlaps pick the window painted on top | Unit tests |

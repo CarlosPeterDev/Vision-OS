@@ -186,4 +186,5 @@
         <item>عادية</item>
         <item>بعيدة</item>
     </string-array>
+    <string name="home_fresh_note">«ادخل الوضع المكاني» يبدأ بالرئيسية فقط ويحل محل الجلسة السابقة.</string>
 </resources>

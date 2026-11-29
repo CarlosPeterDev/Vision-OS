@@ -82,6 +82,7 @@ class VoiceActivity : ComponentActivity() {
                 getString(if (MicSource.supportsBargeIn) R.string.barge_supported else R.string.barge_unsupported)
             )
         })
+        window.decorView.setBackgroundColor(com.nexus.visionos.phone.PhoneColors.BOTTOM)
     }
 
     private fun observe() {

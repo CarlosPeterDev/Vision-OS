@@ -186,4 +186,5 @@
         <item>Normal</item>
         <item>Far</item>
     </string-array>
+    <string name="home_fresh_note">Enter Spatial Mode starts with Home only and replaces the previous session.</string>
 </resources>
