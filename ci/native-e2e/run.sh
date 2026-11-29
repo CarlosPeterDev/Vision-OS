@@ -56,11 +56,21 @@ wireless_on() {
 wireless_off() { adb shell settings put global adb_wifi_enabled 0; sleep 4; }
 
 adb shell settings put global development_settings_enabled 1
-# Settings only enables its Developer options screen once it has run with that switch on, which it has
-# when a person turns it on by hand.
-adb shell am start -W -a android.settings.SETTINGS > /dev/null
-sleep 8
-adb shell input keyevent KEYCODE_HOME
+# Settings only enables its Developer options screen after one of its inner pages has run with that
+# switch on. For a person that is About phone, where the switch is turned on.
+developer_screen_enabled() {
+  for _ in 1 2 3; do
+    adb shell am start -W -a android.settings.DEVICE_INFO_SETTINGS > /dev/null
+    sleep 10
+    resolved=$(adb shell cmd package resolve-activity --brief -a android.settings.APPLICATION_DEVELOPMENT_SETTINGS)
+    echo "$resolved"
+    adb shell input keyevent KEYCODE_HOME
+    echo "$resolved" | grep -q DevelopmentSettingsDashboardActivity && return 0
+    adb shell am force-stop com.android.settings
+  done
+  return 1
+}
+check "the emulator's Developer options screen is available" developer_screen_enabled
 adb shell svc wifi enable
 sleep 8
 check "Wireless debugging turns on" wireless_on
