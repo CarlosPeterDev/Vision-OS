@@ -304,6 +304,23 @@ class WindowManager(private val maxWindows: Int = 6) {
         items += window
     }
 
+    /**
+     * Puts a window straight ahead where it is seen: in use, and no farther than any other window,
+     * because a nearer one is painted over it and takes the pinch.
+     */
+    fun bringForward(id: Int, headYaw: Float, headPitch: Float, distance: Float = 1.45f) {
+        val window = get(id) ?: return
+        val nearest = items.filter { it.id != id && !it.minimized && it.app != AppType.KEYBOARD }
+            .minOfOrNull { it.distance } ?: distance
+        replace(
+            window.copy(
+                minimized = false, yaw = headYaw, pitch = headPitch.coerceIn(-0.7f, 0.7f),
+                distance = minOf(distance, nearest).coerceAtLeast(0.9f), anchor = viewer
+            )
+        )
+        focus(id)
+    }
+
     fun close(id: Int) { items.removeAll { it.id == id } }
     fun minimize(id: Int) { get(id)?.let { replace(it.copy(minimized = true)) } }
 

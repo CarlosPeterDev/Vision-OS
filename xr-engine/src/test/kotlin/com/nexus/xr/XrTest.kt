@@ -943,6 +943,20 @@ class XrTest {
         assertEquals(NativeApps.MAX_WINDOWS - 1, manager.windows.count { it.app == AppType.NATIVE })
     }
 
+    @Test fun askingForAnOpenAppPutsItsWindowInFrontOfNearerOnes() {
+        val m = WindowManager()
+        val first = m.openAnother(AppType.NATIVE, 0f)
+        m.bringForward(first.id, 0f, 0f)
+        val second = m.openAnother(AppType.NATIVE, 0f)
+        val ahead = Ray(Vec3(0f, 0f, 0f), Vec3(0f, 0f, -1f))
+        assertEquals(first.id, m.pick(ahead)?.windowId)
+        m.bringForward(second.id, 0f, 0f)
+        assertEquals(second.id, m.pick(ahead)?.windowId)
+        assertEquals(second.id, m.focused?.id)
+        m.bringForward(first.id, 0f, 0f)
+        assertEquals(first.id, m.pick(ahead)?.windowId)
+    }
+
     @Test fun aNewWindowDoesNotPushOutARunningAndroidApp() {
         val manager = WindowManager(maxWindows = 4)
         manager.open(AppType.HOME, 0f)

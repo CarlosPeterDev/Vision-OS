@@ -53,7 +53,9 @@ while time.time() < end:
                 subprocess.run(['adb', 'shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2)])
                 print('tapped', said, file=sys.stderr)
                 sys.exit(0)
-    # The test phone is held sideways, so swipe within whatever size the screen is right now.
+    if mode == 'press' and swipes % 4 == 0:
+        print('looking for', wanted, '| now showing:', seen[1:4], file=sys.stderr)
+    # Swipe within whatever size the screen is right now.
     if found and mode != 'read':
         _, _, width, height = map(int, re.findall(r'\d+', found[0].get('bounds')))
         x, y = str(width // 2), (height * 3 // 4, height // 3)

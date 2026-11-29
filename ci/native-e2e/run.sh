@@ -264,6 +264,8 @@ shot two-apps-tap-first
 check "a tap reaches the first app once it is in front" wait_log "target tapped in $TARGET" 30
 check "the second was not tapped again" test "$(count "target tapped in com.nexus.probetwo")" = 1
 check "asking again made no third display" test "$(displays)" = 2
+echo "=== two apps: what happened"
+log | grep -aE "native window|screen touch|NexusProbe"
 adb shell setprop debug.nexus.open_native 0
 adb shell am force-stop $PKG
 sleep 8

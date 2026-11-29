@@ -1111,8 +1111,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         firstNative?.let { packageName ->
             openNative(packageName)
             // The one asked for from the phone starts straight ahead.
-            windows.focused?.takeIf { it.app == AppType.NATIVE }
-                ?.let { windows.replace(it.copy(yaw = yawOf(look), pitch = pitchOf(look), distance = 1.45f)) }
+            windows.focused?.takeIf { it.app == AppType.NATIVE }?.let { windows.bringForward(it.id, yawOf(look), pitchOf(look)) }
         }
         if (!settings.tutorialSeen && startApp == null && firstNative == null) {
             // Opened to the side; Home stays in front.
@@ -1228,8 +1227,8 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         val look = look()
         // Android shows an app in one place at a time, so asking again brings its window forward.
         open.firstOrNull { nativeSlots[it.id]?.packageName == packageName }?.let {
-            windows.focus(it.id)
-            windows.replace(it.copy(minimized = false, yaw = yawOf(look), pitch = pitchOf(look), anchor = windows.viewer))
+            Log.i("NexusXR", "bring native window ${it.id} forward")
+            windows.bringForward(it.id, yawOf(look), pitchOf(look))
             return
         }
         if (open.size >= NativeApps.MAX_WINDOWS) return say(getString(R.string.native_too_many, NativeApps.MAX_WINDOWS), 6000)
