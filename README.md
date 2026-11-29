@@ -30,10 +30,12 @@ Download the APK from the latest [release](../../releases). It needs Android 10 
 - **AI control:** other sentences go, as text, to the AI model you configure. It can only reply
   with commands from the same list. Presses, Enter, closing everything, paste, cut, clear and
   risky button names (pay, send, delete and similar) need "confirm". Can be turned off.
-- **Android apps (optional, experimental):** with Shizuku (no root) on Android 12 or newer, one
-  installed app can open inside a Nexus window; not every app will work. APK files can be installed
-  through Android's own confirmation. See [setup (English and Arabic)](docs/NATIVE_APPS_SETUP.md),
-  [questions](docs/NATIVE_APPS_FAQ.md) and [security](docs/SECURITY.md).
+- **Android apps (optional, experimental):** on Android 12 or newer, up to three installed apps can
+  be open side by side in Nexus windows, each switchable between portrait and landscape. It uses the
+  phone's own Wireless debugging, paired once inside Nexus: no second app, computer or root. Not
+  every app will work. APK files can be installed through Android's own confirmation. See
+  [setup (English and Arabic)](docs/NATIVE_APPS_SETUP.md), [questions](docs/NATIVE_APPS_FAQ.md),
+  [security](docs/SECURITY.md) and [third-party licences](docs/THIRD_PARTY.md).
 - **Browser:** tabs that reopen, bookmarks, history, downloads, search engine choice, desktop sites.
   A page's full screen video fills the browser window, with an
   exit button; Back also leaves it. Website sign-ins stay on the phone until you sign out in Settings. Some companies, including
@@ -101,10 +103,10 @@ physical phone.**
 | Input matches the animated window on screen; overlaps pick the window painted on top | Unit tests |
 | Tutorial counts only the lesson's own action; skipped lessons are not counted | Unit tests; first lesson seen in an emulator screenshot |
 | Browser full screen video | Builds; **not tested** with any video |
-| Android apps in a window: real Shizuku, own test app shown, tapped, display cleaned up, Shizuku stopped | Android 13 and 14 emulators ([details](docs/NATIVE_APPS_ARCHITECTURE.md)) |
-| Android apps: the window's Back button | Android 14 emulator only |
+| Android apps: pairing, helper, two own test apps at once, taps reach only the app in front, reconnect, cleanup | Android 13 and 14 emulators ([details](docs/NATIVE_APPS_ARCHITECTURE.md)) |
+| Android apps: portrait/landscape button and the window's Back button | Android 14 emulator only |
 | Voice and AI commands cannot press into another app | Unit test of the rule |
-| Android apps: third-party apps, typing, dragging, long press, resizing, pinch, headset view, APK installer, pairing, Android 12 or 15+, any physical phone | **Not tested** |
+| Android apps: third-party apps, three at once on a device, heat and speed, typing, dragging, long press, corner resizing, pinch, headset view, APK installer, Android 12 or 15+, any physical phone | **Not tested** |
 | Heat steps | Unit tests; **not tested** on a hot phone |
 | Conversation and interruption logic | Unit tests with fake audio; **not tested** with a real microphone |
 | Phone test window | Builds and opens; its tests were **not run** on a phone |
