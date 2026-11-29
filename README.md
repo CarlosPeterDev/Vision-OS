@@ -103,7 +103,7 @@ physical phone.**
 | Input matches the animated window on screen; overlaps pick the window painted on top | Unit tests |
 | Tutorial counts only the lesson's own action; skipped lessons are not counted | Unit tests; first lesson seen in an emulator screenshot |
 | Browser full screen video | Builds; **not tested** with any video |
-| Android apps: pairing, helper, two own test apps at once, taps reach only the app in front, reconnect, cleanup | Android 13 and 14 emulators ([details](docs/NATIVE_APPS_ARCHITECTURE.md)) |
+| Android apps: pairing, helper, up to four own test apps at once, taps reach only the app in front, reconnect, cleanup | Android 13 and 14 emulators ([details](docs/NATIVE_APPS_ARCHITECTURE.md)) |
 | Android apps: portrait/landscape button and the window's Back button | Android 14 emulator only |
 | Voice and AI commands cannot press into another app | Unit test of the rule |
 | Android apps: third-party apps, many at once on a real device, heat and speed, typing, dragging, long press, corner resizing, pinch, headset view, APK installer, Android 12 or 15+, any physical phone | **Not tested** |

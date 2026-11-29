@@ -21,8 +21,8 @@ version or a manufacturer can change.
 
 ## End-to-end emulator test
 `ci/native-e2e` pairs through Android's own Wireless debugging screen, with no other app helping,
-and drives Nexus with two small test apps of our own
-([passing run](https://github.com/CarlosPeterDev/Vision-OS/actions/runs/46240426908)). x86_64
+and drives Nexus with small test apps of our own (one app and renamed copies of it)
+([passing run](https://github.com/CarlosPeterDev/Vision-OS/actions/runs/46252326995)). x86_64
 `google_apis` emulators; the debug build gets an extra x86_64 library set for this test only.
 
 | Check | Android 13 | Android 14 |
@@ -32,6 +32,7 @@ and drives Nexus with two small test apps of our own
 | Reconnect without pairing again | Pass | Pass |
 | App's pixels appear in the window and a screen touch reaches the app | Pass | Pass |
 | Two apps at once on two displays | Pass | Pass |
+| Four apps at once on four displays; no earlier app is closed; a touch reaches the fourth; all four removed on force-stop | Pass | Pass |
 | A touch reaches only the app in front; asking for an open app brings it forward | Pass | Pass |
 | Portrait to landscape and back (the app sees the new shape) | **Not checked** | Pass |
 | The window's Back button reaches the app | **Not checked** | Pass |
