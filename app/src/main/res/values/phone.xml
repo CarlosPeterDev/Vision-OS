@@ -90,7 +90,7 @@
     <string name="set_text_size">Text size in new windows</string>
     <string name="set_free_resize">Change width and height separately</string>
     <string name="set_restore">Remember open windows</string>
-    <string name="set_restore_note">Lets you continue the previous session. Android app windows are not restored.</string>
+    <string name="set_restore_note">Open windows come back next time, including Android app windows. What is inside an Android app is saved by that app.</string>
     <string name="set_status">Status line</string>
     <string name="set_input">Hands and input</string>
     <string name="set_look_pinch">Aim with your head, pinch to select</string>
@@ -186,7 +186,8 @@
         <item>Normal</item>
         <item>Far</item>
     </string-array>
-    <string name="home_fresh_note">Enter Spatial Mode starts with Home only and replaces the previous session.</string>
+    <string name="home_start_fresh">Start fresh with Home only</string>
+    <string name="home_fresh_note">Starting fresh replaces the saved windows. Otherwise they come back where you left them.</string>
     <string name="reduce_motion">Reduce motion</string>
     <string name="reduce_motion_note">Windows appear in place and only fade</string>
     <string name="keep_size">Same apparent size</string>

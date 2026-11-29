@@ -183,6 +183,29 @@ if wait_for "Command ClickLabel done" 90; then
   if in_front; then echo "PASS: one press on Exit kept the session"; else echo "FAIL: one press on Exit ended the session"; fail=1; fi
 fi
 adb logcat -d >> smoke/logcat-batch2.txt
+# The tutorial opens by itself only the first time, and open windows come back after the app is
+# stopped by force, which gives it no chance to save on the way out.
+adb shell pm clear $PKG > /dev/null
+adb shell pm grant $PKG android.permission.CAMERA
+adb logcat -c
+adb shell am start -W -n $PKG/.xr.XrActivity --ez fixedHead true
+wait_for "Tutorial shown for the first time" 90
+sleep 5
+adb shell am force-stop $PKG
+adb logcat -c
+adb shell "am start -W -n $PKG/.xr.XrActivity --ez fixedHead true --es say 'open notes'"
+if wait_for "Command Open done" 90; then
+  if adb logcat -d -s NexusXR | grep -q "Tutorial shown"; then echo "FAIL: the tutorial opened a second time"; fail=1; else echo "PASS: the tutorial did not open again"; fi
+fi
+sleep 12
+adb logcat -d >> smoke/logcat-batch2.txt
+adb shell am force-stop $PKG
+adb logcat -c
+adb shell am start -W -n $PKG/.xr.XrActivity --ez fixedHead true
+wait_for "Session restored: 2 windows, 0 waiting" 90
+sleep 12
+adb exec-out screencap -p > smoke/restored.png
+adb logcat -d >> smoke/logcat-batch2.txt
 # Keys from a keyboard must reach the focused field, through the same path a Bluetooth keyboard uses.
 adb shell am force-stop $PKG
 adb logcat -c
@@ -221,7 +244,7 @@ adb shell am start -W -n $PKG/.MainActivity; sleep 8
 adb exec-out screencap -p > smoke/start-screen.png
 adb logcat -d > smoke/logcat-last.txt
 # Screens to look at in the job log, where the artifact cannot be fetched.
-for shot in spatial-home home-library home-library-all app-center control-places control-exit-asked; do
+for shot in spatial-home home-library home-library-all app-center control-places control-exit-asked restored; do
   [ -f smoke/$shot.png ] && echo "IMG smoke/$shot.png $(base64 -w0 smoke/$shot.png)"
 done
 cat smoke/logcat-capture.txt smoke/logcat-voice.txt smoke/logcat-headset.txt smoke/logcat-batch2.txt smoke/logcat-last.txt > smoke/logcat.txt

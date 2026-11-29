@@ -9,6 +9,7 @@ import android.os.Build
 import android.widget.LinearLayout
 import com.nexus.visionos.MainActivity
 import com.nexus.visionos.R
+import com.nexus.visionos.nativeapps.appLabel
 import com.nexus.visionos.nativeapps.NativeLink
 import com.nexus.visionos.xr.APP_INFO
 import com.nexus.visionos.xr.XrSettings
@@ -56,17 +57,18 @@ fun MainActivity.homeTab(page: LinearLayout) = with(page) {
 
     val xr = XrSettings(this@homeTab)
     val previous = if (xr.restoreLayout) {
-        LayoutCodec.decode(xr.layout, 0f, 0f).map { it.app }.filter { it != AppType.HOME && it in APP_INFO }
+        LayoutCodec.decodeSession(xr.layout, 0f, 0f).filter { it.window.app != AppType.HOME && it.window.app in APP_INFO }
     } else emptyList()
     card {
         if (previous.isNotEmpty()) {
             pill(getString(R.string.home_continue), primary = true) { enterSpatial() }
-            body(previous.joinToString(getString(R.string.list_separator)) {
-                appTitle(this@homeTab, it)
+            body(previous.joinToString(getString(R.string.list_separator)) { held ->
+                held.packageName?.let { appLabel(this@homeTab, it) } ?: appTitle(this@homeTab, held.window.app)
             }, size = 13f)
-        }
-        pill(getString(R.string.home_enter_spatial), primary = previous.isEmpty()) { enterSpatial(fresh = previous.isNotEmpty()) }
-        if (previous.isNotEmpty()) body(getString(R.string.home_fresh_note), size = 13f)
+            // Throwing the session away is the second choice and says what it does.
+            pill(getString(R.string.home_start_fresh)) { enterSpatial(fresh = true) }
+            body(getString(R.string.home_fresh_note), size = 13f)
+        } else pill(getString(R.string.home_enter_spatial), primary = true) { enterSpatial() }
         pill(getString(R.string.home_enter_headset)) { confirmHeadset() }
     }
 

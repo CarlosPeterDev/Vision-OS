@@ -184,26 +184,53 @@ fun paintOrder(windows: List<SpatialWindow>, eye: Vec3): List<SpatialWindow> =
  * Saves window arrangements relative to the viewing direction, so they come back in the same
  * shape wherever the user faces next time.
  */
+/** One window as it was left. [packageName] is set only for an Android app window. */
+data class SavedWindow(val window: SpatialWindow, val packageName: String? = null)
+
 object LayoutCodec {
     fun encode(windows: List<SpatialWindow>, headYaw: Float, headPitch: Float): String =
-        windows.filter { !it.minimized }.map(::flatten).joinToString(";") {
-            val yaw = atan2(sin(it.yaw - headYaw), cos(it.yaw - headYaw))
-            "${it.app.name},$yaw,${it.pitch - headPitch},${it.distance},${it.scale},${it.curved},${it.width},${it.height},${it.sizeAt}"
-        }
+        windows.filter { !it.minimized }.joinToString(";") { entry(it, headYaw, headPitch) }
 
     fun decode(text: String, headYaw: Float, headPitch: Float): List<SpatialWindow> =
+        decodeSession(text, headYaw, headPitch).filter { it.packageName == null }.map { it.window }
+
+    /**
+     * Everything that was open, to be put back next time: minimized windows too, and each Android
+     * app window with the package it showed ([packages], by window id). An Android app window
+     * whose package is not known is left out, as there would be nothing to put in it.
+     */
+    fun encodeSession(
+        windows: List<SpatialWindow>, headYaw: Float, headPitch: Float, packages: Map<Int, String> = emptyMap()
+    ): String = windows.mapNotNull { window ->
+        val packageName = if (window.app == AppType.NATIVE) packages[window.id] ?: return@mapNotNull null else null
+        entry(window, headYaw, headPitch) + "," + window.minimized + (packageName?.let { ",$it" } ?: "")
+    }.joinToString(";")
+
+    fun decodeSession(text: String, headYaw: Float, headPitch: Float): List<SavedWindow> =
         text.split(';').mapNotNull { item ->
             val p = item.split(',')
-            if (p.size != 6 && p.size != 8 && p.size != 9) return@mapNotNull null
-            val app = AppType.entries.firstOrNull { it.name == p[0] && it != AppType.NATIVE } ?: return@mapNotNull null
+            if (p.size != 6 && p.size !in 8..11) return@mapNotNull null
+            val app = AppType.entries.firstOrNull { it.name == p[0] } ?: return@mapNotNull null
+            val packageName = if (app == AppType.NATIVE) p.getOrNull(10)?.takeIf(PACKAGE::matches) ?: return@mapNotNull null else null
             val n = (1..4).map { p[it].toFloatOrNull()?.takeIf { v -> v.isFinite() } ?: return@mapNotNull null }
-            SpatialWindow(
+            val window = SpatialWindow(
                 0, app, headYaw + n[0], (headPitch + n[1]).coerceIn(-1.1f, 1.1f), n[2].coerceIn(0.9f, 3.5f),
                 side(p.getOrNull(6)), side(p.getOrNull(7)),
                 n[3].coerceIn(SpatialWindow.MIN_SCALE, SpatialWindow.MAX_SCALE), curved = p[5] == "true",
+                minimized = p.getOrNull(9) == "true",
                 sizeAt = p.getOrNull(8)?.toFloatOrNull()?.takeIf { it.isFinite() && it > 0f }?.coerceIn(0.3f, 10f) ?: 0f
             )
-        }.distinctBy { it.app }
+            SavedWindow(window, packageName)
+            // One window for each built-in app, and one for each Android app.
+        }.distinctBy { it.window.app to it.packageName }
+
+    private fun entry(window: SpatialWindow, headYaw: Float, headPitch: Float): String {
+        val it = flatten(window)
+        val yaw = atan2(sin(it.yaw - headYaw), cos(it.yaw - headYaw))
+        return "${it.app.name},$yaw,${it.pitch - headPitch},${it.distance},${it.scale},${it.curved},${it.width},${it.height},${it.sizeAt}"
+    }
+
+    private val PACKAGE = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+")
 
     /** A slid window is saved as where it is from its anchor, since only angles and distance are stored. */
     private fun flatten(window: SpatialWindow) =
@@ -361,19 +388,42 @@ class WindowManager(
         // Another app's window is never reopened by itself: which app it ran is not saved.
         for (want in saved.filter { it.app != AppType.KEYBOARD && it.app != AppType.NATIVE }.take(maxWindows)) {
             val window = find(want.app) ?: open(want.app, want.yaw, want.pitch)
-            replace(
-                sized(
-                    window.copy(
-                        yaw = want.yaw, pitch = want.pitch, distance = want.distance,
-                        width = if (want.width > 0f) want.width else window.width,
-                        height = if (want.height > 0f) want.height else window.height,
-                        scale = want.scale, curved = want.curved, minimized = false, anchor = viewer,
-                        nudge = ORIGIN, sizeAt = want.sizeAt
-                    )
-                )
-            )
+            replace(placedAs(window, want))
         }
     }
+
+    /**
+     * Puts a whole session back as it was left: places, order, which window was in use and which
+     * were minimized. With [wholeSession], a Home that had been closed stays closed; without it,
+     * [saved] is only a late part of a session. [startNative] is told which Android app each new
+     * app window is for.
+     */
+    fun restoreSession(
+        saved: List<SavedWindow>, wholeSession: Boolean = true, startNative: (id: Int, packageName: String) -> Unit = { _, _ -> }
+    ) {
+        if (saved.isEmpty()) return
+        if (wholeSession && saved.none { it.window.app == AppType.HOME }) find(AppType.HOME)?.let { close(it.id) }
+        for ((want, packageName) in saved) {
+            if (want.app == AppType.KEYBOARD) continue
+            val window = when {
+                packageName != null -> openAnother(AppType.NATIVE, want.yaw, want.pitch)
+                else -> find(want.app) ?: open(want.app, want.yaw, want.pitch)
+            }
+            replace(placedAs(window, want).copy(minimized = want.minimized))
+            focus(window.id)
+            packageName?.let { startNative(window.id, it) }
+        }
+    }
+
+    private fun placedAs(window: SpatialWindow, want: SpatialWindow) = sized(
+        window.copy(
+            yaw = want.yaw, pitch = want.pitch, distance = want.distance,
+            width = if (want.width > 0f) want.width else window.width,
+            height = if (want.height > 0f) want.height else window.height,
+            scale = want.scale, curved = want.curved, minimized = false, anchor = viewer,
+            nudge = ORIGIN, sizeAt = want.sizeAt
+        )
+    )
 
     /** The keyboard rests below the line of sight, everything else on it. */
     private fun restingPitch(app: AppType, eye: Float) = if (app == AppType.KEYBOARD) eye - 0.38f else eye

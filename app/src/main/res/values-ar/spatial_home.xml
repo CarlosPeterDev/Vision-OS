@@ -28,4 +28,5 @@
     <string name="ctl_aim_look">التصويب: بالنظر</string>
     <string name="ctl_aim_hand">التصويب: باليد</string>
     <string name="exit_again">اضغط مرة أخرى للخروج</string>
+    <string name="native_restore_waiting">نوافذ تطبيقات أندرويد من المرة السابقة محفوظة. ستفتح بعد اتصال إعداد تطبيقات أندرويد.</string>
 </resources>

@@ -12,6 +12,9 @@ Download the APK from the latest [release](../../releases). It needs Android 10 
   (built-in apps, saved web pages, installed Android apps) with search, favourites and recent apps shared with the
   phone screens. Control Center adds a list of places, immersion, microphone status, tracking controls, Home, Settings
   and an Exit that must be pressed twice.
+- **Your windows come back:** open windows are saved while you use them, including minimized ones and Android app
+  windows, and return the next time unless you choose to start fresh. What is inside an Android app is saved by that app,
+  not by Nexus. The tutorial opens by itself only the first time.
 - **Phone app:** Home, Apps, Learn and Settings in English and Arabic. First-run setup keeps your
   place and can be repeated; only the safety and privacy page cannot be skipped. Apps has search,
   favourites and recently used apps, Learn has searchable help, and Settings has one search across

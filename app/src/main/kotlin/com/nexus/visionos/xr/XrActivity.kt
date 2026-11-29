@@ -56,6 +56,7 @@ import com.nexus.visionos.VoiceStack
 import kotlinx.coroutines.withTimeoutOrNull
 import com.nexus.visionos.speechAttributes
 import com.nexus.visionos.phone.PhonePrefs
+import com.nexus.visionos.nativeapps.NativeLink
 import com.nexus.xr.AppKeys
 import com.nexus.xr.Hit
 import com.nexus.xr.NativeApps
@@ -156,6 +157,11 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
     private var lastNativeId = -1
     /** An app asked for before the windows were placed. */
     private var startNative: String? = null
+    /** Android app windows from last time that cannot open yet. They stay saved until they can. */
+    private var waitingApps = emptyList<SavedWindow>()
+    /** True when Android rebuilt the activity, so what the first start asked for is already done. */
+    private var recreated = false
+    private var savedAt = 0L
     private var placed = false
     private var stillForward: Vec3? = null
     private var stillSince = 0L
@@ -349,9 +355,10 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         })
         open(AppType.HOME)
         // Optionally opens one more window in front. The activity is not exported to other apps.
-        startApp = AppType.entries.firstOrNull { it.name == intent.getStringExtra(EXTRA_OPEN) }
+        recreated = savedInstanceState != null
+        startApp = AppType.entries.firstOrNull { !recreated && it.name == intent.getStringExtra(EXTRA_OPEN) }
         // Set by the Native Apps screen; this activity is not exported.
-        startNative = intent.getStringExtra(EXTRA_NATIVE)
+        startNative = if (recreated) null else intent.getStringExtra(EXTRA_NATIVE)
         // Test hook (the activity is not exported): one photo, then four seconds of recording.
         if (intent.getBooleanExtra("captureTest", false)) {
             gl.postDelayed({ capturePhoto() }, 12_000)
@@ -625,6 +632,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             if (!running) return
             step()
             val now = SystemClock.uptimeMillis()
+            if (now - savedAt >= AUTOSAVE_MS) { savedAt = now; saveLayout() }
             if (heat.frameIntervalMs > 0 && now - renderedAt >= heat.frameIntervalMs) {
                 renderedAt = now
                 gl.requestRender()
@@ -1079,11 +1087,57 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         hudUntil = until
     }
 
+    /**
+     * Saves what is open, so it comes back next time. It runs on leaving and also while in use,
+     * because an app that is stopped by force or by a flat battery gets no chance to save.
+     */
     private fun saveLayout() {
         if (!placed) return
+        // The keyboard comes and goes, and the tutorial opens by itself only the very first time.
+        val open = windows.windows.filter { it.app != AppType.KEYBOARD && it.app != AppType.TUTORIAL }
         // Saved relative to the window in use, so that one comes back straight ahead.
-        val anchor = windows.focused ?: return
-        settings.layout = LayoutCodec.encode(windows.windows.filter { it.app != AppType.KEYBOARD }, anchor.yaw, anchor.pitch)
+        val anchor = open.lastOrNull { !it.minimized }
+        val waiting = waitingApps.filter { held -> nativeSlots.values.none { it.packageName == held.packageName } }
+        val packages = open.mapNotNull { window -> nativeSlots[window.id]?.let { window.id to it.packageName } }.toMap() +
+            waiting.mapIndexed { i, held -> -1 - i to held.packageName!! }
+        val layout = LayoutCodec.encodeSession(
+            waiting.mapIndexed { i, held -> held.window.copy(id = -1 - i) } + open,
+            anchor?.yaw ?: 0f, anchor?.pitch ?: 0f, packages
+        )
+        if (layout != settings.layout) settings.layout = layout
+    }
+
+    /** Puts back what was open last time. */
+    private fun restoreLastSession(yaw: Float, pitch: Float) {
+        val saved = LayoutCodec.decodeSession(settings.layout, yaw, pitch).filter { held ->
+            // An app that has since been removed is dropped.
+            held.packageName?.let { !NativeApps.isProtected(it, packageName) && packageManager.getLaunchIntentForPackage(it) != null } ?: true
+        }
+        val state = NativeLink.state(this)
+        val ready = state == NativeState.READY
+        waitingApps = if (ready) emptyList() else saved.filter { it.packageName != null }
+        reopen(if (ready) saved else saved.filter { it.packageName == null }, wholeSession = true)
+        Log.i("NexusXR", "Session restored: ${windows.windows.size} windows, ${waitingApps.size} waiting")
+        if (waitingApps.isEmpty()) return
+        if (state == NativeState.CONNECT || state == NativeState.CONNECTING) {
+            NativeLink.connect(this) { helper ->
+                if (isDestroyed) return@connect
+                if (helper == null) say(getString(R.string.native_restore_waiting), 8000) else reopenWaiting()
+            }
+        } else say(getString(R.string.native_restore_waiting), 8000)
+    }
+
+    private fun reopenWaiting() {
+        val inUse = windows.focused?.id
+        val held = waitingApps.filter { held -> nativeSlots.values.none { it.packageName == held.packageName } }
+        waitingApps = emptyList()
+        reopen(held, wholeSession = false)
+        // Windows arriving late do not take over from the one being used.
+        inUse?.let(windows::focus)
+    }
+
+    private fun reopen(saved: List<SavedWindow>, wholeSession: Boolean) {
+        windows.restoreSession(saved, wholeSession) { id, app -> nativeSlots[id] = NativeSlot(app, appLabel(this, app)) }
     }
 
     /**
@@ -1106,7 +1160,9 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         faceForward()
         val look = look()
         windows.arrange(yawOf(look), pitchOf(look))
-        if (settings.restoreLayout && !intent.getBooleanExtra(EXTRA_FRESH, false)) windows.restore(LayoutCodec.decode(settings.layout, yawOf(look), pitchOf(look)))
+        if (settings.restoreLayout && (recreated || !intent.getBooleanExtra(EXTRA_FRESH, false))) {
+            restoreLastSession(yawOf(look), pitchOf(look))
+        }
         startApp?.let { app ->
             windows.open(app, yawOf(look), pitchOf(look))
             windows.find(app)?.let {
@@ -1121,6 +1177,9 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             windows.focused?.takeIf { it.app == AppType.NATIVE }?.let { windows.bringForward(it.id, yawOf(look), pitchOf(look)) }
         }
         if (!settings.tutorialSeen && startApp == null && firstNative == null) {
+            // Only this once, whether it is then used, closed or ignored. Home and Learn reopen it.
+            settings.tutorialSeen = true
+            Log.i("NexusXR", "Tutorial shown for the first time")
             // Opened to the side; Home stays in front.
             windows.open(AppType.TUTORIAL, yawOf(look), pitchOf(look))
             windows.find(AppType.HOME)?.let { windows.focus(it.id) }
@@ -1226,6 +1285,14 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             }
         )
         say(nativeSlots[id]?.let { "${it.title}: $message" } ?: message, 6000)
+        // The connection dropping is not the user closing the window, so it is kept for next time.
+        if (problem == NativeProblem.CONNECTION_LOST || problem == NativeProblem.NOT_READY) {
+            val slot = nativeSlots[id]
+            val window = windows.get(id)
+            if (slot != null && window != null) {
+                waitingApps = waitingApps.filter { it.packageName != slot.packageName } + SavedWindow(window, slot.packageName)
+            }
+        }
         if (problem != NativeProblem.INPUT_BLOCKED && id in nativeSlots) windows.close(id)
     }
 
@@ -2206,6 +2273,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         private const val AIR_SHOWN_MS = 8000L
         const val INTRO_MS = 1600f
         private const val STALL_FRAMES = 20
+        private const val AUTOSAVE_MS = 2000L
         private val WAKE_WORDS = setOf("nexus", "نكسس", "نيكسس", "نكزس")
         private const val CINEMA_DIM = 0.7f
         private const val SETTLE_MS = 1500L

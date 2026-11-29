@@ -90,7 +90,7 @@
     <string name="set_text_size">حجم النص في النوافذ الجديدة</string>
     <string name="set_free_resize">تغيير العرض والارتفاع كلٌّ على حدة</string>
     <string name="set_restore">تذكّر النوافذ المفتوحة</string>
-    <string name="set_restore_note">يتيح إكمال الجلسة السابقة. لا تُستعاد نوافذ تطبيقات أندرويد.</string>
+    <string name="set_restore_note">تعود النوافذ المفتوحة في المرة القادمة، ومنها نوافذ تطبيقات أندرويد. ما بداخل تطبيق أندرويد يحفظه التطبيق نفسه.</string>
     <string name="set_status">سطر الحالة</string>
     <string name="set_input">اليدان والإدخال</string>
     <string name="set_look_pinch">صوّب برأسك واضمم للاختيار</string>
@@ -186,7 +186,8 @@
         <item>عادية</item>
         <item>بعيدة</item>
     </string-array>
-    <string name="home_fresh_note">«ادخل الوضع المكاني» يبدأ بالرئيسية فقط ويحل محل الجلسة السابقة.</string>
+    <string name="home_start_fresh">ابدأ من جديد بالرئيسية فقط</string>
+    <string name="home_fresh_note">البدء من جديد يحل محل النوافذ المحفوظة. غير ذلك تعود كما تركتها.</string>
     <string name="reduce_motion">تقليل الحركة</string>
     <string name="reduce_motion_note">تظهر النوافذ في مكانها بتلاشٍ فقط</string>
     <string name="keep_size">نفس الحجم الظاهري</string>

@@ -1274,4 +1274,63 @@ class XrTest {
         assertFalse(exit.armed(6600))
         assertFalse(exit.press(6700))
     }
+
+    private fun reopened(saved: String): Pair<WindowManager, MutableMap<Int, String>> {
+        val manager = WindowManager()
+        manager.open(AppType.HOME, 0f)
+        val apps = mutableMapOf<Int, String>()
+        manager.restoreSession(LayoutCodec.decodeSession(saved, 0f, 0f)) { id, name -> apps[id] = name }
+        return manager to apps
+    }
+
+    @Test fun aSessionComesBackWithItsOrderMinimizedWindowsAndAndroidApps() {
+        val manager = WindowManager()
+        val home = manager.open(AppType.HOME, 0f)
+        val notes = manager.open(AppType.NOTES, 0.5f)
+        val clock = manager.open(AppType.CLOCK, -0.5f)
+        val first = manager.openAnother(AppType.NATIVE, 1f)
+        val second = manager.openAnother(AppType.NATIVE, -1f)
+        manager.minimize(clock.id)
+        manager.focus(home.id)
+        manager.focus(notes.id)
+        val saved = LayoutCodec.encodeSession(
+            manager.windows, 0f, 0f, mapOf(first.id to "com.example.one", second.id to "org.example.two_2")
+        )
+        val (back, apps) = reopened(saved)
+        assertEquals(manager.windows.map { it.app }, back.windows.map { it.app })
+        assertEquals(AppType.NOTES, back.focused!!.app)
+        assertTrue(back.find(AppType.CLOCK)!!.minimized)
+        val natives = back.windows.filter { it.app == AppType.NATIVE }
+        assertEquals(listOf("com.example.one", "org.example.two_2"), natives.map { apps[it.id] })
+        assertEquals(manager.get(first.id)!!.yaw, natives[0].yaw, 1e-4f)
+        assertEquals(manager.get(second.id)!!.yaw, natives[1].yaw, 1e-4f)
+    }
+
+    @Test fun aClosedHomeStaysClosedAndAnEmptySessionLeavesHome() {
+        val manager = WindowManager()
+        manager.open(AppType.NOTES, 0f)
+        val (back, _) = reopened(LayoutCodec.encodeSession(manager.windows, 0f, 0f))
+        assertEquals(listOf(AppType.NOTES), back.windows.map { it.app })
+        // Everything was closed last time: only the new Home is there, not older windows.
+        val (empty, _) = reopened(LayoutCodec.encodeSession(emptyList(), 0f, 0f))
+        assertEquals(listOf(AppType.HOME), empty.windows.map { it.app })
+        // Windows that arrive late never close Home.
+        val late = WindowManager().apply { open(AppType.HOME, 0f) }
+        late.restoreSession(LayoutCodec.decodeSession("NOTES,0.0,0.0,1.7,1.0,false", 0f, 0f), wholeSession = false)
+        assertEquals(listOf(AppType.HOME, AppType.NOTES), late.windows.map { it.app })
+    }
+
+    @Test fun savedSessionsRejectBadAndroidEntriesAndStillReadOldOnes() {
+        val geometry = "0.0,0.0,1.7,1.0,false,0.6,1.0,0.0,false"
+        assertTrue(LayoutCodec.decodeSession("NATIVE,$geometry", 0f, 0f).isEmpty())
+        assertTrue(LayoutCodec.decodeSession("NATIVE,$geometry,not a package", 0f, 0f).isEmpty())
+        assertTrue(LayoutCodec.decodeSession("NATIVE,$geometry,single", 0f, 0f).isEmpty())
+        assertEquals("com.a.b", LayoutCodec.decodeSession("NATIVE,$geometry,com.a.b", 0f, 0f).single().packageName)
+        // An Android window with no known package is not saved at all.
+        val manager = WindowManager().apply { openAnother(AppType.NATIVE, 0f) }
+        assertEquals("", LayoutCodec.encodeSession(manager.windows, 0f, 0f))
+        // Saved by an earlier version, and workspaces, which never hold other apps.
+        assertFalse(LayoutCodec.decodeSession("NOTES,0.1,0.0,1.7,1.0,false,0.9,0.65", 0f, 0f).single().window.minimized)
+        assertTrue(LayoutCodec.decode("NATIVE,$geometry,com.a.b", 0f, 0f).isEmpty())
+    }
 }

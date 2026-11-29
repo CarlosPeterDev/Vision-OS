@@ -28,4 +28,5 @@
     <string name="ctl_aim_look">Aim: look</string>
     <string name="ctl_aim_hand">Aim: hand</string>
     <string name="exit_again">Press again to exit</string>
+    <string name="native_restore_waiting">Your Android app windows from last time are kept. They open after Android apps setup is connected.</string>
 </resources>
