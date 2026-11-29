@@ -94,7 +94,7 @@ adb shell am force-stop $PKG
 start
 check "open voice from Settings" ui button "Settings"
 check "voice assistant has its own page" ui press "Voice assistant on the phone"
-check "voice page opens" ui button "Talk (one turn)" 20
+check "voice page opens" ui read "Talk .one turn." 20
 shot voice
 adb shell input keyevent KEYCODE_BACK; sleep 2
 
@@ -111,7 +111,7 @@ adb shell input keyevent KEYCODE_BACK; sleep 3
 adb shell input keyevent KEYCODE_BACK; sleep 3
 start
 check "go to the Home tab" ui button "Home"
-check "the previous session is offered" ui button "Continue previous session" 20
+check "the previous session is offered" ui read "Continue previous session" 20
 shot home-continue
 check "recently used apps are kept" ui button "Apps"
 check "recent section" ui read "Recently used" 10

@@ -51,32 +51,17 @@
     <string name="learn_search">Search help</string>
     <string name="learn_nothing">Nothing matches that search</string>
     <string name="help_start_title">Getting started</string>
-    <string name="help_start">1. Press Enter Spatial Mode and allow the camera.
-2. Hold the phone sideways and keep it still for a moment while the windows are placed.
-3. Show your hand to the back camera, or just tap the screen.
-4. Open apps from Home.</string>
+    <string name="help_start">1. Press Enter Spatial Mode and allow the camera.\n2. Hold the phone sideways and keep it still for a moment while the windows are placed.\n3. Show your hand to the back camera, or just tap the screen.\n4. Open apps from Home.</string>
     <string name="help_possible_title">What you can do</string>
     <string name="help_possible">Place floating windows around you over the camera view or a virtual place: browse, take notes, play your media files, paint, plan, and more. Several Android apps can open in windows too (experimental).</string>
     <string name="help_gestures_title">Gestures</string>
-    <string name="help_gestures">• Tap: pinch thumb and index finger, then release.
-• Long press: hold the pinch still for 2 seconds (adjustable).
-• Scroll: pinch and move.
-• Open hand held still: back of the hand shows Home; palm towards your face opens Control Center.
-• Touching the screen works too.
-Hand tracking depends on light and on your phone’s camera.</string>
+    <string name="help_gestures">• Tap: pinch thumb and index finger, then release.\n• Long press: hold the pinch still for 2 seconds (adjustable).\n• Scroll: pinch and move.\n• Open hand held still: back of the hand shows Home; palm towards your face opens Control Center.\n• Touching the screen works too.\nHand tracking depends on light and on your phone’s camera.</string>
     <string name="help_windows_title">Windows</string>
-    <string name="help_windows">• Move: pinch the bar under a window and move your hand.
-• Resize: pinch the corner at the lower right and drag.
-• − and + under a window move it farther or nearer.
-• × closes and the down arrow minimizes.
-• Android app windows also have Back and a button that turns them between portrait and landscape.
-• Nexus sets no limit on the number of windows. Many at once can make the phone slow or hot.</string>
+    <string name="help_windows">• Move: pinch the bar under a window and move your hand.\n• Resize: pinch the corner at the lower right and drag.\n• − and + under a window move it farther or nearer.\n• × closes and the down arrow minimizes.\n• Android app windows also have Back and a button that turns them between portrait and landscape.\n• Nexus sets no limit on the number of windows. Many at once can make the phone slow or hot.</string>
     <string name="help_voice_title">Voice commands</string>
     <string name="help_voice">Start voice from the Voice app or Control Center inside spatial mode. Examples: “open notes”, “search for …”, “type …”, “set timer for 5 minutes”. The Voice app lists every command in English and Arabic. Recognition depends on your phone’s speech service; it has not been tested with a real microphone.</string>
     <string name="help_shortcuts_title">Shortcuts</string>
-    <string name="help_shortcuts">• Spaces &amp; shortcuts (inside spatial mode) saves work, study and cinema sets of windows, and your own spoken phrases that run several commands.
-• Hand shapes can be given actions in hand practice. They are off until you choose.
-• Risky actions still ask you to confirm.</string>
+    <string name="help_shortcuts">• Spaces &amp; shortcuts (inside spatial mode) saves work, study and cinema sets of windows, and your own spoken phrases that run several commands.\n• Hand shapes can be given actions in hand practice. They are off until you choose.\n• Risky actions still ask you to confirm.</string>
     <string name="help_native_title">Android apps</string>
     <string name="help_native">Needs Android 12 or newer and Wi-Fi. Pair once with your phone’s own Wireless debugging from Android apps setup; no second app, computer or root. After a restart, turn Wireless debugging on again. Never send the pairing code to anyone. Tested only on emulators with Nexus’s own test apps.</string>
     <string name="help_browser_title">Browser</string>
@@ -86,17 +71,10 @@ Hand tracking depends on light and on your phone’s camera.</string>
     <string name="help_productivity_title">Productivity</string>
     <string name="help_productivity">Notes, Tasks, Calendar with reminders, Calculator, Converter, Files, Clock and Weather.</string>
     <string name="help_trouble_title">Troubleshooting</string>
-    <string name="help_trouble">• Hand not seen: use more light, show your whole hand to the back camera, and try Calibrate in the spatial Controls.
-• Picture sideways: use “Rotate camera” in the spatial Controls.
-• Windows in the wrong place: leave spatial mode and enter again while holding the phone still.
-• Slow or hot: close windows, take the phone out of any viewer and let it cool.
-• Android app will not connect: check Wi-Fi and that Wireless debugging is on, then open Android apps setup.
-• Do not turn off any security protection to make something work.</string>
+    <string name="help_trouble">• Hand not seen: use more light, show your whole hand to the back camera, and try Calibrate in the spatial Controls.\n• Picture sideways: use “Rotate camera” in the spatial Controls.\n• Windows in the wrong place: leave spatial mode and enter again while holding the phone still.\n• Slow or hot: close windows, take the phone out of any viewer and let it cool.\n• Android app will not connect: check Wi-Fi and that Wireless debugging is on, then open Android apps setup.\n• Do not turn off any security protection to make something work.</string>
     <string name="help_apps_title">All Nexus apps</string>
     <string name="news_title">What’s new</string>
-    <string name="news_body">• A new phone app: Home, Apps, Learn and Settings, with search, favourites and recent apps.
-• A setup guide you can leave and continue.
-• No limit on the number of app windows.</string>
+    <string name="news_body">• A new phone app: Home, Apps, Learn and Settings, with search, favourites and recent apps.\n• A setup guide you can leave and continue.\n• No limit on the number of app windows.</string>
     <string name="news_got_it">Got it</string>
     <string name="set_search">Search settings</string>
     <string name="set_nothing">No setting matches</string>
@@ -163,25 +141,15 @@ Hand tracking depends on light and on your phone’s camera.</string>
     <string name="setup_welcome_title">Welcome to Nexus Vision OS</string>
     <string name="setup_welcome">A few short steps. Leave whenever you like: your place is kept.</string>
     <string name="setup_spatial_title">Windows around you</string>
-    <string name="setup_spatial">Spatial mode places windows around you. Turn the phone to look at them. The background is your camera view or a virtual place.
-
-This is a phone app, not a headset system: it uses one camera, has no eye tracking, and cannot measure real depth.</string>
+    <string name="setup_spatial">Spatial mode places windows around you. Turn the phone to look at them. The background is your camera view or a virtual place.\n\nThis is a phone app, not a headset system: it uses one camera, has no eye tracking, and cannot measure real depth.</string>
     <string name="setup_android_version">Android %1$s</string>
     <string name="setup_native_possible">This Android version can try Android app windows</string>
     <string name="setup_device_note">These checks show what the phone reports. They do not prove how well tracking will work on it.</string>
     <string name="setup_privacy_page">Safety and privacy</string>
     <string name="setup_safety_title">Stay safe</string>
-    <string name="setup_safety">• Watch your surroundings. Never use Nexus while driving, crossing roads, on stairs or exercising.
-• Headset mode is experimental: sit still in a clear space. There is no real depth.
-• Walk mode does not warn you about obstacles.
-• Stop if you feel unwell or your eyes feel strained. If the phone gets hot, let it cool.</string>
+    <string name="setup_safety">• Watch your surroundings. Never use Nexus while driving, crossing roads, on stairs or exercising.\n• Headset mode is experimental: sit still in a clear space. There is no real depth.\n• Walk mode does not warn you about obstacles.\n• Stop if you feel unwell or your eyes feel strained. If the phone gets hot, let it cool.</string>
     <string name="setup_privacy_title">Your data</string>
-    <string name="setup_privacy">• Hand tracking runs on the phone. Nexus does not upload camera pictures.
-• Voice: your phone’s speech service may use the internet if you turn off on-device recognition. If you add an ElevenLabs key, audio and reply text go to ElevenLabs. If you set up an AI model, your sentences go to it as text.
-• Websites in the browser receive what any browser sends.
-• The list of your installed apps stays on the phone.
-• Android app windows are optional and use your phone’s Wireless debugging, which gives Nexus’s helper powerful access. Turn it on only if you want this feature.
-• Crash reports are off unless you turn them on.</string>
+    <string name="setup_privacy">• Hand tracking runs on the phone. Nexus does not upload camera pictures.\n• Voice: your phone’s speech service may use the internet if you turn off on-device recognition. If you add an ElevenLabs key, audio and reply text go to ElevenLabs. If you set up an AI model, your sentences go to it as text.\n• Websites in the browser receive what any browser sends.\n• The list of your installed apps stays on the phone.\n• Android app windows are optional and use your phone’s Wireless debugging, which gives Nexus’s helper powerful access. Turn it on only if you want this feature.\n• Crash reports are off unless you turn them on.</string>
     <string name="setup_understand">I understand</string>
     <string name="setup_permissions_title">Permissions</string>
     <string name="setup_why_camera">Camera: shows your surroundings and finds your hand. Used only while a camera screen is open.</string>
