@@ -640,22 +640,25 @@ class XrRenderer(
                 Region.MINIMIZE -> R.drawable.ic_ui_minimize
                 Region.FARTHER -> R.drawable.ic_ui_farther
                 Region.NEARER -> R.drawable.ic_ui_nearer
-                Region.RESIZE -> R.drawable.ic_ui_resize
+                Region.RESIZE, Region.RESIZE_LEFT -> R.drawable.ic_ui_resize
                 Region.BACK -> R.drawable.ic_ui_back
                 Region.ROTATE -> R.drawable.ic_ui_rotate
                 else -> 0
             }
             if (control.region == Region.GRAB) hh = 0.013f * grow
-            if (control.region != Region.RESIZE) {
+            val corner = control.region == Region.RESIZE || control.region == Region.RESIZE_LEFT
+            if (!corner) {
                 glass(s, blurred, viewportW, viewportH, hw * 2, hh * 2, minOf(hw, hh), if (aimed) 1f else 0.12f, alpha)
                 drawQuad(glassProgram, win, control.x - hw, control.y - hh, control.x + hw, control.y + hh)
             }
             if (icon != 0) {
-                val half = minOf(hw, hh) * if (control.region == Region.RESIZE) 1.15f else 0.62f
+                val half = minOf(hw, hh) * if (corner) 1.15f else 0.62f
                 textureProgram.use()
                 textureProgram.texture("uTexture", icon(icon), GL_TEXTURE_2D, 0)
-                textureProgram.set("uAlpha", if (control.region == Region.RESIZE && !aimed) alpha * 0.7f else alpha)
-                drawQuad(textureProgram, win, control.x - half, control.y - half, control.x + half, control.y + half)
+                textureProgram.set("uAlpha", if (corner && !aimed) alpha * 0.7f else alpha)
+                // The left handle is the right one's mirror image.
+                val across = if (control.region == Region.RESIZE_LEFT) -half else half
+                drawQuad(textureProgram, win, control.x - across, control.y - half, control.x + across, control.y + half)
             }
         }
     }

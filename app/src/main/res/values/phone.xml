@@ -57,7 +57,7 @@
     <string name="help_gestures_title">Gestures</string>
     <string name="help_gestures">• Tap: pinch thumb and index finger, then release.\n• Long press: hold the pinch still for 2 seconds (adjustable).\n• Scroll: pinch and move.\n• Open hand held still: back of the hand shows Home; palm towards your face opens Control Center.\n• Touching the screen works too.\nHand tracking depends on light and on your phone’s camera.</string>
     <string name="help_windows_title">Windows</string>
-    <string name="help_windows">• Move: pinch the bar under a window and move your hand.\n• Resize: pinch the corner at the lower right and drag.\n• − and + under a window move it farther or nearer.\n• × closes and the down arrow minimizes.\n• Android app windows also have Back and a button that turns them between portrait and landscape.\n• Nexus sets no limit on the number of windows. Many at once can make the phone slow or hot.</string>
+    <string name="help_windows">• Move: pinch the bar under a window and move your hand.\n• Resize: pinch either lower corner and drag; the opposite top corner stays put.\n• − and + under a window move it farther or nearer.\n• × closes and the down arrow minimizes.\n• Android app windows also have Back and a button that turns them between portrait and landscape.\n• Nexus sets no limit on the number of windows. Many at once can make the phone slow or hot.</string>
     <string name="help_voice_title">Voice commands</string>
     <string name="help_voice">Start voice from the Voice app or Control Center inside spatial mode. Examples: “open notes”, “search for …”, “type …”, “set timer for 5 minutes”. The Voice app lists every command in English and Arabic. Recognition depends on your phone’s speech service; it has not been tested with a real microphone.</string>
     <string name="help_shortcuts_title">Shortcuts</string>
@@ -187,4 +187,8 @@
         <item>Far</item>
     </string-array>
     <string name="home_fresh_note">Enter Spatial Mode starts with Home only and replaces the previous session.</string>
+    <string name="reduce_motion">Reduce motion</string>
+    <string name="reduce_motion_note">Windows appear in place and only fade</string>
+    <string name="keep_size">Same apparent size</string>
+    <string name="keep_size_note">Windows look as big when moved nearer or farther</string>
 </resources>

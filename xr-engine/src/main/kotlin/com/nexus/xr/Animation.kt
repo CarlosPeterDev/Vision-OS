@@ -30,6 +30,9 @@ class WindowAnimator {
         val distance = Spring(window.distance)
         val scale = Spring(window.scale * 0.82f)
         val alpha = Spring(0f)
+        val slideX = Spring(window.nudge.x)
+        val slideY = Spring(window.nudge.y)
+        val slideZ = Spring(window.nudge.z)
     }
 
     private val states = LinkedHashMap<Int, State>()
@@ -38,7 +41,11 @@ class WindowAnimator {
     fun isVisible(id: Int) = id in states
 
     /** [level] is the [PerformanceGovernor] level: 0 smooth, 1 quick, 2 instant. */
-    fun update(targets: List<SpatialWindow>, dt: Float, level: Int, held: Set<Int> = emptySet()): List<AnimatedWindow> {
+    fun update(
+        targets: List<SpatialWindow>, dt: Float, level: Int, held: Set<Int> = emptySet(),
+        /** Windows appear where they belong without flying or growing; they still fade. */
+        reduceMotion: Boolean = false
+    ): List<AnimatedWindow> {
         val shown = targets.filter { !it.minimized }.associateBy { it.id }
         for ((id, target) in shown) states.getOrPut(id) { State(target) }.window = target
         val omega = if (level == 0) 16f else 34f
@@ -56,7 +63,14 @@ class WindowAnimator {
             if (level >= PerformanceGovernor.MAX_LEVEL || id in held) {
                 s.yaw.snap(yawTarget); s.pitch.snap(t.pitch); s.distance.snap(t.distance)
                 s.scale.snap(scaleTarget); s.alpha.snap(alphaTarget)
+                s.slideX.snap(t.nudge.x); s.slideY.snap(t.nudge.y); s.slideZ.snap(t.nudge.z)
+            } else if (reduceMotion) {
+                s.yaw.snap(yawTarget); s.pitch.snap(t.pitch); s.distance.snap(t.distance)
+                s.scale.snap(t.scale); s.alpha.step(alphaTarget, step, omega)
+                s.slideX.snap(t.nudge.x); s.slideY.snap(t.nudge.y); s.slideZ.snap(t.nudge.z)
             } else {
+                s.slideX.step(t.nudge.x, step, omega); s.slideY.step(t.nudge.y, step, omega)
+                s.slideZ.step(t.nudge.z, step, omega)
                 s.yaw.step(yawTarget, step, omega); s.pitch.step(if (leaving) t.pitch - 0.05f else t.pitch, step, omega)
                 s.distance.step(t.distance, step, omega); s.scale.step(scaleTarget, step, omega)
                 s.alpha.step(alphaTarget, step, omega)
@@ -66,7 +80,10 @@ class WindowAnimator {
                 continue
             }
             result += AnimatedWindow(
-                t.copy(yaw = s.yaw.value, pitch = s.pitch.value, distance = s.distance.value, scale = s.scale.value),
+                t.copy(
+                    yaw = s.yaw.value, pitch = s.pitch.value, distance = s.distance.value, scale = s.scale.value,
+                    nudge = Vec3(s.slideX.value, s.slideY.value, s.slideZ.value)
+                ),
                 s.alpha.value.coerceIn(0f, 1f)
             )
         }

@@ -1,6 +1,7 @@
 package com.nexus.visionos.xr
 
 import android.Manifest
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
@@ -646,14 +647,16 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         watchWalk(now)
         // A slow phone gets fewer effects.
         val level = maxOf(governor.update(renderer.fps, now), heat.minLevel)
-        Motion.level = level
+        val still = settings.reduceMotion || !ValueAnimator.areAnimatorsEnabled()
+        Motion.level = if (still) PerformanceGovernor.MAX_LEVEL else level
+        windows.keepApparentSize = settings.keepApparentSize
         windows.defaultDistance = settings.windowDistance
         controller.freeResize = settings.freeResize
         if (timerEnd != 0L && SystemClock.elapsedRealtime() >= timerEnd) ring()
         if (halted == null) checkReminders(now)
         if (introAt == 0L) introAt = now
         // A slow phone skips the opening animation.
-        val intro = if (level >= PerformanceGovernor.MAX_LEVEL) 1f else ((now - introAt) / INTRO_MS).coerceIn(0f, 1f)
+        val intro = if (still || level >= PerformanceGovernor.MAX_LEVEL) 1f else ((now - introAt) / INTRO_MS).coerceIn(0f, 1f)
         if (level != loggedLevel) {
             loggedLevel = level
             Log.i("NexusXR", "Performance level $level at ${renderer.fps} FPS")
@@ -788,7 +791,8 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         } else emptyList())
 
         val targets = windows.windows
-        val shown = animator.update(targets, dt, level, targets.filter { controller.isHeld(it.id) }.mapTo(HashSet()) { it.id })
+        val held = targets.filter { controller.isHeld(it.id) }.mapTo(HashSet()) { it.id }
+        val shown = animator.update(targets, dt, level, held, still)
         windows.present(shown.map { it.window })
         syncSurfaces()
         val cinema = shown.any { it.window.curved }
@@ -1331,7 +1335,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
     }
 
     override fun onAdjusted(region: Region) {
-        if (region == Region.RESIZE) stats.resizes++ else stats.moves++
+        if (region == Region.RESIZE || region == Region.RESIZE_LEFT) stats.resizes++ else stats.moves++
     }
 
     override fun onClosed(windowId: Int) {

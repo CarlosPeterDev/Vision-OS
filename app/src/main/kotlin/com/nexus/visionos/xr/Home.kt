@@ -229,6 +229,10 @@ internal fun settingsApp(context: Context, shell: Shell): SpatialApp {
             option({ named(R.string.palm_shortcuts, onOff(settings.palmShortcuts)) }) { settings.palmShortcuts = !settings.palmShortcuts }
             option({ named(R.string.status_line, onOff(settings.showStatus)) }) { settings.showStatus = !settings.showStatus }
         }
+        row(height = context.px(56)) {
+            option({ named(R.string.reduce_motion, onOff(settings.reduceMotion)) }) { settings.reduceMotion = !settings.reduceMotion }
+            option({ named(R.string.keep_size, onOff(settings.keepApparentSize)) }) { settings.keepApparentSize = !settings.keepApparentSize }
+        }
         stepper({ named(R.string.window_distance, "%.2f m".format(settings.windowDistance)) }, { settings.windowDistance -= 0.15f }, { settings.windowDistance += 0.15f })
         stepper({ named(R.string.text_size, "%.0f%%".format(settings.textScale * 100)) }, { settings.textScale -= 0.05f }, { settings.textScale += 0.05f })
         stepper({ named(R.string.cursor_size, "%.1f".format(settings.cursorSize)) }, { settings.cursorSize -= 0.2f }, { settings.cursorSize += 0.2f })

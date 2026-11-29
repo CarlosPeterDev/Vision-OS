@@ -55,6 +55,8 @@ private fun MainActivity.categories(): List<Category> {
             choice(R.string.set_distance, { strings(R.array.set_distances) }, { nearest(distances, xr.windowDistance) }) { xr.windowDistance = distances[it] },
             choice(R.string.set_text_size, { textSizes.map { "${(it * 100).toInt()}%" } }, { nearest(textSizes, xr.textScale) }) { xr.textScale = textSizes[it] },
             flag(R.string.set_free_resize, null, { xr.freeResize }) { xr.freeResize = it },
+            flag(R.string.keep_size, R.string.keep_size_note, { xr.keepApparentSize }) { xr.keepApparentSize = it },
+            flag(R.string.reduce_motion, R.string.reduce_motion_note, { xr.reduceMotion }) { xr.reduceMotion = it },
             flag(R.string.set_restore, R.string.set_restore_note, { xr.restoreLayout }) { xr.restoreLayout = it },
             flag(R.string.set_status, null, { xr.showStatus }) { xr.showStatus = it }
         )),

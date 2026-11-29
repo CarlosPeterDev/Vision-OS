@@ -140,7 +140,7 @@ class XrTest {
         val notes = m.open(AppType.NOTES, 0f)
         assertTrue(controlLayout(notes).none { it.region == Region.ROTATE })
         for (shape in listOf(w, wide)) {
-            val row = controlLayout(shape).filter { it.region != Region.RESIZE }.sortedBy { it.x }
+            val row = controlLayout(shape).filter { it.region != Region.RESIZE && it.region != Region.RESIZE_LEFT }.sortedBy { it.x }
             row.zipWithNext().forEach { (a, b) -> assertTrue(a.x + a.halfWidth < b.x - b.halfWidth) }
         }
     }
@@ -288,9 +288,19 @@ class XrTest {
     @Test fun controlsAreSeparatedAtEverySize() {
         for (app in AppType.entries) for (scale in listOf(0.5f, 1f, 2.2f)) {
             val w = WindowManager().open(app, 0f).copy(scale = scale)
-            val row = controlLayout(w).sortedBy { it.x }
-            for ((a, b) in row.zipWithNext())
+            val all = controlLayout(w)
+            val (corners, row) = all.partition { it.region == Region.RESIZE || it.region == Region.RESIZE_LEFT }
+            for ((a, b) in row.sortedBy { it.x }.zipWithNext())
                 assertTrue("$app $scale ${a.region} ${b.region}", b.x - b.halfWidth - (a.x + a.halfWidth) >= 0.025f)
+            assertEquals(setOf(Region.RESIZE, Region.RESIZE_LEFT), corners.map { it.region }.toSet())
+            // Each corner handle is clear of the content and of every control in the row.
+            for (c in corners) {
+                assertTrue(kotlin.math.abs(c.x) - c.halfWidth >= w.w / 2 - 1e-4f)
+                for (b in row) assertTrue(
+                    "$app $scale ${c.region} ${b.region}",
+                    c.y - c.halfHeight - (b.y + b.halfHeight) >= 0.015f || kotlin.math.abs(c.x - b.x) >= c.halfWidth + b.halfWidth
+                )
+            }
         }
     }
 
@@ -502,7 +512,7 @@ class XrTest {
         controller.handle(1, PointerPhase.MOVE, aim(corner.x + 0.1f, corner.y))
         controller.handle(1, PointerPhase.UP, aim(corner.x + 0.1f, corner.y))
         val wider = manager.get(window.id)!!
-        assertEquals(window.width + 0.2f, wider.width, 0.01f)
+        assertEquals(window.width + 0.1f, wider.width, 0.01f)
         assertEquals(window.height, wider.height, 0.01f)
         val back = LayoutCodec.decode(LayoutCodec.encode(manager.windows, 0f, 0f), 0f, 0f).single()
         assertEquals(wider.width, back.width, 1e-4f)
@@ -1112,5 +1122,103 @@ class XrTest {
         assertFalse(TextSearch.matches("window zoom", "Move a window"))
         assertTrue(TextSearch.matches("اعدادات", "الإعدادات"))
         assertTrue(TextSearch.matches("نافذه", "نَافِذَة"))
+    }
+
+    private fun quietController(manager: WindowManager, free: Boolean) = InteractionController(manager, object : InteractionListener {
+        override fun onContentTouch(windowId: Int, action: TouchAction, u: Float, v: Float) {}
+        override fun onClosed(windowId: Int) {}
+    }).apply { freeResize = free }
+
+    private fun dragCorner(controller: InteractionController, window: SpatialWindow, region: Region, dx: Float, dy: Float) {
+        val corner = controlLayout(window).first { it.region == region }
+        fun aim(x: Float, y: Float) = Ray(Vec3(0f, 0f, 0f), window.point(x, y).normalized())
+        controller.handle(1, PointerPhase.DOWN, aim(corner.x, corner.y))
+        controller.handle(1, PointerPhase.MOVE, aim(corner.x + dx / 2, corner.y + dy / 2))
+        controller.handle(1, PointerPhase.MOVE, aim(corner.x + dx, corner.y + dy))
+        controller.handle(1, PointerPhase.UP, aim(corner.x + dx, corner.y + dy))
+    }
+
+    private fun assertSameSpot(a: Vec3, b: Vec3) = assertTrue("$a $b", (a - b).length < 0.002f)
+
+    @Test fun eachLowerCornerResizesWithTheOppositeTopCornerPinned() {
+        for (free in listOf(true, false)) for (side in listOf(1, -1)) {
+            val manager = WindowManager()
+            val window = manager.open(AppType.NOTES, 0.7f, 0.2f)
+            val region = if (side > 0) Region.RESIZE else Region.RESIZE_LEFT
+            dragCorner(quietController(manager, free), window, region, side * 0.2f, -0.15f)
+            val after = manager.get(window.id)!!
+            assertTrue("$free $side", after.w > window.w + 0.05f && after.h > window.h + 0.05f)
+            assertSameSpot(window.point(-side * window.w / 2, window.h / 2), after.point(-side * after.w / 2, after.h / 2))
+            // It slides without turning.
+            assertEquals(window.yaw, after.yaw, 0f); assertEquals(window.pitch, after.pitch, 0f)
+            if (free) {
+                assertEquals(window.width + 0.2f, after.width, 0.01f); assertEquals(window.height + 0.15f, after.height, 0.01f)
+            } else assertEquals(window.w / window.h, after.w / after.h, 1e-4f)
+        }
+    }
+
+    @Test fun draggingACornerInwardMakesTheWindowSmaller() {
+        val manager = WindowManager()
+        val window = manager.open(AppType.BROWSER, 0f)
+        dragCorner(quietController(manager, true), window, Region.RESIZE_LEFT, 0.3f, 0.1f)
+        val after = manager.get(window.id)!!
+        assertEquals(window.width - 0.3f, after.width, 0.01f); assertEquals(window.height - 0.1f, after.height, 0.01f)
+        assertSameSpot(window.point(window.w / 2, window.h / 2), after.point(after.w / 2, after.h / 2))
+    }
+
+    @Test fun aResizedWindowIsSavedAndRegrabbedWhereItIs() {
+        val manager = WindowManager()
+        val window = manager.open(AppType.NOTES, 0f)
+        val controller = quietController(manager, true)
+        dragCorner(controller, window, Region.RESIZE, 0.4f, -0.2f)
+        val resized = manager.get(window.id)!!
+        val saved = LayoutCodec.decode(LayoutCodec.encode(manager.windows, 0f, 0f), 0f, 0f).single()
+        assertSameSpot(resized.center, saved.center)
+        // Grabbing it turns it to face the viewer without moving it.
+        val bar = controlLayout(resized).first { it.region == Region.GRAB }
+        controller.handle(2, PointerPhase.DOWN, Ray(Vec3(0f, 0f, 0f), resized.point(bar.x, bar.y).normalized()))
+        val held = manager.get(window.id)!!
+        assertSameSpot(resized.center, held.center); assertEquals(0f, held.nudge.length, 0f)
+        controller.cancelAll()
+        manager.arrange(0f)
+        assertEquals(0f, manager.get(window.id)!!.nudge.length, 0f)
+    }
+
+    @Test fun apparentSizeCanFollowDistanceAndSwitchingItChangesNothingAtOnce() {
+        val manager = WindowManager()
+        val first = manager.open(AppType.NOTES, 0f)
+        manager.keepApparentSize = true
+        assertEquals(first.w, manager.get(first.id)!!.w, 1e-4f)
+        val farther = manager.get(first.id)!!.copy(distance = first.distance * 1.5f)
+        assertEquals(first.w * 1.5f, farther.w, 1e-4f)
+        // The content keeps its own pixel shape: only the size in the room changes.
+        assertEquals(first.width, farther.width, 0f)
+        manager.replace(farther)
+        val saved = LayoutCodec.decode(LayoutCodec.encode(manager.windows, 0f, 0f), 0f, 0f).single()
+        assertEquals(farther.w, saved.w, 1e-3f)
+        val restored = WindowManager().apply { keepApparentSize = true; restore(listOf(saved)) }.windows.single()
+        assertEquals(farther.w, restored.w, 1e-3f)
+        val fixed = WindowManager().apply { restore(listOf(saved)) }.windows.single()
+        assertEquals(farther.w, fixed.w, 1e-3f); assertEquals(0f, fixed.sizeAt, 0f)
+        manager.keepApparentSize = false
+        assertEquals(farther.w, manager.get(first.id)!!.w, 1e-3f)
+        // The growth has limits, so a window never fills the room or vanishes.
+        assertEquals(SpatialWindow.MAX_FOLLOW, first.copy(sizeAt = 0.5f, distance = 3.5f).follow, 0f)
+        assertEquals(SpatialWindow.MIN_FOLLOW, first.copy(sizeAt = 3.5f, distance = 0.9f).follow, 0f)
+    }
+
+    @Test fun reducedMotionPutsWindowsInPlaceAndOnlyFades() {
+        val manager = WindowManager()
+        val window = manager.open(AppType.NOTES, 0f)
+        val animator = WindowAnimator()
+        val first = animator.update(manager.windows, 0.016f, 0, reduceMotion = true).single()
+        assertEquals(window.pitch, first.window.pitch, 0f); assertEquals(window.scale, first.window.scale, 0f)
+        assertTrue(first.alpha in 0.01f..0.9f)
+        manager.replace(window.copy(yaw = 1f, nudge = Vec3(0.3f, 0f, 0f)))
+        val moved = animator.update(manager.windows, 0.016f, 0, reduceMotion = true).single()
+        assertEquals(1f, moved.window.yaw, 1e-5f); assertEquals(0.3f, moved.window.nudge.x, 0f)
+        // With motion on, the same move is eased.
+        manager.replace(window)
+        assertTrue(animator.update(manager.windows, 0.016f, 0).single().window.yaw > 0.5f)
     }
 }

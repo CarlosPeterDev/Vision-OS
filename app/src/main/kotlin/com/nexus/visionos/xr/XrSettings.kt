@@ -93,6 +93,10 @@ class XrSettings(context: Context) {
 
     var longPressMs by Number(2000, 1500..4000)
     var freeResize by Bool(true)
+    /** Windows jump into place and only fade; Android's own "remove animations" does the same. */
+    var reduceMotion by Bool(false)
+    /** Windows look as big when moved nearer or farther. */
+    var keepApparentSize by Bool(false)
     /** Text size inside windows. Takes effect for windows opened afterwards. */
     var textScale by Decimal(1f, 0.85f, 1.35f)
     var windowDistance by Decimal(1.75f, 1.1f, 2.8f)

@@ -13,7 +13,10 @@ Download the APK from the latest [release](../../releases). It needs Android 10 
   favourites and recently used apps, Learn has searchable help, and Settings has one search across
   the options it lists (more controls remain inside spatial mode).
 - **Windows:** liquid glass, smooth animations (reduced automatically below 15 FPS), move, scale,
-  free width and height, distance, curved cinema screen, saved layouts, control center.
+  free width and height, distance, curved cinema screen, saved layouts, control center. Either
+  lower corner resizes, with the opposite top corner staying put. Optional: windows keep the same
+  apparent size as they move nearer or farther, and reduced motion (also follows Android's "remove
+  animations"). The content redraws at its new size when the corner is let go.
 - **Hands (MediaPipe):** pinch or direct poke to click, drag to scroll, flick, look-and-pinch,
   calibration, left/right hand choice, hand menu, tutorial. A press is a click; only a hold of
   2 seconds (adjustable) is a long press, and lag does not count towards it.
@@ -105,6 +108,7 @@ physical phone.**
 | Phone app: setup resume and skipping, app lists, help search rules | Unit tests |
 | Phone app: walk through setup, tabs, settings search, previous session and Arabic screens | Android 14 emulator |
 | Phone app: most individual settings switches, opening an installed app from the Apps tab, screen readers, small screens, large system text, tablets | **Not tested** |
+| Two resize corners, pinned corner, saved positions, same apparent size, reduced motion | Unit tests; handles seen in emulator screenshots, **dragging them not tested on Android** |
 | Walk mode maths (pose joining, rays after walking, picture conversion) | Unit tests with made-up input |
 | Walk mode with real ARCore | **Not tested**; the emulator only checks that asking for it does not crash |
 | Input matches the animated window on screen; overlaps pick the window painted on top | Unit tests |

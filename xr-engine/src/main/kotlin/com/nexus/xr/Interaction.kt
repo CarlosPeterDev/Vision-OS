@@ -27,11 +27,17 @@ class InteractionController(private val windows: WindowManager, private val list
     private data class Drag(
         override val windowId: Int, val yawOffset: Float, val pitchOffset: Float, val startYaw: Float, val startPitch: Float
     ) : Capture
-    private data class Resize(override val windowId: Int, val startRadius: Float, val startScale: Float) : Capture
-    /** Free resize: the corner follows the ray, so width and height change separately. */
-    private data class Stretch(
-        override val windowId: Int, val startX: Float, val startY: Float, val startWidth: Float, val startHeight: Float
-    ) : Capture
+    /**
+     * Dragging a lower corner. [side] is +1 for the right one and -1 for the left. [start] is the
+     * window as grabbed: the pointer is measured on its plane, and its opposite top corner stays put.
+     */
+    private data class Resize(val start: SpatialWindow, val side: Int, val startX: Float, val startY: Float) : Capture {
+        override val windowId get() = start.id
+    }
+    /** As [Resize], but width and height change separately. */
+    private data class Stretch(val start: SpatialWindow, val side: Int, val startX: Float, val startY: Float) : Capture {
+        override val windowId get() = start.id
+    }
     private data class Button(override val windowId: Int, val region: Region) : Capture
     private data class TwoHand(override val windowId: Int, val startSeparation: Float, val startScale: Float) : Capture
 
@@ -88,7 +94,9 @@ class InteractionController(private val windows: WindowManager, private val list
         if (hit.region == Region.TITLE || hit.region == Region.GRAB) {
             windows.get(hit.windowId)?.let {
                 val seen = windows.onScreen(it)
-                windows.replace(it.copy(yaw = seen.yaw, pitch = seen.pitch, distance = seen.distance, anchor = seen.anchor))
+                windows.replace(
+                    it.copy(yaw = seen.yaw, pitch = seen.pitch, distance = seen.distance, anchor = seen.anchor, nudge = seen.nudge)
+                )
             }
         }
         // A grabbed window turns to face the viewer, wherever they have walked, then follows the ray.
@@ -103,10 +111,10 @@ class InteractionController(private val windows: WindowManager, private val list
                 Content(win.id, hit.u, hit.v)
             }
             Region.TITLE, Region.GRAB -> Drag(win.id, wrap(win.yaw - yaw(ray)), win.pitch - pitch(ray), win.yaw, win.pitch)
-            Region.RESIZE -> {
-                val point = if (freeResize) planeHit(ray, win) else null
-                if (point != null) Stretch(win.id, point.second, point.third, win.width, win.height)
-                else Resize(win.id, radius(ray, win).coerceAtLeast(0.05f), win.scale)
+            Region.RESIZE, Region.RESIZE_LEFT -> {
+                val side = if (hit.region == Region.RESIZE) 1 else -1
+                val (_, x, y) = planeHit(ray, win) ?: return
+                if (freeResize) Stretch(win, side, x, y) else Resize(win, side, x, y)
             }
             else -> Button(win.id, hit.region)
         }
@@ -131,16 +139,22 @@ class InteractionController(private val windows: WindowManager, private val list
                 )
             )
             is Stretch -> {
-                val (_, x, y) = planeHit(ray, win) ?: return
-                // The window grows around its centre, so each edge moves with the corner.
-                windows.replace(
-                    win.copy(
-                        width = side(capture.startWidth + 2 * (x - capture.startX) / win.scale),
-                        height = side(capture.startHeight - 2 * (y - capture.startY) / win.scale)
-                    )
-                )
+                val start = capture.start
+                val (_, x, y) = planeHit(ray, start) ?: return
+                val width = side(start.width + capture.side * (x - capture.startX) / start.zoom)
+                val height = side(start.height - (y - capture.startY) / start.zoom)
+                windows.replace(pinned(win.copy(width = width, height = height), start, capture.side))
             }
-            is Resize -> windows.replace(win.copy(scale = clampScale(capture.startScale * radius(ray, win) / capture.startRadius)))
+            is Resize -> {
+                val start = capture.start
+                val (_, x, y) = planeHit(ray, start) ?: return
+                // How far the pointer is from the corner that stays put, compared with the start.
+                val fixedX = -capture.side * start.w / 2
+                val fixedY = start.h / 2
+                val before = hypot(capture.startX - fixedX, capture.startY - fixedY).coerceAtLeast(0.05f)
+                val now = hypot(x - fixedX, y - fixedY)
+                windows.replace(pinned(win.copy(scale = clampScale(start.scale * now / before)), start, capture.side))
+            }
             is TwoHand -> {
                 val others = captures.filter { it.value === capture }.keys.mapNotNull { rays[it] }
                 if (others.size == 2) windows.replace(
@@ -168,11 +182,11 @@ class InteractionController(private val windows: WindowManager, private val list
                     listener.onAdjusted(Region.GRAB)
             }
             is Stretch -> windows.get(capture.windowId)?.let {
-                if (!cancelled && abs(it.width - capture.startWidth) + abs(it.height - capture.startHeight) > 0.08f)
+                if (!cancelled && abs(it.width - capture.start.width) + abs(it.height - capture.start.height) > 0.08f)
                     listener.onAdjusted(Region.RESIZE)
             }
             is Resize -> windows.get(capture.windowId)?.let {
-                if (!cancelled && abs(it.scale - capture.startScale) > 0.08f) listener.onAdjusted(Region.RESIZE)
+                if (!cancelled && abs(it.scale - capture.start.scale) > 0.08f) listener.onAdjusted(Region.RESIZE)
             }
         }
     }
@@ -202,24 +216,21 @@ class InteractionController(private val windows: WindowManager, private val list
         captures.keys.toList().forEach { release(it, rays[it] ?: Ray(Vec3(0f, 0f, 0f), Vec3(0f, 0f, -1f)), true) }
     }
 
-    /** The same spot in the room, described from [viewer], so dragging circles around that point. */
-    private fun facing(win: SpatialWindow, viewer: Vec3): SpatialWindow {
-        if ((viewer - win.anchor).length < 0.05f) return win
-        val to = win.center - viewer
-        val distance = to.length
-        if (distance < 0.3f) return win
-        val way = to * (1f / distance)
-        return win.copy(
-            anchor = viewer, distance = distance,
-            yaw = atan2(way.x, -way.z), pitch = asin(way.y.coerceIn(-1f, 1f))
-        )
+    /** [resized] slid, without turning, so the top corner opposite the dragged one has not moved. */
+    private fun pinned(resized: SpatialWindow, start: SpatialWindow, side: Int): SpatialWindow {
+        val across = start.right * (side * (resized.w - start.w) / 2)
+        val down = start.up * ((resized.h - start.h) / 2)
+        return resized.copy(nudge = start.nudge + across - down)
     }
+
+    /** The same spot in the room, described from [viewer], so dragging circles around that point. */
+    private fun facing(win: SpatialWindow, viewer: Vec3): SpatialWindow =
+        if ((viewer - win.anchor).length < 0.05f && win.nudge.length < 0.001f) win else win.seenFrom(viewer)
 
     private fun yaw(r: Ray) = atan2(r.direction.x, -r.direction.z)
     private fun pitch(r: Ray) = asin(r.direction.y.coerceIn(-1f, 1f))
     private fun wrap(a: Float) = atan2(sin(a), cos(a))
     private fun separation(a: Ray, b: Ray) = (a.direction - b.direction).length
-    private fun radius(r: Ray, w: SpatialWindow) = planeHit(r, w)?.let { hypot(it.second, it.third) } ?: 0f
     private fun side(s: Float) = s.coerceIn(SpatialWindow.MIN_SIDE, SpatialWindow.MAX_SIDE)
     private fun clampScale(s: Float) = s.coerceIn(SpatialWindow.MIN_SCALE, SpatialWindow.MAX_SCALE)
 }

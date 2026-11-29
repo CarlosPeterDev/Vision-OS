@@ -55,7 +55,7 @@
     <string name="camera_failed">Camera stopped (%1$s). The view is hidden for safety.</string>
     <string name="start_spatial">▶ Start spatial mode (handheld)</string>
     <string name="start_headset">Headset mode (experimental)</string>
-    <string name="gesture_help">Show your hand to the back camera. Pinch thumb and index and release to tap; hold 2 seconds for a long press. Pinch and move to scroll. Use the bar under a window to move it and its corner to resize. Open hand: Home. Palm towards your face: Control Center.</string>
+    <string name="gesture_help">Show your hand to the back camera. Pinch thumb and index and release to tap; hold 2 seconds for a long press. Pinch and move to scroll. Use the bar under a window to move it and a lower corner to resize. Open hand: Home. Palm towards your face: Control Center.</string>
     <string name="headset_warning">Use only while seated and still, in a clear space. Both eyes see the same single camera, so there is NO real depth. Never walk, drive or exercise. Stop if you feel unwell. Needs a phone viewer that leaves the back camera uncovered. Lens correction is not calibrated.</string>
     <string name="headset_accept">I am seated</string>
     <string name="app_home">Home</string>
@@ -181,7 +181,7 @@
         <item>Pinch the Practice target button below to make your first tap.</item>
         <item>Pinch inside the list below and move your hand to scroll it.</item>
         <item>Pinch the bar under a window and move it.</item>
-        <item>Pinch the corner at a window’s lower right and drag to resize.</item>
+        <item>Pinch a lower corner of a window and drag to resize.</item>
         <item>Hold an open hand still: back of the hand shows Home, palm towards your face opens Control Center.</item>
     </string-array>
     <string name="dismiss">Close</string>
@@ -285,7 +285,7 @@
     <string name="text_size">Text size</string>
     <string name="cursor_size">Pointer size</string>
     <string name="long_press_time">Long press after</string>
-    <string name="size_buttons_note">Drag a window’s lower right corner to change its size. Text size applies to windows opened afterwards.</string>
+    <string name="size_buttons_note">Drag either lower corner of a window to change its size. Text size applies to windows opened afterwards.</string>
     <string name="gpu_tracking">GPU hand tracking (try it)</string>
     <string name="restart_needed">Exit and open spatial mode again to apply</string>
     <string name="search_engine">Search</string>

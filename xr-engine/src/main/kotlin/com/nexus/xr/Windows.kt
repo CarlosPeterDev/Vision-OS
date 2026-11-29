@@ -24,11 +24,20 @@ data class SpatialWindow(
     /** Bent around the viewer like a cinema screen. */
     val curved: Boolean = false,
     /** The middle of the sphere the window sits on: where the viewer stood when it was placed. */
-    val anchor: Vec3 = Vec3(0f, 0f, 0f)
+    val anchor: Vec3 = Vec3(0f, 0f, 0f),
+    /** A slide in the room without turning, left by dragging one corner while the other stays put. */
+    val nudge: Vec3 = Vec3(0f, 0f, 0f),
+    /** The distance at which [scale] is the true size; the window then looks as big from nearer or farther. Zero: fixed size. */
+    val sizeAt: Float = 0f
 ) {
-    val w get() = width * scale
-    val h get() = height * scale
-    val center get() = anchor + direction(yaw, pitch) * distance
+    /** How much the window grows or shrinks to make up for its distance. */
+    val follow get() = if (sizeAt > 0f) (distance / sizeAt).coerceIn(MIN_FOLLOW, MAX_FOLLOW) else 1f
+    /** Metres on screen for each metre of the window's own width or height. */
+    val zoom get() = scale * follow
+    val w get() = width * zoom
+    val h get() = height * zoom
+    val pivot get() = anchor + nudge
+    val center get() = pivot + direction(yaw, pitch) * distance
     val right get() = Vec3(cos(yaw), 0f, sin(yaw))
     val up get() = Vec3(-sin(yaw) * sin(pitch), cos(pitch), cos(yaw) * sin(pitch))
     val forward get() = direction(yaw, pitch)
@@ -36,7 +45,7 @@ data class SpatialWindow(
         if (!curved) return center + right * u + up * v
         // A cylinder of radius [distance] around the viewer; [u] is arc length.
         val angle = u / distance
-        return anchor + (forward * cos(angle) + right * sin(angle)) * distance + up * v
+        return pivot + (forward * cos(angle) + right * sin(angle)) * distance + up * v
     }
 
     companion object {
@@ -47,6 +56,8 @@ data class SpatialWindow(
         const val CONTROL_GAP = 0.03f
         const val MIN_SCALE = 0.5f
         const val MAX_SCALE = 2.2f
+        const val MIN_FOLLOW = 0.6f
+        const val MAX_FOLLOW = 2f
         /** Limits for a window's own width and height in metres, before scaling. */
         const val MIN_SIDE = 0.4f
         const val MAX_SIDE = 2.0f
@@ -54,7 +65,7 @@ data class SpatialWindow(
 }
 
 /** BACK and ROTATE exist only on a window running another Android app. */
-enum class Region { CONTENT, TITLE, GRAB, CLOSE, MINIMIZE, FARTHER, NEARER, RESIZE, BACK, ROTATE }
+enum class Region { CONTENT, TITLE, GRAB, CLOSE, MINIMIZE, FARTHER, NEARER, RESIZE, RESIZE_LEFT, BACK, ROTATE }
 
 /** [u] and [v] are content coordinates in [0,1] from the top left (clamped outside it). */
 data class Hit(val windowId: Int, val region: Region, val t: Float, val u: Float, val v: Float)
@@ -64,7 +75,8 @@ data class Control(val region: Region, val x: Float, val y: Float, val halfWidth
 
 /**
  * The separated controls under a window: close, minimize, grab bar, farther and nearer, with a
- * gap between each. The resize corner sits clear of them. Drawing and hit testing share this.
+ * gap between each. A resize handle hugs each lower corner, clear of the row and the content.
+ * Drawing and hit testing share this.
  */
 fun controlLayout(win: SpatialWindow): List<Control> {
     val r = SpatialWindow.CONTROL_RADIUS
@@ -73,8 +85,9 @@ fun controlLayout(win: SpatialWindow): List<Control> {
     val y = -win.h / 2 - SpatialWindow.CONTROL_DROP
     val first = grabHalf + gap + r
     val second = first + 2 * r + gap
-    val resizeX = maxOf(win.w / 2, second + r + gap + 0.035f)
     val back = second + 2 * r + gap
+    val cornerX = win.w / 2 + CORNER
+    val cornerY = -win.h / 2 + 0.025f
     val native = if (win.app != AppType.NATIVE) emptyList() else listOf(
         Control(Region.ROTATE, -(back + 2 * r + gap), y, r, r),
         Control(Region.BACK, -back, y, r, r)
@@ -85,15 +98,18 @@ fun controlLayout(win: SpatialWindow): List<Control> {
         Control(Region.GRAB, 0f, y, grabHalf, r),
         Control(Region.FARTHER, first, y, r, r),
         Control(Region.NEARER, second, y, r, r),
-        Control(Region.RESIZE, resizeX, y + 0.012f, 0.035f, 0.045f)
+        Control(Region.RESIZE_LEFT, -cornerX, cornerY, CORNER, CORNER),
+        Control(Region.RESIZE, cornerX, cornerY, CORNER, CORNER)
     )
 }
+
+private const val CORNER = 0.035f
 
 /** Where a ray meets a window: distance along the ray, then local metres from the centre. */
 fun planeHit(ray: Ray, win: SpatialWindow): Triple<Float, Float, Float>? {
     if (win.curved) {
         // A cylinder around the window's anchor; the viewer may have walked away from its middle.
-        val from = ray.origin - win.anchor
+        val from = ray.origin - win.pivot
         val a = ray.direction dot win.right
         val b = ray.direction dot win.up
         val c = ray.direction dot win.forward
@@ -129,7 +145,7 @@ fun hitTest(ray: Ray, win: SpatialWindow): Hit? {
     val region = when {
         abs(x) <= halfW && abs(y) <= halfH -> Region.CONTENT
         abs(x) <= halfW && y > halfH && y <= halfH + SpatialWindow.BAR -> Region.TITLE
-        y < -halfH -> {
+        y < -halfH || abs(x) > halfW -> {
             // Hit areas reach into half of each gap, which forgives an unsteady hand.
             val slack = SpatialWindow.CONTROL_GAP * 0.45f
             controlLayout(win).firstOrNull {
@@ -140,6 +156,19 @@ fun hitTest(ray: Ray, win: SpatialWindow): Hit? {
     }
     val (u, v) = contentCoords(win, x, y)
     return Hit(win.id, region, t, u, v)
+}
+
+/** The same spot and size in the room, turned to face [viewer] and described from there. */
+fun SpatialWindow.seenFrom(viewer: Vec3): SpatialWindow {
+    val to = center - viewer
+    val far = to.length
+    if (far < 0.3f) return this
+    val way = to * (1f / far)
+    return copy(
+        anchor = viewer, nudge = Vec3(0f, 0f, 0f), distance = far,
+        yaw = atan2(way.x, -way.z), pitch = asin(way.y.coerceIn(-1f, 1f)),
+        sizeAt = if (sizeAt > 0f) sizeAt * far / distance else 0f
+    )
 }
 
 /**
@@ -157,29 +186,35 @@ fun paintOrder(windows: List<SpatialWindow>, eye: Vec3): List<SpatialWindow> =
  */
 object LayoutCodec {
     fun encode(windows: List<SpatialWindow>, headYaw: Float, headPitch: Float): String =
-        windows.filter { !it.minimized }.joinToString(";") {
+        windows.filter { !it.minimized }.map(::flatten).joinToString(";") {
             val yaw = atan2(sin(it.yaw - headYaw), cos(it.yaw - headYaw))
-            "${it.app.name},$yaw,${it.pitch - headPitch},${it.distance},${it.scale},${it.curved},${it.width},${it.height}"
+            "${it.app.name},$yaw,${it.pitch - headPitch},${it.distance},${it.scale},${it.curved},${it.width},${it.height},${it.sizeAt}"
         }
 
     fun decode(text: String, headYaw: Float, headPitch: Float): List<SpatialWindow> =
         text.split(';').mapNotNull { item ->
             val p = item.split(',')
-            if (p.size != 6 && p.size != 8) return@mapNotNull null
+            if (p.size != 6 && p.size != 8 && p.size != 9) return@mapNotNull null
             val app = AppType.entries.firstOrNull { it.name == p[0] && it != AppType.NATIVE } ?: return@mapNotNull null
             val n = (1..4).map { p[it].toFloatOrNull()?.takeIf { v -> v.isFinite() } ?: return@mapNotNull null }
             SpatialWindow(
                 0, app, headYaw + n[0], (headPitch + n[1]).coerceIn(-1.1f, 1.1f), n[2].coerceIn(0.9f, 3.5f),
                 side(p.getOrNull(6)), side(p.getOrNull(7)),
-                n[3].coerceIn(SpatialWindow.MIN_SCALE, SpatialWindow.MAX_SCALE), curved = p[5] == "true"
+                n[3].coerceIn(SpatialWindow.MIN_SCALE, SpatialWindow.MAX_SCALE), curved = p[5] == "true",
+                sizeAt = p.getOrNull(8)?.toFloatOrNull()?.takeIf { it.isFinite() && it > 0f }?.coerceIn(0.3f, 10f) ?: 0f
             )
         }.distinctBy { it.app }
+
+    /** A slid window is saved as where it is from its anchor, since only angles and distance are stored. */
+    private fun flatten(window: SpatialWindow) =
+        if (window.nudge.length < 0.001f) window else window.seenFrom(window.anchor)
 
     /** Zero means "use the app's normal size". */
     private fun side(text: String?) = text?.toFloatOrNull()?.takeIf { it.isFinite() && it > 0f }
         ?.coerceIn(SpatialWindow.MIN_SIDE, SpatialWindow.MAX_SIDE) ?: 0f
 }
 
+private val ORIGIN = Vec3(0f, 0f, 0f)
 private val FAN = floatArrayOf(0f, 0.62f, -0.62f, 1.24f, -1.24f, 0f)
 private val NEAR_TURNS = listOf(0f, 0.62f, -0.62f, 1.24f, -1.24f)
 private val FAR_TURNS = listOf(1.86f, -1.86f, 2.48f, -2.48f)
@@ -205,6 +240,25 @@ class WindowManager(
     /** How far away new and rearranged windows are placed, in metres. */
     var defaultDistance = 1.7f
 
+    /**
+     * Windows look as big when moved nearer or farther. Switching it changes no window's size at
+     * that moment.
+     */
+    var keepApparentSize = false
+        set(on) {
+            if (on == field) return
+            field = on
+            for (i in items.indices) items[i] = sized(items[i])
+        }
+
+    private fun sized(window: SpatialWindow) = when {
+        keepApparentSize && window.sizeAt <= 0f -> window.copy(sizeAt = window.distance)
+        !keepApparentSize && window.sizeAt > 0f -> window.copy(
+            scale = window.zoom.coerceIn(SpatialWindow.MIN_SCALE, SpatialWindow.MAX_SCALE), sizeAt = 0f
+        )
+        else -> window
+    }
+
     val windows: List<SpatialWindow> get() = items.toList()
     val focused: SpatialWindow? get() = items.lastOrNull { !it.minimized && it.app != AppType.KEYBOARD }
     fun get(id: Int) = items.firstOrNull { it.id == id }
@@ -223,7 +277,9 @@ class WindowManager(
         val eye = headPitch.coerceIn(-0.7f, 0.7f)
         find(app)?.let { existing ->
             val shown = if (existing.minimized) {
-                existing.copy(minimized = false, yaw = headYaw, pitch = restingPitch(app, eye), anchor = viewer)
+                existing.copy(
+                    minimized = false, yaw = headYaw, pitch = restingPitch(app, eye), anchor = viewer, nudge = ORIGIN
+                )
             }
             else existing
             replace(shown)
@@ -263,7 +319,7 @@ class WindowManager(
         }
         val window = SpatialWindow(
             nextId++, app, headYaw + offset, spot?.second ?: restingPitch(app, eye),
-            distance, width, height, anchor = viewer
+            distance, width, height, anchor = viewer, sizeAt = if (keepApparentSize) distance else 0f
         )
         items += window
         return window
@@ -305,11 +361,14 @@ class WindowManager(
         for (want in saved.filter { it.app != AppType.KEYBOARD && it.app != AppType.NATIVE }.take(maxWindows)) {
             val window = find(want.app) ?: open(want.app, want.yaw, want.pitch)
             replace(
-                window.copy(
-                    yaw = want.yaw, pitch = want.pitch, distance = want.distance,
-                    width = if (want.width > 0f) want.width else window.width,
-                    height = if (want.height > 0f) want.height else window.height,
-                    scale = want.scale, curved = want.curved, minimized = false, anchor = viewer
+                sized(
+                    window.copy(
+                        yaw = want.yaw, pitch = want.pitch, distance = want.distance,
+                        width = if (want.width > 0f) want.width else window.width,
+                        height = if (want.height > 0f) want.height else window.height,
+                        scale = want.scale, curved = want.curved, minimized = false, anchor = viewer,
+                        nudge = ORIGIN, sizeAt = want.sizeAt
+                    )
                 )
             )
         }
@@ -339,7 +398,7 @@ class WindowManager(
         replace(
             window.copy(
                 minimized = false, yaw = headYaw, pitch = headPitch.coerceIn(-0.7f, 0.7f),
-                distance = minOf(distance, nearest).coerceAtLeast(0.9f), anchor = viewer
+                distance = minOf(distance, nearest).coerceAtLeast(0.9f), anchor = viewer, nudge = ORIGIN
             )
         )
         focus(id)
@@ -363,12 +422,18 @@ class WindowManager(
             replace(
                 w.copy(
                     yaw = headYaw + slot * 0.68f, pitch = eye, distance = defaultDistance + 0.05f, scale = 1f,
-                    curved = false, anchor = viewer
+                    curved = false, anchor = viewer, nudge = ORIGIN,
+                    sizeAt = if (keepApparentSize) defaultDistance + 0.05f else 0f
                 )
             )
         }
         find(AppType.KEYBOARD)?.let {
-            replace(it.copy(yaw = headYaw, pitch = eye - 0.38f, distance = 1.35f, scale = 1f, anchor = viewer))
+            replace(
+                it.copy(
+                    yaw = headYaw, pitch = eye - 0.38f, distance = 1.35f, scale = 1f, anchor = viewer, nudge = ORIGIN,
+                    sizeAt = if (keepApparentSize) 1.35f else 0f
+                )
+            )
         }
     }
 }
