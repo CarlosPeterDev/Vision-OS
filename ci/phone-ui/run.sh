@@ -125,7 +125,8 @@ adb shell cmd locale set-app-locales $PKG --user 0 --locales ar
 adb shell am force-stop $PKG
 sleep 2
 start
-check "Arabic Home" ui read "ادخل الوضع المكاني" 20
+# A session is saved by now, so Arabic Home offers to continue it.
+check "Arabic Home" ui read "أكمل الجلسة السابقة" 20
 shot home-arabic
 adb shell input swipe 540 1700 540 500 300; sleep 1
 shot home-arabic-lower

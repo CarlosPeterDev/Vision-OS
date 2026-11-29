@@ -1193,9 +1193,11 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             // The one asked for from the phone starts straight ahead.
             windows.focused?.takeIf { it.app == AppType.NATIVE }?.let { windows.bringForward(it.id, yawOf(look), pitchOf(look)) }
         }
-        if (!settings.tutorialSeen && startApp == null && firstNative == null) {
-            // Only this once, whether it is then used, closed or ignored. Home and Learn reopen it.
-            settings.tutorialSeen = true
+        // Only the very first opening can bring the tutorial, whether it is then used, closed or ignored,
+        // and also when that first opening asked for something else. Home and Learn open it any time.
+        val firstOpening = !settings.tutorialSeen
+        settings.tutorialSeen = true
+        if (firstOpening && startApp == null && firstNative == null) {
             Log.i("NexusXR", "Tutorial shown for the first time")
             // Opened to the side; Home stays in front.
             windows.open(AppType.TUTORIAL, yawOf(look), pitchOf(look))
@@ -1851,7 +1853,11 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         appRequest = null
         // A window opened only to ask goes away again.
         if (request.openedWindow) windows.find(AppType.NATIVE_APPS)?.let { windows.close(it.id) }
-        if (packageName != null && packageName in request.packages) openNative(packageName)
+        if (packageName == null || packageName !in request.packages) return
+        openNative(packageName)
+        // Asked for out loud, so it arrives straight ahead.
+        val look = look()
+        windows.focused?.takeIf { it.app == AppType.NATIVE }?.let { windows.bringForward(it.id, yawOf(look), pitchOf(look)) }
     }
 
     private fun perform(command: VoiceCommand, label: String) {
