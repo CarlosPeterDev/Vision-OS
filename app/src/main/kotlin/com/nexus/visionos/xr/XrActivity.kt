@@ -53,6 +53,8 @@ import com.nexus.visionos.MicSource
 import com.nexus.visionos.VoiceStack
 import kotlinx.coroutines.withTimeoutOrNull
 import com.nexus.visionos.speechAttributes
+import com.nexus.visionos.phone.PhonePrefs
+import com.nexus.xr.AppKeys
 import com.nexus.xr.Hit
 import com.nexus.xr.NativeApps
 import com.nexus.xr.*
@@ -345,7 +347,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         })
         open(AppType.HOME)
         // Optionally opens one more window in front. The activity is not exported to other apps.
-        startApp = AppType.entries.firstOrNull { it.name == intent.getStringExtra("open") }
+        startApp = AppType.entries.firstOrNull { it.name == intent.getStringExtra(EXTRA_OPEN) }
         // Set by the Native Apps screen; this activity is not exported.
         startNative = intent.getStringExtra(EXTRA_NATIVE)
         // Test hook (the activity is not exported): one photo, then four seconds of recording.
@@ -1099,7 +1101,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         faceForward()
         val look = look()
         windows.arrange(yawOf(look), pitchOf(look))
-        if (settings.restoreLayout) windows.restore(LayoutCodec.decode(settings.layout, yawOf(look), pitchOf(look)))
+        if (settings.restoreLayout && !intent.getBooleanExtra(EXTRA_FRESH, false)) windows.restore(LayoutCodec.decode(settings.layout, yawOf(look), pitchOf(look)))
         startApp?.let { app ->
             windows.open(app, yawOf(look), pitchOf(look))
             windows.find(app)?.let {
@@ -1235,6 +1237,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         val alive = windows.windows.map { it.id }.toSet()
         nativeSlots.keys.filter { it !in alive }.forEach(::endNative)
         Log.i("NexusXR", "open native window ${open.size + 1}")
+        PhonePrefs(this).used(AppKeys.android(packageName))
         val window = windows.openAnother(AppType.NATIVE, yawOf(look), pitchOf(look))
         nativeSlots[window.id] = NativeSlot(packageName, appLabel(this, packageName))
         // A warning only: how many a phone can draw is up to the phone, and Nexus closes none by itself.
@@ -1340,6 +1343,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
     override fun open(app: AppType) {
         val look = look()
         Log.i("NexusXR", "open $app")
+        if (app in AppKeys.LISTED) PhonePrefs(this).used(AppKeys.builtIn(app))
         windows.open(app, yawOf(look), pitchOf(look))
     }
 
@@ -2175,6 +2179,10 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
     companion object {
         const val EXTRA_HEADSET = "headset"
         const val EXTRA_NATIVE = "native"
+        /** The name of a built-in app to open in front. */
+        const val EXTRA_OPEN = "open"
+        /** Start with Home only, without the last session's windows. */
+        const val EXTRA_FRESH = "fresh"
         private const val TOUCH_POINTER = 100
         private const val GAZE_POINTER = 101
         private const val VOICE_POINTER = 102

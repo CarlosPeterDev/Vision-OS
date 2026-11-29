@@ -1,0 +1,36 @@
+name: Phone screens
+
+# First-run setup, the four tabs and Arabic on an emulator, with screenshots in the log.
+on:
+  push:
+    paths: ['ci/phone-ui/**', 'app/src/main/kotlin/com/nexus/visionos/phone/**', 'app/src/main/kotlin/com/nexus/visionos/MainActivity.kt', 'app/src/main/res/values*/phone.xml', '.github/workflows/phone-ui.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.11.1' }
+      - run: gradle :app:assembleDebug -PemulatorAbi --stacktrace
+      - run: pip install --quiet pillow
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back virtualscene
+          script: bash ci/phone-ui/run.sh

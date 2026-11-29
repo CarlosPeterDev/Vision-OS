@@ -1052,4 +1052,65 @@ class XrTest {
         assertFalse(controlLayout(notes).any { it.region == Region.BACK })
         assertEquals(listOf(AppType.NOTES), LayoutCodec.decode(LayoutCodec.encode(m.windows, 0f, 0f), 0f, 0f).map { it.app })
     }
+
+    @Test fun setupResumesWhereItWasLeftAndKeepsEachState() {
+        val first = Onboarding()
+        assertFalse(first.started); assertEquals(SetupStep.WELCOME, first.resumeAt())
+        first.visit(SetupStep.WELCOME); first.complete(SetupStep.WELCOME); first.visit(SetupStep.SPATIAL)
+        val again = Onboarding(first.encode())
+        assertEquals(SetupStep.SPATIAL, again.resumeAt())
+        assertEquals(StepState.COMPLETED, again.state(SetupStep.WELCOME))
+        assertEquals(StepState.IN_PROGRESS, again.state(SetupStep.SPATIAL))
+        assertEquals(StepState.NOT_STARTED, again.state(SetupStep.DEVICE))
+        assertTrue(again.skip(SetupStep.SPATIAL))
+        assertEquals(StepState.SKIPPED, Onboarding(again.encode()).state(SetupStep.SPATIAL))
+        assertEquals(SetupStep.DEVICE, again.after(SetupStep.SPATIAL))
+    }
+
+    @Test fun skippingSetupStillStopsAtPrivacy() {
+        val setup = Onboarding()
+        assertFalse(setup.skip(SetupStep.PRIVACY))
+        setup.skipRest()
+        assertEquals(SetupStep.PRIVACY, setup.resumeAt()); assertFalse(setup.finished)
+        setup.complete(SetupStep.PRIVACY)
+        assertTrue(setup.finished); assertNull(setup.after(SetupStep.PRIVACY))
+    }
+
+    @Test fun repeatingAStepNeverUndoesIt() {
+        val setup = Onboarding()
+        setup.complete(SetupStep.BASICS)
+        setup.visit(SetupStep.BASICS); setup.skip(SetupStep.BASICS); setup.skipRest()
+        assertEquals(StepState.COMPLETED, setup.state(SetupStep.BASICS))
+        // A skipped step that is done later counts as completed.
+        setup.complete(SetupStep.HANDS)
+        assertEquals(StepState.COMPLETED, setup.state(SetupStep.HANDS))
+    }
+
+    @Test fun damagedSetupStateIsIgnored() {
+        val setup = Onboarding("WELCOME:COMPLETED,NOPE:SKIPPED,SPATIAL:?,,DEVICE")
+        assertEquals(SetupStep.SPATIAL, setup.resumeAt())
+        assertEquals("WELCOME:COMPLETED", setup.encode())
+    }
+
+    @Test fun recentAppsAreNewestFirstOnceEachAndLimited() {
+        var recent = emptyList<String>()
+        (1..12).forEach { recent = AppKeys.remember(recent, AppKeys.android("com.example.a$it")) }
+        assertEquals(AppKeys.MAX_RECENT, recent.size)
+        recent = AppKeys.remember(recent, AppKeys.android("com.example.a10"))
+        assertEquals("a:com.example.a10", recent.first()); assertEquals(recent.size, recent.distinct().size)
+        assertEquals(recent, AppKeys.decode(AppKeys.encode(recent)))
+        assertEquals(listOf("b:NOTES"), AppKeys.decode("b:NOTES,b:GONE,a:,x:y,b:NOTES"))
+        val favourites = AppKeys.toggle(emptyList(), AppKeys.builtIn(AppType.NOTES))
+        assertEquals(AppType.NOTES, AppKeys.appOf(favourites.single()))
+        assertTrue(AppKeys.toggle(favourites, "b:NOTES").isEmpty())
+        assertFalse(AppType.NATIVE in AppKeys.LISTED); assertTrue(AppType.BROWSER in AppKeys.LISTED)
+    }
+
+    @Test fun helpSearchForgivesCapitalsAndArabicSpellingVariants() {
+        assertTrue(TextSearch.matches("", "anything"))
+        assertTrue(TextSearch.matches("window MOVE", "Move a window", "Pinch the bar"))
+        assertFalse(TextSearch.matches("window zoom", "Move a window"))
+        assertTrue(TextSearch.matches("اعدادات", "الإعدادات"))
+        assertTrue(TextSearch.matches("نافذه", "نَافِذَة"))
+    }
 }

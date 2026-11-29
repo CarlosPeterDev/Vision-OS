@@ -89,6 +89,11 @@ adb shell input keyevent KEYCODE_HOME
 adb logcat -c
 adb shell am start -W -n $PKG/.MainActivity > /dev/null
 sleep 5
+# First launch shows setup. Skipping it must still stop at the safety and privacy page.
+check "first launch offers setup, which can be skipped" ui button "Skip for now"
+sleep 2
+check "safety and privacy is not skipped" ui button "I understand"
+sleep 3
 check "open the setup screen from the main screen" ui tap "Android apps setup"
 check "setup asks to pair" wait_log "setup state PAIR" 30
 shot setup-pair

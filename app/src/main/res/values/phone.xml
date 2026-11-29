@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_home">Home</string>
+    <string name="tab_apps">Apps</string>
+    <string name="tab_learn">Learn</string>
+    <string name="tab_settings">Settings</string>
+    <string name="list_separator">", "</string>
+    <string name="home_start_setup">Set up Nexus</string>
+    <string name="home_resume_setup">Finish setting up</string>
+    <string name="home_setup_note">A short walk through safety, permissions and the basic controls. You can stop at any time.</string>
+    <string name="home_open_setup">Open setup</string>
+    <string name="home_continue">Continue previous session</string>
+    <string name="home_enter_spatial">Enter Spatial Mode</string>
+    <string name="home_enter_headset">Enter Headset Mode (experimental)</string>
+    <string name="home_device">Your phone</string>
+    <string name="home_android_apps">Android apps</string>
+    <string name="home_native_ready">Android app windows are ready.</string>
+    <string name="home_native_reconnect">Paired. It connects when needed; Wireless debugging must be on.</string>
+    <string name="home_native_setup">Android app windows are not set up.</string>
+    <string name="home_native_optional">Optional. Nexus’s own apps work without it.</string>
+    <string name="home_learn_row">Learn the controls</string>
+    <string name="home_learn_detail">Lessons, gestures, voice and troubleshooting</string>
+    <string name="ready_camera">Camera found</string>
+    <string name="ready_no_camera">No camera. Virtual places still work; hand control does not.</string>
+    <string name="ready_camera_allowed">Camera allowed</string>
+    <string name="ready_camera_ask">Camera not allowed yet. Spatial mode asks when it starts.</string>
+    <string name="ready_motion">Gyroscope found</string>
+    <string name="ready_no_motion">No gyroscope: windows may not stay in place when you turn.</string>
+    <string name="ready_mic">Microphone allowed</string>
+    <string name="ready_mic_off">Microphone not allowed. Only voice features need it.</string>
+    <string name="apps_intro">Nexus’s own apps and the apps on your phone.</string>
+    <string name="apps_search">Search apps</string>
+    <string name="apps_favourites">Favourites</string>
+    <string name="apps_recent">Recently used</string>
+    <string name="apps_builtin">Nexus apps</string>
+    <string name="apps_android">Android apps on this phone</string>
+    <string name="apps_android_note">Opening them in Nexus windows is experimental and needs Android 12 or newer. It has not been tested with other companies’ apps, and some will not work. The list never leaves your phone.</string>
+    <string name="apps_android_label">Android app</string>
+    <string name="apps_loading">Reading the app list…</string>
+    <string name="apps_no_match">No app matches</string>
+    <string name="apps_more">%1$d more. Search to find them.</string>
+    <string name="apps_favourite">Add %1$s to favourites</string>
+    <string name="apps_unfavourite">Remove %1$s from favourites</string>
+    <string name="apps_needs_setup">To open this in a Nexus window, finish Android apps setup first. If you have paired already, turn Wireless debugging on and open the setup screen to connect.</string>
+    <string name="apps_open_on_phone">Open on the phone</string>
+    <string name="learn_practise">Practise</string>
+    <string name="learn_progress">Tutorial lessons practised: %1$d of %2$d</string>
+    <string name="learn_tutorial">Start the tutorial</string>
+    <string name="learn_hands">Practise hand control</string>
+    <string name="learn_setup_again">Look at setup again</string>
+    <string name="learn_search">Search help</string>
+    <string name="learn_nothing">Nothing matches that search</string>
+    <string name="help_start_title">Getting started</string>
+    <string name="help_start">1. Press Enter Spatial Mode and allow the camera.
+2. Hold the phone sideways and keep it still for a moment while the windows are placed.
+3. Show your hand to the back camera, or just tap the screen.
+4. Open apps from Home.</string>
+    <string name="help_possible_title">What you can do</string>
+    <string name="help_possible">Place floating windows around you over the camera view or a virtual place: browse, take notes, play your media files, paint, plan, and more. Several Android apps can open in windows too (experimental).</string>
+    <string name="help_gestures_title">Gestures</string>
+    <string name="help_gestures">• Tap: pinch thumb and index finger, then release.
+• Long press: hold the pinch still for 2 seconds (adjustable).
+• Scroll: pinch and move.
+• Open hand held still: back of the hand shows Home; palm towards your face opens Control Center.
+• Touching the screen works too.
+Hand tracking depends on light and on your phone’s camera.</string>
+    <string name="help_windows_title">Windows</string>
+    <string name="help_windows">• Move: pinch the bar under a window and move your hand.
+• Resize: pinch the corner at the lower right and drag.
+• − and + under a window move it farther or nearer.
+• × closes and the down arrow minimizes.
+• Android app windows also have Back and a button that turns them between portrait and landscape.
+• Nexus sets no limit on the number of windows. Many at once can make the phone slow or hot.</string>
+    <string name="help_voice_title">Voice commands</string>
+    <string name="help_voice">Start voice from the Voice app or Control Center inside spatial mode. Examples: “open notes”, “search for …”, “type …”, “set timer for 5 minutes”. The Voice app lists every command in English and Arabic. Recognition depends on your phone’s speech service; it has not been tested with a real microphone.</string>
+    <string name="help_shortcuts_title">Shortcuts</string>
+    <string name="help_shortcuts">• Spaces &amp; shortcuts (inside spatial mode) saves work, study and cinema sets of windows, and your own spoken phrases that run several commands.
+• Hand shapes can be given actions in hand practice. They are off until you choose.
+• Risky actions still ask you to confirm.</string>
+    <string name="help_native_title">Android apps</string>
+    <string name="help_native">Needs Android 12 or newer and Wi-Fi. Pair once with your phone’s own Wireless debugging from Android apps setup; no second app, computer or root. After a restart, turn Wireless debugging on again. Never send the pairing code to anyone. Tested only on emulators with Nexus’s own test apps.</string>
+    <string name="help_browser_title">Browser</string>
+    <string name="help_browser">Tabs, bookmarks, history, downloads, a choice of search engine and desktop sites. Full screen video fills the browser window (not tested with real videos). Some companies may refuse sign-in inside a built-in browser.</string>
+    <string name="help_entertainment_title">Entertainment</string>
+    <string name="help_entertainment">The Player plays your own files as a playlist, with SRT or VTT subtitles and a large curved screen. Also Photos, Paint and Games. Virtual places include a cinema hall.</string>
+    <string name="help_productivity_title">Productivity</string>
+    <string name="help_productivity">Notes, Tasks, Calendar with reminders, Calculator, Converter, Files, Clock and Weather.</string>
+    <string name="help_trouble_title">Troubleshooting</string>
+    <string name="help_trouble">• Hand not seen: use more light, show your whole hand to the back camera, and try Calibrate in the spatial Controls.
+• Picture sideways: use “Rotate camera” in the spatial Controls.
+• Windows in the wrong place: leave spatial mode and enter again while holding the phone still.
+• Slow or hot: close windows, take the phone out of any viewer and let it cool.
+• Android app will not connect: check Wi-Fi and that Wireless debugging is on, then open Android apps setup.
+• Do not turn off any security protection to make something work.</string>
+    <string name="help_apps_title">All Nexus apps</string>
+    <string name="news_title">What’s new</string>
+    <string name="news_body">• A new phone app: Home, Apps, Learn and Settings, with search, favourites and recent apps.
+• A setup guide you can leave and continue.
+• No limit on the number of app windows.</string>
+    <string name="news_got_it">Got it</string>
+    <string name="set_search">Search settings</string>
+    <string name="set_nothing">No setting matches</string>
+    <string name="set_version">Version %1$s. More controls are in Control Center and Settings inside spatial mode.</string>
+    <string name="set_look">Appearance</string>
+    <string name="set_camera_view">Show the camera view</string>
+    <string name="set_camera_view_note">Off shows a virtual place instead</string>
+    <string name="set_place">Virtual place</string>
+    <string name="set_dim">Dim the surroundings</string>
+    <string name="set_glass">Glass effect</string>
+    <string name="set_windows">Windows</string>
+    <string name="set_distance">Distance of new windows</string>
+    <string name="set_text_size">Text size in new windows</string>
+    <string name="set_free_resize">Change width and height separately</string>
+    <string name="set_restore">Remember open windows</string>
+    <string name="set_restore_note">Lets you continue the previous session. Android app windows are not restored.</string>
+    <string name="set_status">Status line</string>
+    <string name="set_input">Hands and input</string>
+    <string name="set_look_pinch">Aim with your head, pinch to select</string>
+    <string name="set_look_pinch_note">The middle of the view is the pointer. This does not track your eyes.</string>
+    <string name="set_poke">Touch windows with a finger</string>
+    <string name="set_poke_note">Push your finger towards a button. The camera cannot measure depth well, so this is less precise.</string>
+    <string name="set_hand">Which hand</string>
+    <string name="set_smoothing">Pointer smoothing</string>
+    <string name="set_long_press">Long press time</string>
+    <string name="set_seconds">%1$.1f seconds</string>
+    <string name="set_show_hands">Show the hand outline</string>
+    <string name="set_palm">Open hand shortcuts</string>
+    <string name="set_air_input">Mouse, keyboard and game controller</string>
+    <string name="set_sound">Sound and vibration</string>
+    <string name="set_sounds">Interface sounds</string>
+    <string name="set_spatial_sound">Sounds from the window’s side</string>
+    <string name="set_spatial_sound_note">Needs headphones</string>
+    <string name="set_haptics">Vibration</string>
+    <string name="set_voice">Voice and AI</string>
+    <string name="set_voice_assistant">Voice assistant on the phone</string>
+    <string name="set_voice_assistant_note">Talk without entering spatial mode</string>
+    <string name="set_voice_keys_note">Optional ElevenLabs and AI model settings</string>
+    <string name="set_voice_start">Start listening with spatial mode</string>
+    <string name="set_voice_offline">On-device speech recognition only</string>
+    <string name="set_voice_offline_note">When off, your phone’s speech service may use the internet</string>
+    <string name="set_wake_word">Only respond after “Nexus”</string>
+    <string name="set_voice_ai">Send other sentences to your AI model</string>
+    <string name="set_voice_ai_note">Only if you have set one up</string>
+    <string name="set_history">Save browsing history</string>
+    <string name="set_tabs">Reopen tabs</string>
+    <string name="set_desktop">Ask for desktop sites</string>
+    <string name="set_cookies">Third-party cookies</string>
+    <string name="set_cookies_note">Off is more private</string>
+    <string name="set_apps">Android apps</string>
+    <string name="set_system">Phone and privacy</string>
+    <string name="set_heat">Do less work when the phone heats up</string>
+    <string name="set_heat_note">It never stops the app. Android’s own heat protection stays on.</string>
+    <string name="set_crashes">Keep crash reports on this phone</string>
+    <string name="set_crashes_note">Sent nowhere unless you share them</string>
+    <string name="setup_step">Step %1$d of %2$d</string>
+    <string name="setup_continue">Continue</string>
+    <string name="setup_close">Done</string>
+    <string name="setup_skip_all">Skip for now</string>
+    <string name="setup_not_started">Not started</string>
+    <string name="setup_in_progress">In progress</string>
+    <string name="setup_completed">Completed</string>
+    <string name="setup_skipped">Skipped</string>
+    <string name="setup_welcome_title">Welcome to Nexus Vision OS</string>
+    <string name="setup_welcome">A few short steps. Leave whenever you like: your place is kept.</string>
+    <string name="setup_spatial_title">Windows around you</string>
+    <string name="setup_spatial">Spatial mode places windows around you. Turn the phone to look at them. The background is your camera view or a virtual place.
+
+This is a phone app, not a headset system: it uses one camera, has no eye tracking, and cannot measure real depth.</string>
+    <string name="setup_android_version">Android %1$s</string>
+    <string name="setup_native_possible">This Android version can try Android app windows</string>
+    <string name="setup_device_note">These checks show what the phone reports. They do not prove how well tracking will work on it.</string>
+    <string name="setup_privacy_page">Safety and privacy</string>
+    <string name="setup_safety_title">Stay safe</string>
+    <string name="setup_safety">• Watch your surroundings. Never use Nexus while driving, crossing roads, on stairs or exercising.
+• Headset mode is experimental: sit still in a clear space. There is no real depth.
+• Walk mode does not warn you about obstacles.
+• Stop if you feel unwell or your eyes feel strained. If the phone gets hot, let it cool.</string>
+    <string name="setup_privacy_title">Your data</string>
+    <string name="setup_privacy">• Hand tracking runs on the phone. Nexus does not upload camera pictures.
+• Voice: your phone’s speech service may use the internet if you turn off on-device recognition. If you add an ElevenLabs key, audio and reply text go to ElevenLabs. If you set up an AI model, your sentences go to it as text.
+• Websites in the browser receive what any browser sends.
+• The list of your installed apps stays on the phone.
+• Android app windows are optional and use your phone’s Wireless debugging, which gives Nexus’s helper powerful access. Turn it on only if you want this feature.
+• Crash reports are off unless you turn them on.</string>
+    <string name="setup_understand">I understand</string>
+    <string name="setup_permissions_title">Permissions</string>
+    <string name="setup_why_camera">Camera: shows your surroundings and finds your hand. Used only while a camera screen is open.</string>
+    <string name="setup_why_mic">Microphone (optional): voice commands and talking to the assistant.</string>
+    <string name="setup_allow_camera">Allow camera</string>
+    <string name="setup_allow_mic">Allow microphone</string>
+    <string name="setup_allowed">Allowed</string>
+    <string name="setup_permission_note">Other permissions are asked for only when you use the feature that needs them. If Android no longer shows the question, change it in the phone’s settings.</string>
+    <string name="setup_interaction_title">How you want to point</string>
+    <string name="setup_interaction">Pick one. You can change it later in Settings. Touching the screen always works.</string>
+    <string name="setup_pinch">Point with your hand, pinch to select</string>
+    <string name="setup_pinch_note">The usual way</string>
+    <string name="setup_hands_title">Try your hand (optional)</string>
+    <string name="setup_hands">Hand practice shows what the camera sees, gives advice, and lets you make pinching easier or harder. A fuller calibration is in the Controls inside spatial mode. Press Back to return here.</string>
+    <string name="setup_display_title">Your screen</string>
+    <string name="setup_screen">Screen: %1$d × %2$d pixels</string>
+    <string name="setup_refresh">Refresh rate now: %1$.0f Hz</string>
+    <string name="setup_display">Handheld mode works on the screen as it is. Headset mode shows two pictures for a phone viewer that leaves the back camera uncovered; fit them with Screen fit. Headset optics have not been tested.</string>
+    <string name="setup_basics_title">The basic controls</string>
+    <string name="setup_basics">The tutorial runs inside spatial mode. A lesson counts only when you really do its action. Press Back to return here.</string>
+    <string name="setup_native_title">Android apps (optional)</string>
+    <string name="setup_native">Open your phone’s apps in Nexus windows. It is experimental and you do not need it for Nexus’s own apps.</string>
+    <string name="setup_native_paired">Paired</string>
+    <string name="setup_home_title">Home</string>
+    <string name="setup_home">Home is where you open apps. In spatial mode, hold an open hand still with its back to you to bring it up. On the phone, the Home tab starts spatial mode.</string>
+    <string name="setup_finish">Go to Home</string>
+    <string-array name="set_dim_levels">
+        <item>Off</item>
+        <item>Some</item>
+        <item>More</item>
+    </string-array>
+    <string-array name="set_distances">
+        <item>Near</item>
+        <item>Normal</item>
+        <item>Far</item>
+    </string-array>
+</resources>
