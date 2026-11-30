@@ -36,7 +36,7 @@ private fun MainActivity.link(title: Int, detail: Int?, open: () -> Unit) =
     Item(title, detail) { name, about -> row(name, about, trailing = context.text("›", 22f, PhoneColors.SOFT)) { open() } }
 
 private fun MainActivity.choice(
-    title: Int, names: () -> List<String>, selected: () -> Int, pick: (Int) -> Unit, label: String? = null
+    title: Int, names: () -> List<String>, selected: () -> Int, label: String? = null, pick: (Int) -> Unit
 ) =
     Item(title, name = label) { name, _ ->
         val options = names()
@@ -111,7 +111,7 @@ private fun MainActivity.categories(): List<Category> {
         )),
         Category(R.string.section_headset, listOf(
             link(R.string.lens_title, R.string.lens_note) { activity(LensActivity::class.java) },
-            choice(R.string.set_camera_turn, { (0..3).map { "${it * 90}°" } }, { xr.cameraTurns }, { xr.cameraTurns = it })
+            choice(R.string.set_camera_turn, { (0..3).map { "${it * 90}°" } }, { xr.cameraTurns }) { xr.cameraTurns = it }
         )),
         Category(R.string.set_windows, listOf(
             choice(R.string.set_distance, { strings(R.array.set_distances) }, { nearest(distances, xr.windowDistance) }) { xr.windowDistance = distances[it] },
@@ -122,8 +122,9 @@ private fun MainActivity.categories(): List<Category> {
             flag(R.string.set_restore, R.string.set_restore_note, { xr.restoreLayout }) { xr.restoreLayout = it },
             flag(R.string.set_status, null, { xr.showStatus }) { xr.showStatus = it },
             flag(R.string.dock_setting, R.string.set_dock_note, { xr.showDock }) { xr.showDock = it },
-            choice(R.string.cursor_size, { pointers.map { "${(it * 100).toInt()}%" } }, { nearest(pointers, xr.cursorSize) },
-                { xr.cursorSize = pointers[it] })
+            choice(R.string.cursor_size, { pointers.map { "${(it * 100).toInt()}%" } }, { nearest(pointers, xr.cursorSize) }) {
+                xr.cursorSize = pointers[it]
+            }
         )),
         Category(R.string.set_input, listOf(
             flag(R.string.set_look_pinch, R.string.set_look_pinch_note, { xr.lookAndPinch }) { xr.lookAndPinch = it },
@@ -136,14 +137,14 @@ private fun MainActivity.categories(): List<Category> {
             flag(R.string.set_palm, null, { xr.palmShortcuts }) { xr.palmShortcuts = it },
             flag(R.string.set_air_input, null, { xr.airInput }) { xr.airInput = it },
             flag(R.string.swap_sides, R.string.set_swap_note, { xr.swapHandSides }) { xr.swapHandSides = it },
-            choice(R.string.set_pinch, { strings(R.array.set_pinch_levels) }, { nearest(pinches, xr.pressRatio) }, {
+            choice(R.string.set_pinch, { strings(R.array.set_pinch_levels) }, { nearest(pinches, xr.pressRatio) }) {
                 xr.pressRatio = pinches[it]
                 xr.releaseRatio = pinches[it] + 0.15f
-            })
+            }
         )),
         Category(R.string.pose_heading, HandPose.entries.map { pose ->
             choice(R.string.pose_heading, { PoseAction.entries.map { actionName(this, it) } },
-                { xr.poseAction(pose).ordinal }, { xr.setPoseAction(pose, PoseAction.entries[it]) }, label = poseName(this, pose))
+                { xr.poseAction(pose).ordinal }, label = poseName(this, pose)) { xr.setPoseAction(pose, PoseAction.entries[it]) }
         }),
         Category(R.string.set_sound, listOf(
             flag(R.string.set_sounds, null, { xr.sounds }) { xr.sounds = it },
@@ -157,7 +158,7 @@ private fun MainActivity.categories(): List<Category> {
             flag(R.string.set_voice_offline, R.string.set_voice_offline_note, { xr.voiceOfflineOnly }) { xr.voiceOfflineOnly = it },
             flag(R.string.set_wake_word, null, { xr.wakeWord }) { xr.wakeWord = it },
             flag(R.string.set_voice_ai, R.string.set_voice_ai_note, { xr.voiceAi }) { xr.voiceAi = it },
-            choice(R.string.set_voice_language, { strings(R.array.voice_languages) }, { xr.voiceLanguage }, { xr.voiceLanguage = it }),
+            choice(R.string.set_voice_language, { strings(R.array.voice_languages) }, { xr.voiceLanguage }) { xr.voiceLanguage = it },
             flag(R.string.conversation_mode, R.string.set_conversation_note, { xr.conversation }) { xr.conversation = it },
             typed(R.string.routines_title, R.string.routines_help, 5,
                 { xr.routines.ifBlank { getString(R.string.routines_example) } }) { xr.routines = it }
@@ -167,9 +168,10 @@ private fun MainActivity.categories(): List<Category> {
             flag(R.string.set_tabs, null, { xr.restoreTabs }) { xr.restoreTabs = it },
             flag(R.string.set_desktop, null, { xr.desktopSites }) { xr.desktopSites = it },
             flag(R.string.set_cookies, R.string.set_cookies_note, { xr.thirdPartyCookies }) { xr.thirdPartyCookies = it },
-            choice(R.string.set_search_engine, { (0..3).map(::searchEngineName) }, { xr.searchEngine }, { xr.searchEngine = it }),
-            choice(R.string.web_text_size, { webSizes.map { "$it%" } }, { nearest(webSizes, xr.webTextZoom) },
-                { xr.webTextZoom = webSizes[it] }),
+            choice(R.string.set_search_engine, { (0..3).map(::searchEngineName) }, { xr.searchEngine }) { xr.searchEngine = it },
+            choice(R.string.web_text_size, { webSizes.map { "$it%" } }, { nearest(webSizes, xr.webTextZoom) }) {
+                xr.webTextZoom = webSizes[it]
+            },
             typed(R.string.set_home_page, R.string.set_home_page_note, 1, { xr.homePage }) { xr.homePage = it }
         )),
         Category(R.string.set_apps, listOf(
