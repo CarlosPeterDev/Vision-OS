@@ -144,7 +144,8 @@ internal fun controlCenter(context: Context, shell: Shell): SpatialApp {
             }
         )
         val immersion = (settings.dim / XrSettings.MAX_DIM * 100).roundToInt()
-        state.text = microphone + "  ·  " + context.getString(R.string.immersion_level, immersion) + "\n" + shell.trackingLine().replace("\n", "  ·  ")
+        state.text = microphone + "  ·  " + context.getString(R.string.volume_level, shell.volumePercent()) + "  ·  " +
+            context.getString(R.string.immersion_level, immersion) + "\n" + shell.trackingLine().replace("\n", "  ·  ")
     }
     fun build() {
         tiles.removeAllViews()

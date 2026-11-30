@@ -33,4 +33,8 @@
     <string name="voice_app_open">افتح %1$s</string>
     <string name="voice_app_confirm">اقرص التطبيق لفتحه</string>
     <string name="voice_app_unknown">لا يوجد تطبيق على الهاتف يطابق «%1$s»</string>
+    <string name="camera_retrying">توقفت الكاميرا عن إرسال الصور، لذلك تم إخفاء المشهد للأمان.\n\nجارٍ تشغيلها من جديد… ابقَ ثابتًا أو انزع النظارة.\n\nالمس الشاشة لإيقاف المحاولة والمتابعة في البيئة الافتراضية.</string>
+    <string name="camera_back">عادت الكاميرا للعمل</string>
+    <string name="volume_level">مستوى الصوت %1$d%%</string>
+    <string name="volume_muted">تم كتم الصوت</string>
 </resources>

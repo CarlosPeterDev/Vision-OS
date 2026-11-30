@@ -37,7 +37,7 @@ fun assistantApp(
         setPadding(px(12), px(12), px(12), px(12))
         addView(orb, LinearLayout.LayoutParams(px(90), px(90)))
         addView(state)
-        addView(ScrollView(context).apply { addView(words) }, LinearLayout.LayoutParams(-1, 0, 1f))
+        addView(ClippedScrollView(context).apply { addView(words) }, LinearLayout.LayoutParams(-1, 0, 1f))
         addView(LinearLayout(context).apply {
             addView(button(R.string.talk, talk), LinearLayout.LayoutParams(0, -2, 1f))
             addView(button(R.string.stop) { stack.engine.cancel() }, LinearLayout.LayoutParams(0, -2, 1f))

@@ -152,6 +152,27 @@ internal fun LinearLayout.iconKey(
     place(it, weight, context.px(if (label == null) 42 else 56))
 }
 
+/** A small round coloured icon for a row in a list, matching the ones on Home. */
+internal fun Context.discIcon(icon: Int, colours: IntArray, size: Int): Drawable {
+    val disc = android.graphics.drawable.GradientDrawable(
+        android.graphics.drawable.GradientDrawable.Orientation.TL_BR, colours
+    ).apply { shape = android.graphics.drawable.GradientDrawable.OVAL }
+    return android.graphics.drawable.LayerDrawable(arrayOf(disc, getDrawable(icon)!!.mutate())).apply {
+        val inset = (size * 0.22f).toInt()
+        setLayerInset(1, inset, inset, inset, inset)
+        setBounds(0, 0, size, size)
+    }
+}
+
+/** Puts [icon], already given its bounds, in front of a button's text. */
+internal fun Button.leadingIcon(icon: Drawable?) {
+    if (icon == null) return
+    setCompoundDrawablesRelative(icon, null, null, null)
+    compoundDrawablePadding = context.px(10)
+    gravity = Gravity.CENTER_VERTICAL or Gravity.START
+    setPadding(context.px(12), 0, context.px(8), 0)
+}
+
 /** A round coloured app icon with its name under it, as used on Home. */
 internal fun Context.appIcon(icon: Int, label: String, colours: IntArray, size: Int, click: () -> Unit): View {
     val disc = FrameLayout(this).apply {
@@ -208,19 +229,30 @@ internal fun editor(context: Context) = EditText(context).apply {
     setPadding(context.px(12), context.px(8), context.px(12), context.px(8))
 }
 
+/**
+ * A scrolling view that never draws outside itself. The columns made by [vertical] let their
+ * children draw past their edges, so without this, rows scrolled out of a list would show through
+ * the search field and the buttons around it.
+ */
+internal class ClippedScrollView(context: Context) : ScrollView(context) {
+    override fun draw(canvas: Canvas) {
+        val saved = canvas.save()
+        canvas.clipRect(scrollX, scrollY, scrollX + width, scrollY + height)
+        super.draw(canvas)
+        canvas.restoreToCount(saved)
+    }
+}
+
 /** A scrolling column, for lists. */
 internal fun Context.scrolling(build: LinearLayout.() -> Unit): ScrollView {
     val column = vertical(build)
-    return ScrollView(this).apply {
+    return ClippedScrollView(this).apply {
         isVerticalScrollBarEnabled = false
         addView(column, FrameLayout.LayoutParams(-1, -2))
     }
 }
 
-/**
- * A scrolling list that takes the space left in a column and stays inside it. The columns made by
- * [vertical] let buttons draw past their edges, which would let list rows cover what is below.
- */
+/** A scrolling list that takes the space left in a column and stays inside it. */
 internal fun LinearLayout.scrollingArea(build: LinearLayout.() -> Unit) {
     val frame = FrameLayout(context)
     frame.addView(context.scrolling(build), FrameLayout.LayoutParams(-1, -1))

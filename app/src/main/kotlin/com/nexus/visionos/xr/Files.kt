@@ -214,7 +214,7 @@ internal fun files(context: Context, shell: Shell): SpatialApp {
         var page = 0
         val image = ImageView(context).apply { adjustViewBounds = true }
         lateinit var number: TextView
-        val scroll = android.widget.ScrollView(context).apply { addView(image, FrameLayout.LayoutParams(-1, -2)) }
+        val scroll = ClippedScrollView(context).apply { addView(image, FrameLayout.LayoutParams(-1, -2)) }
         fun show() {
             val bitmap = runCatching {
                 renderer.openPage(page).use { p ->

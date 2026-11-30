@@ -1371,4 +1371,27 @@ class XrTest {
         assertTrue(PhoneApps.match("a", apps).isEmpty())
         assertTrue(PhoneApps.match("", apps).isEmpty())
     }
+
+    @Test fun aSilentCameraIsTriedAFewTimesThenGivenUp() {
+        val recovery = CameraRecovery(listOf(500L, 2000L, 4000L), windowMs = 60_000L)
+        assertEquals(500L, recovery.nextDelay(0))
+        assertEquals(2000L, recovery.nextDelay(5_000))
+        assertEquals(4000L, recovery.nextDelay(10_000))
+        assertNull(recovery.nextDelay(20_000))
+        // Long after the trouble, there are tries again.
+        assertEquals(500L, recovery.nextDelay(100_000))
+        recovery.reset()
+        assertEquals(500L, recovery.nextDelay(100_001))
+    }
+
+    @Test fun theCameraCountsAsBackOnlyWithNewRecentPictures() {
+        val attempt = CameraAttempt(startedAt = 1_000, framesBefore = 100)
+        // A picture from before the attempt is never live, however many were counted.
+        assertEquals(CameraAttempt.State.WAITING, attempt.state(1_200, 120, 900))
+        assertEquals(CameraAttempt.State.WAITING, attempt.state(1_200, 101, 1_190))
+        assertEquals(CameraAttempt.State.LIVE, attempt.state(1_500, 100 + CameraAttempt.LIVE_FRAMES, 1_490))
+        // New pictures that stopped again do not count.
+        assertEquals(CameraAttempt.State.WAITING, attempt.state(4_000, 120, 1_500))
+        assertEquals(CameraAttempt.State.FAILED, attempt.state(1_000 + CameraAttempt.TIMEOUT_MS, 100, 900))
+    }
 }

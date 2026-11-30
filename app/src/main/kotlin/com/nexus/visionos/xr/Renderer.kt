@@ -93,6 +93,8 @@ class XrRenderer(
         private set
     /** Frames drawn since the camera last delivered one. */
     @Volatile var framesWithoutCamera = 0
+    /** Camera pictures received since spatial mode started. */
+    @Volatile var cameraFrames = 0L
         private set
     @Volatile var fps = 0
         private set
@@ -294,6 +296,7 @@ class XrRenderer(
             if (lastCameraFrameMs == 0L) Log.i("NexusXR", "First camera frame")
             lastCameraFrameMs = android.os.SystemClock.uptimeMillis()
             framesWithoutCamera = 0
+            cameraFrames++
         }
         camera = e
         cameraRequest = request
@@ -377,6 +380,7 @@ class XrRenderer(
             walkPicture = true
             lastCameraFrameMs = android.os.SystemClock.uptimeMillis()
             framesWithoutCamera = 0
+            cameraFrames++
         }
     }
 

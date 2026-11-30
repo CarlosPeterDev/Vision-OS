@@ -100,6 +100,8 @@ interface Shell {
     /** Lets the user place the two headset pictures by dragging them on the screen. */
     fun startDragFit()
     fun volume(direction: Int)
+    /** The phone's media volume, 0 when muted. */
+    fun volumePercent(): Int
     fun brightness(delta: Float)
     fun settingsChanged()
 

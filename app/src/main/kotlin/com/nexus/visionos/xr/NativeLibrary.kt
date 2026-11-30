@@ -9,6 +9,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.nexus.visionos.R
+import com.nexus.visionos.nativeapps.AppIcons
 import com.nexus.visionos.nativeapps.NativeLink
 import com.nexus.visionos.nativeapps.appLabel
 import com.nexus.visionos.nativeapps.installedApps
@@ -31,6 +32,7 @@ internal fun nativeLibrary(context: Context, shell: Shell): SpatialApp {
         }
         apps.filter { query.isBlank() || it.label.contains(query, ignoreCase = true) }.take(80).forEach { app ->
             list.key(app.label) { shell.openNative(app.packageName) }
+                .leadingIcon(AppIcons.of(context, app.packageName, context.px(30), app.icon))
         }
     }
     fun refresh() {
@@ -74,7 +76,7 @@ internal fun nativeLibrary(context: Context, shell: Shell): SpatialApp {
             val label = context.getString(R.string.voice_app_open, appLabel(context, packageName))
             key(if (ready) label else label + "\n" + context.getString(if (shown == NativeState.OLD_ANDROID) R.string.library_android_old else R.string.library_android_setup), tint = 0x5AB0FF) {
                 if (ready) shell.answerAppRequest(packageName) else shell.openNativeSetup()
-            }
+            }.leadingIcon(AppIcons.of(context, packageName, context.px(30)))
         }
         // As tall as the text above, so that a single choice sits exactly in the middle.
         question.row(height = context.px(56)) { key(context.getString(android.R.string.cancel)) { shell.answerAppRequest(null) } }

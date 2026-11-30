@@ -33,4 +33,8 @@
     <string name="voice_app_open">Open %1$s</string>
     <string name="voice_app_confirm">Pinch the app to open it</string>
     <string name="voice_app_unknown">No app on this phone matches “%1$s”</string>
+    <string name="camera_retrying">The camera stopped sending pictures, so the view is hidden for safety.\n\nTrying it again… Stay still, or remove the headset.\n\nTap to stop trying and continue in the virtual environment.</string>
+    <string name="camera_back">The camera is working again</string>
+    <string name="volume_level">Volume %1$d%%</string>
+    <string name="volume_muted">Sound muted</string>
 </resources>

@@ -10,6 +10,7 @@ import com.nexus.voice.SttEvent
 import com.nexus.voice.VoiceState
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collect
@@ -138,6 +139,10 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
     private var cameraStartedAt = 0L
     private var cameraRunning = false
     private var halted: String? = null
+    private val cameraRecovery = CameraRecovery()
+    /** Set while the camera is being tried again. The view stays hidden until new pictures arrive. */
+    private class Reconnect(val wasStereo: Boolean, var startAt: Long) { var attempt: CameraAttempt? = null }
+    private var reconnect: Reconnect? = null
     private var running = false
     private var lastHandFrame: HandFrame? = null
     /** Where each hand pointer currently aims, in viewport coordinates. */
@@ -262,6 +267,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         super.onCreate(savedInstanceState)
         com.nexus.visionos.Crashes.install(this)
         window.addFlags(AndroidWindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        volumeControlStream = AudioManager.STREAM_MUSIC
         // Use the whole panel, so the two headset views are centred on the physical screen.
         window.attributes = window.attributes.apply {
             layoutInDisplayCutoutMode = AndroidWindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
@@ -311,7 +317,8 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             }
         }
         warning = LinearLayout(this).apply {
-            setBackgroundColor(0xE6000000.toInt())
+            // Solid: a picture that may have stopped moving must not show through.
+            setBackgroundColor(Color.BLACK)
             layoutDirection = View.LAYOUT_DIRECTION_LTR
             warningTexts.forEach { addView(it, LinearLayout.LayoutParams(0, -1, 1f)) }
             visibility = View.GONE
@@ -378,7 +385,9 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         EventStore.shownInSpatial = true
         running = true
         resumedAt = SystemClock.uptimeMillis()
-        if (settings.passthrough || !cameraRunning) {
+        // While the camera is being tried again, the next try starts it.
+        reconnect?.let { it.attempt = null; it.startAt = resumedAt }
+        if (reconnect == null && (settings.passthrough || !cameraRunning)) {
             if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) startCamera()
             else cameraPermission.launch(Manifest.permission.CAMERA)
         }
@@ -441,7 +450,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         cameraStartedAt = SystemClock.uptimeMillis()
         cameraRotation = rotation
         if (settings.walkTracking && startWalk()) return
-        camera.start(cameraRotation, { renderer.provideCamera(it) }) { halt(getString(R.string.camera_failed, it)) }
+        camera.start(cameraRotation, { renderer.provideCamera(it) }) { cameraLost(getString(R.string.camera_failed, it)) }
     }
 
     private fun stopCamera() {
@@ -613,6 +622,77 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         voiceNotice = reason
     }
 
+    /**
+     * The camera failed or went silent. The view is hidden at once and the camera is tried again a
+     * few times; only if that fails is the person asked to go on without it.
+     */
+    private fun cameraLost(reason: String) {
+        val running = reconnect
+        if (halted != null && running == null) return
+        val wasStereo = running?.wasStereo ?: stereo
+        val now = SystemClock.uptimeMillis()
+        val delay = cameraRecovery.nextDelay(now)
+        stopCamera()
+        if (delay == null) {
+            Log.w("NexusXR", "Camera did not come back")
+            reconnect = null
+            if (running == null) halt(reason)
+            else showWarning(reason + "\n\n" + getString(R.string.tap_continue), wasStereo)
+            return
+        }
+        Log.w("NexusXR", "Camera lost, trying again in $delay ms")
+        if (running == null) halt(reason)
+        reconnect = Reconnect(wasStereo, now + delay)
+        showWarning(getString(R.string.camera_retrying), wasStereo)
+    }
+
+    /** Follows an attempt to bring the camera back. */
+    private fun watchReconnect(now: Long) {
+        val pending = reconnect ?: return
+        val attempt = pending.attempt
+        if (attempt == null) {
+            if (now < pending.startAt || checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) return
+            pending.attempt = CameraAttempt(now, renderer.cameraFrames)
+            cameraRunning = false
+            startCamera()
+            return
+        }
+        when (attempt.state(now, renderer.cameraFrames, renderer.lastCameraFrameMs)) {
+            CameraAttempt.State.WAITING -> {}
+            CameraAttempt.State.FAILED -> cameraLost(getString(R.string.camera_stalled))
+            CameraAttempt.State.LIVE -> {
+                Log.i("NexusXR", "Camera is back")
+                reconnect = null
+                halted = null
+                warning.visibility = View.GONE
+                stereo = pending.wasStereo
+                say(getString(R.string.camera_back))
+            }
+        }
+    }
+
+    private fun showWarning(message: String, bothEyes: Boolean) {
+        for (text in warningTexts) text.text = message
+        warningTexts[1].visibility = if (bothEyes) View.VISIBLE else View.GONE
+        warning.visibility = View.VISIBLE
+    }
+
+    /** Test hook: setting the property to a new value cuts the camera off, as a failing one would. */
+    private fun testDropsTheCamera(now: Long) {
+        if (!placed || now - testDropCheckedAt < 1000) return
+        testDropCheckedAt = now
+        val asked = testProperty("debug.nexus.drop_camera")
+        if (asked == testDropDone) return
+        testDropDone = asked
+        if (asked.isNotEmpty() && asked != "0") {
+            Log.i("NexusXR", "Test: camera cut off")
+            camera.stop()
+        }
+    }
+
+    private var testDropCheckedAt = 0L
+    private var testDropDone = ""
+
     /** Leaves immersive viewing and says why. The camera view is never left frozen. */
     private fun halt(reason: String) {
         if (halted != null) return
@@ -626,12 +706,12 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         airDown = false
         gestures.reset()
         controller.cancelAll()
-        for (text in warningTexts) text.text = reason + "\n\n" + getString(R.string.tap_continue)
-        warningTexts[1].visibility = if (wasStereo) View.VISIBLE else View.GONE
-        warning.visibility = View.VISIBLE
+        showWarning(reason + "\n\n" + getString(R.string.tap_continue), wasStereo)
     }
 
     private fun resumeFromWarning() {
+        reconnect = null
+        cameraRecovery.reset()
         halted = null
         warning.visibility = View.GONE
         stopCamera()
@@ -698,9 +778,19 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         val started = lastFrame >= cameraStartedAt
         val silent = now - maxOf(lastFrame, cameraStartedAt)
         val limit = if (!started) FIRST_FRAME_MS else if (recording != null || now < captureGraceUntil) 6000L else 2000L
-        if (passthrough && cameraRunning && silent > limit && (!started || renderer.framesWithoutCamera >= STALL_FRAMES)) {
-            halt(getString(R.string.camera_stalled))
+        if (passthrough && cameraRunning && halted == null && silent > limit && (!started || renderer.framesWithoutCamera >= STALL_FRAMES)) {
+            cameraLost(getString(R.string.camera_stalled))
         }
+        // In a virtual place the camera only follows the hands, so it is restarted without a warning.
+        if (!passthrough && cameraRunning && halted == null && started && silent > QUIET_RESTART_MS &&
+            renderer.framesWithoutCamera >= STALL_FRAMES && cameraRecovery.nextDelay(now) != null
+        ) {
+            Log.w("NexusXR", "Camera silent, restarting it for hand tracking")
+            stopCamera()
+            startCamera()
+        }
+        testDropsTheCamera(now)
+        watchReconnect(now)
 
         if (fitDragging && !stereo) {
             fitDragging = false
@@ -881,6 +971,11 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
     // Lint mistakes this ordinary Activity method for a library-internal one.
     @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // The phone's own volume buttons change what is heard here, and the level shows in the view.
+        if (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP || event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
+            if (event.action == KeyEvent.ACTION_DOWN) volume(if (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP) 1 else -1)
+            return true
+        }
         if (settings.airInput && halted == null && air.key(event)) {
             if (!keyboardSeen) {
                 keyboardSeen = true
@@ -1221,6 +1316,8 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         Log.i("NexusXR", "Head yaw %.2f pitch %.2f".format(yawOf(look), pitchOf(look)))
     }
 
+    private var surfaceBuiltAt = 0L
+
     private fun syncSurfaces() {
         val alive = windows.windows.map { it.id }.toSet()
         // A closing window keeps its content until its fade has finished.
@@ -1229,7 +1326,10 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         // Like other windows, these keep their picture until their closing fade has finished.
         nativeSlots.keys.filter { it !in alive && !animator.isVisible(it) }.forEach(::endNative)
         windows.focused?.takeIf { it.app == AppType.NATIVE }?.let { lastNativeId = it.id }
-        for (win in windows.windows) {
+        // The window in use comes first, and the rest follow one at a time: building many at once,
+        // as when a saved session is reopened, can hold up the phone long enough to stop the camera.
+        val focused = windows.focused
+        for (win in windows.windows.sortedBy { it !== focused }) {
             if (win.app == AppType.NATIVE) { syncNative(win); continue }
             surfaces[win.id]?.let { surface ->
                 val w = (win.width * PIXELS_PER_METRE).toInt()
@@ -1245,6 +1345,9 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
                 }
             }
             if (win.id in surfaces) continue
+            val built = SystemClock.uptimeMillis()
+            if (built - surfaceBuiltAt < SURFACE_GAP_MS) continue
+            surfaceBuiltAt = built
             val width = (win.width * PIXELS_PER_METRE).toInt()
             val height = (win.height * PIXELS_PER_METRE).toInt()
             val surface = SpatialSurface(
@@ -2079,10 +2182,8 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             Act.PLAY, Act.PAUSE, Act.SKIP, Act.REWIND -> return inApp(AppType.MEDIA)
             Act.VOLUME_UP -> volume(1)
             Act.VOLUME_DOWN -> volume(-1)
-            Act.MUTE, Act.UNMUTE -> getSystemService(AudioManager::class.java).adjustStreamVolume(
-                AudioManager.STREAM_MUSIC, if (act == Act.MUTE) AudioManager.ADJUST_MUTE else AudioManager.ADJUST_UNMUTE,
-                AudioManager.FLAG_SHOW_UI
-            )
+            Act.MUTE -> changeVolume(AudioManager.ADJUST_MUTE)
+            Act.UNMUTE -> changeVolume(AudioManager.ADJUST_UNMUTE)
             Act.BRIGHTER -> brightness(0.2f)
             Act.DIMMER -> brightness(-0.2f)
             Act.DIM_MORE -> settings.dim += 0.2f
@@ -2289,10 +2390,26 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         calibration = Calibration(SystemClock.uptimeMillis())
     }
 
-    override fun volume(direction: Int) = getSystemService(AudioManager::class.java).adjustStreamVolume(
-        AudioManager.STREAM_MUSIC, if (direction < 0) AudioManager.ADJUST_LOWER else AudioManager.ADJUST_RAISE,
-        AudioManager.FLAG_SHOW_UI
+    override fun volume(direction: Int) = changeVolume(
+        if (direction < 0) AudioManager.ADJUST_LOWER else AudioManager.ADJUST_RAISE
     )
+
+    /** Changes the phone's media volume and shows the new level inside the view, in both eyes. */
+    private fun changeVolume(adjust: Int) {
+        val audio = getSystemService(AudioManager::class.java)
+        // A phone with a fixed or restricted volume refuses; the message then shows it unchanged.
+        runCatching { audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, adjust, 0) }
+        val percent = volumePercent()
+        Log.i("NexusXR", "Media volume $percent%")
+        say(if (percent == 0) getString(R.string.volume_muted) else getString(R.string.volume_level, percent), 2500)
+    }
+
+    override fun volumePercent(): Int {
+        val audio = getSystemService(AudioManager::class.java)
+        if (audio.isStreamMute(AudioManager.STREAM_MUSIC)) return 0
+        return (audio.getStreamVolume(AudioManager.STREAM_MUSIC) * 100f /
+            maxOf(1, audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC))).roundToInt()
+    }
 
     override fun brightness(delta: Float) {
         val params = window.attributes
@@ -2333,6 +2450,8 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         private const val AIR_SHOWN_MS = 8000L
         const val INTRO_MS = 1600f
         private const val STALL_FRAMES = 20
+        private const val SURFACE_GAP_MS = 150L
+        private const val QUIET_RESTART_MS = 5000L
         private const val AUTOSAVE_MS = 2000L
         private val WAKE_WORDS = setOf("nexus", "نكسس", "نيكسس", "نكزس")
         private const val CINEMA_DIM = 0.7f

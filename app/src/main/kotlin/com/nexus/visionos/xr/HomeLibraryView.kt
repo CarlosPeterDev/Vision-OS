@@ -1,12 +1,14 @@
 package com.nexus.visionos.xr
 
 import android.content.Context
+import android.graphics.drawable.Drawable
 import android.text.Editable
 import android.text.TextWatcher
 import android.util.Log
 import android.view.View
 import android.widget.LinearLayout
 import com.nexus.visionos.R
+import com.nexus.visionos.nativeapps.AppIcons
 import com.nexus.visionos.nativeapps.InstalledApp
 import com.nexus.visionos.nativeapps.NativeLink
 import com.nexus.visionos.nativeapps.installedApps
@@ -133,6 +135,17 @@ internal class LibraryPanel(private val context: Context, private val shell: She
         }
     )
 
+    private fun iconFor(item: LibraryItem): Drawable? {
+        val size = context.px(30)
+        val packageName = AppKeys.packageOf(item.key)
+        if (packageName != null) {
+            return AppIcons.of(context, packageName, size, installed.firstOrNull { it.packageName == packageName }?.icon)
+        }
+        val type = if (item.address != null) AppType.BROWSER else AppKeys.appOf(item.key)
+        val info = APP_INFO[type] ?: return null
+        return context.discIcon(info.icon, info.colours, size)
+    }
+
     private fun open(item: LibraryItem) {
         val address = item.address
         val packageName = AppKeys.packageOf(item.key)
@@ -175,6 +188,7 @@ internal class LibraryPanel(private val context: Context, private val shell: She
             list.row(height = context.px(50)) {
                 key(item.name + "\n" + kindName(item), weight = 6f) { open(item) }.also {
                     it.textSize = 13f
+                    it.leadingIcon(iconFor(item))
                     if (item.kind == LibraryKind.ANDROID) { it.tag = HAND_ONLY; showsPhoneApps = true }
                 }
                 if (item.canBeFavourite) {
