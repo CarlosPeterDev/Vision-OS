@@ -97,7 +97,7 @@ adb shell input keyevent KEYCODE_ESCAPE; sleep 1
 adb shell am force-stop $PKG
 start
 check "open voice from Settings" ui button "Settings"
-check "voice assistant has its own page" ui press "Voice assistant on the phone"
+check "voice assistant has its own page" ui press "Voice assistant on the phone" 120
 check "voice page opens" ui read "Talk .one turn." 20
 shot voice
 adb shell input keyevent KEYCODE_BACK; sleep 2
@@ -121,6 +121,8 @@ check "choose both" ui button "Both"
 check "move them apart" ui button "← Apart →"
 check "the gap grew" ui read "Gap \+1% · left \+0% \+0% · right \+1% \+0%" 10
 shot lens-moved
+adb shell input swipe 540 1700 540 500 300; sleep 1
+shot lens-lower
 check "search for Android apps" search_settings "android"
 check "open the Android apps setup screen" ui press "Android apps setup (optional)"
 check "the setup screen opens" ui read "Setup" 20

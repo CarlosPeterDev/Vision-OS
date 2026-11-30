@@ -115,9 +115,10 @@ class LensActivity : ComponentActivity() {
         addView(line, LinearLayout.LayoutParams(-1, -2))
     }
 
-    private fun LinearLayout.part(label: String, onClick: () -> Unit): TextView {
+    /** One of several buttons sharing a line. [height] fills the line unless it must set the line's own height. */
+    private fun LinearLayout.part(label: String, height: Int = -1, onClick: () -> Unit): TextView {
         val button = pill(label, onClick = onClick)
-        button.layoutParams = LinearLayout.LayoutParams(0, -1, 1f).apply { topMargin = px(8); marginStart = px(3); marginEnd = px(3) }
+        button.layoutParams = LinearLayout.LayoutParams(0, height, 1f).apply { topMargin = px(8); marginStart = px(3); marginEnd = px(3) }
         button.setPadding(px(6), px(12), px(6), px(12))
         return button
     }
@@ -126,9 +127,9 @@ class LensActivity : ComponentActivity() {
         val title = context.text("", 15f).apply { gravity = Gravity.CENTER; textAlignment = View.TEXT_ALIGNMENT_CENTER }
         refreshers += { title.text = label() }
         val line = LinearLayout(context).apply { layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.CENTER_VERTICAL }
-        line.part("−", less).apply { contentDescription = getString(R.string.lens_less, label().substringBefore(':')) }
+        line.part("−", -2, less).apply { contentDescription = getString(R.string.lens_less, label().substringBefore(':')) }
         line.addView(title, LinearLayout.LayoutParams(0, -2, 3f))
-        line.part("+", more).apply { contentDescription = getString(R.string.lens_more, label().substringBefore(':')) }
+        line.part("+", -2, more).apply { contentDescription = getString(R.string.lens_more, label().substringBefore(':')) }
         addView(line, LinearLayout.LayoutParams(-1, -2))
     }
 }

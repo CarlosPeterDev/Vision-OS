@@ -19,6 +19,11 @@ internal fun headsetFitApp(context: Context, shell: Shell): SpatialApp {
     val step = 0.01f
     var chosen = LensChoice.BOTH
     val view = context.scrolling {
+        row(height = context.px(52)) {
+            key(context.getString(R.string.ctl_headset)) { shell.toggleHeadset() }
+            key(context.getString(R.string.lens_grid)) { shell.toggleLensGrid() }
+            key(context.getString(R.string.fit_drag)) { shell.startDragFit() }
+        }
         val preview = LensPreview(context, { settings.fit }, { chosen })
         addView(preview, LinearLayout.LayoutParams(-1, context.px(150)))
         refreshers += { preview.update() }
@@ -55,11 +60,6 @@ internal fun headsetFitApp(context: Context, shell: Shell): SpatialApp {
                 R.string.lens_position, percent(fit.gap),
                 percent(fit.leftX) + " " + percent(fit.leftY), percent(fit.rightX) + " " + percent(fit.rightY)
             )
-        }
-        row(height = context.px(52)) {
-            key(context.getString(R.string.ctl_headset)) { shell.toggleHeadset() }
-            key(context.getString(R.string.lens_grid)) { shell.toggleLensGrid() }
-            key(context.getString(R.string.fit_drag)) { shell.startDragFit() }
         }
         fun stepper(label: () -> String, less: () -> Unit, more: () -> Unit) = row(height = context.px(48)) {
             // Left to right in every language, so minus stays on the left.
