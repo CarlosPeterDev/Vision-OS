@@ -286,7 +286,7 @@ class XrTest {
     }
 
     @Test fun controlsAreSeparatedAtEverySize() {
-        for (app in AppType.entries) for (scale in listOf(0.5f, 1f, 2.2f)) {
+        for (app in AppType.entries.filter { it != AppType.DOCK }) for (scale in listOf(0.5f, 1f, 2.2f)) {
             val w = WindowManager().open(app, 0f).copy(scale = scale)
             val all = controlLayout(w)
             val (corners, row) = all.partition { it.region == Region.RESIZE || it.region == Region.RESIZE_LEFT }
@@ -1393,5 +1393,50 @@ class XrTest {
         // New pictures that stopped again do not count.
         assertEquals(CameraAttempt.State.WAITING, attempt.state(4_000, 120, 1_500))
         assertEquals(CameraAttempt.State.FAILED, attempt.state(1_000 + CameraAttempt.TIMEOUT_MS, 100, 900))
+    }
+
+    @Test fun theDockBringsBackMinimizedWindowsAndAClosedHome() {
+        val windows = WindowManager()
+        val home = windows.open(AppType.HOME, 0f)
+        val notes = windows.open(AppType.NOTES, 0f)
+        val dock = windows.ensureDock(0f, -0.4f)
+        assertEquals(dock.id, windows.ensureDock(1f, 0f).id)
+        // The dock is never the window in use, and is not saved.
+        assertEquals(notes.id, windows.focused?.id)
+        assertFalse(LayoutCodec.encodeSession(windows.windows, 0f, 0f).contains("DOCK"))
+        assertTrue(controlLayout(dock).isEmpty())
+        assertEquals(listOf(notes.id), Dock.listed(windows.windows).map { it.id })
+
+        windows.replace(windows.get(notes.id)!!.copy(yaw = 0f, pitch = 0f))
+        Dock.press(windows, notes.id, 0f, 0f)
+        assertTrue(windows.get(notes.id)!!.minimized)
+        assertEquals(listOf(notes.id), Dock.listed(windows.windows).map { it.id })
+        Dock.press(windows, notes.id, 0f, 0f)
+        assertFalse(windows.get(notes.id)!!.minimized)
+        assertEquals(notes.id, windows.focused?.id)
+        // Looking elsewhere, the same press brings it to the viewer instead of minimizing it.
+        Dock.press(windows, notes.id, 2f, 0f)
+        assertFalse(windows.get(notes.id)!!.minimized)
+        assertEquals(2f, windows.get(notes.id)!!.yaw, 0.001f)
+
+        windows.close(home.id)
+        Dock.pressHome(windows, 2f, 0f)
+        assertEquals(AppType.HOME, windows.focused?.app)
+        assertEquals(1, windows.windows.count { it.app == AppType.HOME })
+    }
+
+    @Test fun theDockStaysBelowWindowsAndFollowsOnlyABigTurn() {
+        assertEquals(0f, Dock.follow(0f, 0.6f), 0f)
+        assertEquals(1f, Dock.follow(0f, 1f), 0f)
+        assertEquals(-0.36f, Dock.pitch(emptyList(), 0f, 0f), 0.001f)
+        val tall = SpatialWindow(1, AppType.NATIVE, 0f, 0f, 1.45f, 0.62f, 1.0f)
+        val below = Dock.pitch(listOf(tall), 0f, 0f)
+        assertTrue(below < -0.36f)
+        assertTrue(below >= -0.62f)
+        // A window behind the viewer does not push it down.
+        assertEquals(-0.36f, Dock.pitch(listOf(tall.copy(yaw = 3f)), 0f, 0f), 0.001f)
+        assertEquals(1, Dock.pages(0))
+        assertEquals(2, Dock.pages(Dock.PAGE + 1))
+        assertEquals(Dock.width(Dock.PAGE + 1), Dock.width(40), 0f)
     }
 }

@@ -7,7 +7,12 @@ enum class AppType {
     CENTER, TUTORIAL, PHOTOS, FILES, CAMERA, FIT, SPACES, PRACTICE, CHECKUP,
     TASKS, CALENDAR, PAINT, CONVERTER, GAMES, WEATHER, VOICE,
     /** The list of installed Android apps, and the window one of them runs in. */
-    NATIVE_APPS, NATIVE
+    NATIVE_APPS, NATIVE,
+    /** The taskbar under the windows. */
+    DOCK;
+
+    /** Part of the room, not an app window: never the window in use, never saved or rearranged. */
+    val isFixture get() = this == KEYBOARD || this == DOCK
 }
 
 /** A flat window on a sphere around the user, always facing the centre. */
@@ -79,6 +84,7 @@ data class Control(val region: Region, val x: Float, val y: Float, val halfWidth
  * Drawing and hit testing share this.
  */
 fun controlLayout(win: SpatialWindow): List<Control> {
+    if (win.app == AppType.DOCK) return emptyList()
     val r = SpatialWindow.CONTROL_RADIUS
     val gap = SpatialWindow.CONTROL_GAP
     val grabHalf = (win.w * 0.15f).coerceIn(0.06f, 0.13f)
@@ -144,7 +150,7 @@ fun hitTest(ray: Ray, win: SpatialWindow): Hit? {
     val halfH = win.h / 2
     val region = when {
         abs(x) <= halfW && abs(y) <= halfH -> Region.CONTENT
-        abs(x) <= halfW && y > halfH && y <= halfH + SpatialWindow.BAR -> Region.TITLE
+        win.app != AppType.DOCK && abs(x) <= halfW && y > halfH && y <= halfH + SpatialWindow.BAR -> Region.TITLE
         y < -halfH || abs(x) > halfW -> {
             // Hit areas reach into half of each gap, which forgives an unsteady hand.
             val slack = SpatialWindow.CONTROL_GAP * 0.45f
@@ -189,7 +195,7 @@ data class SavedWindow(val window: SpatialWindow, val packageName: String? = nul
 
 object LayoutCodec {
     fun encode(windows: List<SpatialWindow>, headYaw: Float, headPitch: Float): String =
-        windows.filter { !it.minimized }.joinToString(";") { entry(it, headYaw, headPitch) }
+        windows.filter { !it.minimized && it.app != AppType.DOCK }.joinToString(";") { entry(it, headYaw, headPitch) }
 
     fun decode(text: String, headYaw: Float, headPitch: Float): List<SpatialWindow> =
         decodeSession(text, headYaw, headPitch).filter { it.packageName == null }.map { it.window }
@@ -201,7 +207,7 @@ object LayoutCodec {
      */
     fun encodeSession(
         windows: List<SpatialWindow>, headYaw: Float, headPitch: Float, packages: Map<Int, String> = emptyMap()
-    ): String = windows.mapNotNull { window ->
+    ): String = windows.filter { it.app != AppType.DOCK }.mapNotNull { window ->
         val packageName = if (window.app == AppType.NATIVE) packages[window.id] ?: return@mapNotNull null else null
         entry(window, headYaw, headPitch) + "," + window.minimized + (packageName?.let { ",$it" } ?: "")
     }.joinToString(";")
@@ -210,7 +216,7 @@ object LayoutCodec {
         text.split(';').mapNotNull { item ->
             val p = item.split(',')
             if (p.size != 6 && p.size !in 8..11) return@mapNotNull null
-            val app = AppType.entries.firstOrNull { it.name == p[0] } ?: return@mapNotNull null
+            val app = AppType.entries.firstOrNull { it.name == p[0] && it != AppType.DOCK } ?: return@mapNotNull null
             val packageName = if (app == AppType.NATIVE) p.getOrNull(10)?.takeIf(PACKAGE::matches) ?: return@mapNotNull null else null
             val n = (1..4).map { p[it].toFloatOrNull()?.takeIf { v -> v.isFinite() } ?: return@mapNotNull null }
             val window = SpatialWindow(
@@ -287,7 +293,7 @@ class WindowManager(
     }
 
     val windows: List<SpatialWindow> get() = items.toList()
-    val focused: SpatialWindow? get() = items.lastOrNull { !it.minimized && it.app != AppType.KEYBOARD }
+    val focused: SpatialWindow? get() = items.lastOrNull { !it.minimized && !it.app.isFixture }
     fun get(id: Int) = items.firstOrNull { it.id == id }
 
     private var presented = emptyMap<Int, SpatialWindow>()
@@ -323,7 +329,7 @@ class WindowManager(
     private fun add(app: AppType, headYaw: Float, eye: Float, onEvict: (Int) -> Unit, beside: Boolean = false): SpatialWindow {
         if (items.size >= maxWindows) {
             // A running Android app is the last thing to make room: closing it loses the user's place.
-            val spare = items.filter { it.app != AppType.HOME && it.app != AppType.KEYBOARD }
+            val spare = items.filter { it.app != AppType.HOME && !it.app.isFixture }
             val victim = spare.firstOrNull { it.app != AppType.NATIVE } ?: spare.firstOrNull() ?: items.first()
             close(victim.id)
             onEvict(victim.id)
@@ -331,7 +337,7 @@ class WindowManager(
         val keyboard = app == AppType.KEYBOARD
         val (width, height) = sizeOf(app)
         // Fan new windows out around the current heading so they do not cover each other.
-        val used = items.count { !it.minimized && it.app != AppType.KEYBOARD }
+        val used = items.count { !it.minimized && !it.app.isFixture }
         val spot = if (beside) freeSpot(headYaw, eye) else null
         val offset = when {
             keyboard -> 0f
@@ -357,7 +363,7 @@ class WindowManager(
      * a height: first around eye level, then a row above and below, then farther round.
      */
     private fun freeSpot(headYaw: Float, eye: Float): Pair<Float, Float>? {
-        val taken = items.filter { !it.minimized && it.app != AppType.KEYBOARD }
+        val taken = items.filter { !it.minimized && !it.app.isFixture }
         val rows = floatArrayOf(eye, eye + ROW, eye - ROW).filter { abs(it) <= 1.1f }
         val near = rows.flatMap { pitch -> NEAR_TURNS.map { it to pitch } }
         val far = rows.flatMap { pitch -> FAR_TURNS.map { it to pitch } }
@@ -369,10 +375,11 @@ class WindowManager(
     }
 
     private fun nearestDistance(except: Int = -1) =
-        items.filter { it.id != except && !it.minimized && it.app != AppType.KEYBOARD }.minOfOrNull { it.distance }
+        items.filter { it.id != except && !it.minimized && !it.app.isFixture }.minOfOrNull { it.distance }
 
     private fun sizeOf(app: AppType) = when (app) {
         AppType.KEYBOARD -> 0.95f to 0.42f
+        AppType.DOCK -> Dock.width(0) to Dock.HEIGHT
         AppType.CALCULATOR -> 0.55f to 0.72f
         AppType.BROWSER, AppType.MEDIA, AppType.PHOTOS, AppType.FILES, AppType.PAINT -> 1.2f to 0.75f
         AppType.GAMES -> 0.7f to 0.75f
@@ -386,7 +393,7 @@ class WindowManager(
     /** Reopens saved windows where they were; the keyboard is never restored. */
     fun restore(saved: List<SpatialWindow>) {
         // Another app's window is never reopened by itself: which app it ran is not saved.
-        for (want in saved.filter { it.app != AppType.KEYBOARD && it.app != AppType.NATIVE }.take(maxWindows)) {
+        for (want in saved.filter { !it.app.isFixture && it.app != AppType.NATIVE }.take(maxWindows)) {
             val window = find(want.app) ?: open(want.app, want.yaw, want.pitch)
             replace(placedAs(window, want))
         }
@@ -404,7 +411,7 @@ class WindowManager(
         if (saved.isEmpty()) return
         if (wholeSession && saved.none { it.window.app == AppType.HOME }) find(AppType.HOME)?.let { close(it.id) }
         for ((want, packageName) in saved) {
-            if (want.app == AppType.KEYBOARD) continue
+            if (want.app.isFixture) continue
             val window = when {
                 packageName != null -> openAnother(AppType.NATIVE, want.yaw, want.pitch)
                 else -> find(want.app) ?: open(want.app, want.yaw, want.pitch)
@@ -427,6 +434,11 @@ class WindowManager(
 
     /** The keyboard rests below the line of sight, everything else on it. */
     private fun restingPitch(app: AppType, eye: Float) = if (app == AppType.KEYBOARD) eye - 0.38f else eye
+
+    /** Adds the dock if there is none. It does not count as a window that was opened or used. */
+    fun ensureDock(yaw: Float, pitch: Float): SpatialWindow = find(AppType.DOCK) ?: SpatialWindow(
+        nextId++, AppType.DOCK, yaw, pitch, Dock.DISTANCE, Dock.width(0), Dock.HEIGHT, anchor = viewer
+    ).also { items.add(0, it) }
 
     fun replace(window: SpatialWindow) {
         val i = items.indexOfFirst { it.id == window.id }
@@ -455,6 +467,14 @@ class WindowManager(
         focus(id)
     }
 
+    /** Brings a window to the front where it is, no farther than any other, and makes it the one in use. */
+    fun raise(id: Int) {
+        val window = get(id) ?: return
+        val nearest = nearestDistance(except = id) ?: window.distance
+        replace(window.copy(distance = minOf(window.distance, nearest).coerceAtLeast(0.9f)))
+        focus(id)
+    }
+
     fun close(id: Int) { items.removeAll { it.id == id } }
     fun minimize(id: Int) { get(id)?.let { replace(it.copy(minimized = true)) } }
 
@@ -467,7 +487,7 @@ class WindowManager(
     /** Lays visible windows side by side around [headYaw]. */
     fun arrange(headYaw: Float, headPitch: Float = 0f) {
         val eye = headPitch.coerceIn(-0.7f, 0.7f)
-        val visible = items.filter { !it.minimized && it.app != AppType.KEYBOARD }
+        val visible = items.filter { !it.minimized && !it.app.isFixture }
         visible.forEachIndexed { i, w ->
             val slot = if (i % 2 == 0) i / 2 else -(i + 1) / 2
             replace(

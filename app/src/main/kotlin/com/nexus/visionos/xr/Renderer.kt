@@ -601,7 +601,9 @@ class XrRenderer(
         val halfW = win.w / 2
         val halfH = win.h / 2
         val rim = 0.012f
-        val panelTop = halfH + SpatialWindow.BAR
+        // The taskbar is a plain bar, with no title above it.
+        val bare = win.app == AppType.DOCK
+        val panelTop = if (bare) halfH else halfH + SpatialWindow.BAR
         val panelW = win.w + rim * 2
         val panelH = panelTop + halfH + rim * 2
 
@@ -626,12 +628,14 @@ class XrRenderer(
             drawQuad(contentProgram, win, -halfW, -halfH, halfW, halfH)
         }
 
-        val title = title(win, s.titles[win.id].orEmpty())
-        val titleHalf = (title.width / 640f / 2).coerceAtMost(halfW)
-        textureProgram.use()
-        textureProgram.texture("uTexture", title.texture, GL_TEXTURE_2D, 0)
-        textureProgram.set("uAlpha", alpha)
-        drawQuad(textureProgram, win, -titleHalf, halfH, titleHalf, panelTop)
+        if (!bare) {
+            val title = title(win, s.titles[win.id].orEmpty())
+            val titleHalf = (title.width / 640f / 2).coerceAtMost(halfW)
+            textureProgram.use()
+            textureProgram.texture("uTexture", title.texture, GL_TEXTURE_2D, 0)
+            textureProgram.set("uAlpha", alpha)
+            drawQuad(textureProgram, win, -titleHalf, halfH, titleHalf, panelTop)
+        }
 
         // Separate glass buttons under the window, each with its own space.
         for (control in controlLayout(win)) {

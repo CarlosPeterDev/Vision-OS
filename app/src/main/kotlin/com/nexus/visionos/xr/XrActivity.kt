@@ -59,6 +59,7 @@ import com.nexus.visionos.speechAttributes
 import com.nexus.visionos.phone.PhonePrefs
 import com.nexus.visionos.nativeapps.NativeLink
 import com.nexus.visionos.nativeapps.installedApps
+import com.nexus.visionos.nativeapps.AppIcons
 import com.nexus.xr.AppKeys
 import com.nexus.xr.Hit
 import com.nexus.xr.NativeApps
@@ -807,6 +808,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         val pose = currentPose()
         val orientation = pose.orientation
         windows.viewer = pose.position
+        placeDock(orientation)
         val quality = minOf(settings.quality, 2 - level, heat.maxQuality)
         val base = Scene(
             stereo = stereo, passthrough = passthrough, quality = quality, ipd = settings.ipd,
@@ -1206,7 +1208,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
     private fun saveLayout() {
         if (!placed) return
         // The keyboard comes and goes, and the tutorial opens by itself only the very first time.
-        val open = windows.windows.filter { it.app != AppType.KEYBOARD && it.app != AppType.TUTORIAL }
+        val open = windows.windows.filter { !it.app.isFixture && it.app != AppType.TUTORIAL }
         // Saved relative to the window in use, so that one comes back straight ahead.
         val anchor = open.lastOrNull { !it.minimized }
         val waiting = waitingApps.filter { held -> nativeSlots.values.none { it.packageName == held.packageName } }
@@ -1229,7 +1231,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         val ready = state == NativeState.READY
         waitingApps = if (ready) emptyList() else saved.filter { it.packageName != null }
         reopen(if (ready) saved else saved.filter { it.packageName == null }, wholeSession = true)
-        Log.i("NexusXR", "Session restored: ${windows.windows.size} windows, ${waitingApps.size} waiting")
+        Log.i("NexusXR", "Session restored: ${windows.windows.count { it.app != AppType.DOCK }} windows, ${waitingApps.size} waiting")
         if (waitingApps.isEmpty()) return
         if (state == NativeState.CONNECT || state == NativeState.CONNECTING) {
             NativeLink.connect(this) { helper ->
@@ -1314,6 +1316,58 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         tracedAt = now
         val look = look()
         Log.i("NexusXR", "Head yaw %.2f pitch %.2f".format(yawOf(look), pitchOf(look)))
+    }
+
+    // ---- The taskbar ----
+
+    /** The direction that counted as level when the taskbar last turned to follow. */
+    private var dockLevel = 0f
+
+    /** Keeps the taskbar under the windows, turning with the viewer only after a big turn. */
+    private fun placeDock(look: Quat) {
+        if (!placed) return
+        val existing = windows.find(AppType.DOCK)
+        if (!settings.showDock) {
+            existing?.let { windows.close(it.id) }
+            return
+        }
+        // Nothing moves while a hand is holding a window.
+        if (windows.windows.any { controller.isHeld(it.id) }) return
+        val headYaw = yawOf(look)
+        val level = pitchOf(look).coerceIn(-0.2f, 0.2f)
+        val dock = existing ?: windows.ensureDock(headYaw, level - 0.36f).also { dockLevel = level }
+        val yaw = Dock.follow(dock.yaw, headYaw)
+        val walkedAway = (windows.viewer - dock.anchor).length > 0.5f
+        if (yaw != dock.yaw || walkedAway) dockLevel = level
+        val pitch = Dock.pitch(windows.windows, yaw, dockLevel)
+        val width = Dock.width(Dock.listed(windows.windows).size)
+        if (yaw != dock.yaw || walkedAway || kotlin.math.abs(pitch - dock.pitch) > 0.03f || width != dock.width) {
+            windows.replace(dock.copy(yaw = yaw, pitch = pitch, width = width, anchor = if (walkedAway) windows.viewer else dock.anchor))
+        }
+    }
+
+    override fun dockEntries(): List<DockEntry> {
+        val inUse = windows.focused?.id
+        return Dock.listed(windows.windows).map { window ->
+            val slot = nativeSlots[window.id]
+            val title = slot?.title ?: appTitle(this, window.app)
+            DockEntry(window.id, title, window.minimized, window.id == inUse) { size ->
+                if (slot != null) AppIcons.of(this, slot.packageName, size)
+                else APP_INFO[window.app]?.let { discIcon(it.icon, it.colours, size) }
+            }
+        }
+    }
+
+    override fun dockPress(windowId: Int) {
+        val look = look()
+        Dock.press(windows, windowId, yawOf(look), pitchOf(look))
+        Log.i("NexusXR", "Taskbar: window ${if (windows.get(windowId)?.minimized == true) "minimized" else "shown"}")
+    }
+
+    override fun dockHome() {
+        val look = look()
+        Dock.pressHome(windows, yawOf(look), pitchOf(look))
+        Log.i("NexusXR", "Taskbar: Home ${if (windows.find(AppType.HOME)?.minimized == true) "minimized" else "shown"}")
     }
 
     private var surfaceBuiltAt = 0L
@@ -1675,7 +1729,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
     override fun saveSpace(space: Space) {
         val look = look()
         val layout = LayoutCodec.encode(
-            windows.windows.filter { it.app != AppType.KEYBOARD && it.app != AppType.SPACES }, yawOf(look), pitchOf(look)
+            windows.windows.filter { !it.app.isFixture && it.app != AppType.SPACES }, yawOf(look), pitchOf(look)
         )
         if (layout.isEmpty()) return say(getString(R.string.space_empty))
         when (space) {
@@ -2047,7 +2101,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             }
             VoiceCommand.CloseAll -> {
                 // The assistant stays, so it can finish its reply.
-                windows.windows.filter { it.app != AppType.ASSISTANT }.forEach { windows.close(it.id) }
+                windows.windows.filter { it.app != AppType.ASSISTANT && it.app != AppType.DOCK }.forEach { windows.close(it.id) }
                 open(AppType.HOME)
             }
             VoiceCommand.Exit -> gl.postDelayed({ exit() }, 1500)
@@ -2134,12 +2188,12 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             Act.MOVE_DOWN -> return change { it.copy(pitch = (it.pitch - 0.2f).coerceAtLeast(-1.1f)) }
             Act.BRING_HERE -> return change { it.copy(yaw = yawOf(look), pitch = pitchOf(look)) }
             Act.NEXT_WINDOW -> {
-                val next = windows.windows.firstOrNull { !it.minimized && it.app != AppType.KEYBOARD && it.id != focused?.id } ?: return false
+                val next = windows.windows.firstOrNull { !it.minimized && !it.app.isFixture && it.id != focused?.id } ?: return false
                 windows.focus(next.id)
                 windows.replace(next.copy(yaw = yawOf(look), pitch = pitchOf(look)))
             }
             Act.SAVE_LAYOUT -> settings.savedLayout =
-                LayoutCodec.encode(windows.windows.filter { it.app != AppType.KEYBOARD }, yawOf(look), pitchOf(look))
+                LayoutCodec.encode(windows.windows.filter { !it.app.isFixture }, yawOf(look), pitchOf(look))
             Act.RESTORE_LAYOUT -> {
                 val saved = LayoutCodec.decode(settings.savedLayout, yawOf(look), pitchOf(look))
                 if (saved.isEmpty()) return false

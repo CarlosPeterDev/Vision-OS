@@ -75,7 +75,7 @@ object AppKeys {
 
     /** Apps a person opens by choice; the keyboard and the shell's own windows are left out. */
     val LISTED: List<AppType> = AppType.entries.filter {
-        it != AppType.HOME && it != AppType.KEYBOARD && it != AppType.NATIVE && it != AppType.NATIVE_APPS
+        it != AppType.HOME && !it.isFixture && it != AppType.NATIVE && it != AppType.NATIVE_APPS
     }
 }
 

@@ -50,6 +50,7 @@ fun buildApp(context: Context, type: AppType, shell: Shell): SpatialApp = when (
     AppType.WEATHER -> weatherApp(context, shell)
     AppType.VOICE -> voiceApp(context, shell)
     AppType.NATIVE_APPS -> nativeLibrary(context, shell)
+    AppType.DOCK -> dockApp(context, shell)
     // Drawn by another app on its own display; see XrActivity.syncNative.
     AppType.NATIVE -> SpatialApp(View(context))
 }

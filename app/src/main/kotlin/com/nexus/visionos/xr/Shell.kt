@@ -99,6 +99,10 @@ interface Shell {
     fun toggleLensGrid()
     /** Lets the user place the two headset pictures by dragging them on the screen. */
     fun startDragFit()
+    /** The open windows, for the taskbar. */
+    fun dockEntries(): List<DockEntry>
+    fun dockPress(windowId: Int)
+    fun dockHome()
     fun volume(direction: Int)
     /** The phone's media volume, 0 when muted. */
     fun volumePercent(): Int
@@ -163,7 +167,8 @@ val APP_INFO: Map<AppType, AppInfo> = listOf(
     AppInfo(AppType.WEATHER, R.string.app_weather, R.drawable.ic_ui_weather, colours(0xFF82D8FF, 0xFF2368C4)),
     AppInfo(AppType.VOICE, R.string.app_voice, R.drawable.ic_ui_mic, colours(0xFFB69CFF, 0xFF5A35B5)),
     AppInfo(AppType.NATIVE_APPS, R.string.app_native_apps, R.drawable.ic_ui_launcher, colours(0xFF8BE28B, 0xFF23724A)),
-    AppInfo(AppType.NATIVE, R.string.app_native_window, R.drawable.ic_ui_launcher, colours(0xFF8BE28B, 0xFF23724A))
+    AppInfo(AppType.NATIVE, R.string.app_native_window, R.drawable.ic_ui_launcher, colours(0xFF8BE28B, 0xFF23724A)),
+    AppInfo(AppType.DOCK, R.string.app_dock, R.drawable.ic_ui_launcher, colours(0xFF8FA8D8, 0xFF50659A))
 ).associateBy { it.type }
 
 fun appTitle(context: Context, app: AppType): String = context.getString(APP_INFO.getValue(app).title)
