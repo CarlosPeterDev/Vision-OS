@@ -22,6 +22,7 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.webkit.WebView
 import android.widget.AbsListView
+import android.widget.HorizontalScrollView
 import android.widget.ScrollView
 import com.nexus.xr.Act
 import com.nexus.xr.VoiceCommands
@@ -366,6 +367,21 @@ class SpatialSurface(
             else view.smoothScrollBy(0, amount)
             is AbsListView -> view.smoothScrollBy(amount, 300)
         }
+        return true
+    }
+
+    private fun sideScroller(view: View? = root): View? {
+        if (view == null || view.visibility != View.VISIBLE) return null
+        if (view is WebView || view is HorizontalScrollView) return view
+        if (view is ViewGroup) for (i in view.childCount - 1 downTo 0) sideScroller(view.getChildAt(i))?.let { return it }
+        return null
+    }
+
+    /** Scrolls sideways by a share of the window width. False when nothing here goes that way. */
+    fun scrollSide(direction: Int): Boolean {
+        val view = sideScroller()?.takeIf { it.canScrollHorizontally(direction) } ?: return false
+        val amount = direction * (view.width * 0.7f).toInt()
+        if (view is HorizontalScrollView) view.smoothScrollBy(amount, 0) else view.scrollBy(amount, 0)
         return true
     }
 

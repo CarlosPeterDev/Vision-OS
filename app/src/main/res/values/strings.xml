@@ -384,7 +384,7 @@
     <string name="pinch_easier">Pinch easier</string>
     <string name="pinch_harder">Pinch harder</string>
     <string name="pose_heading">Hand shortcuts</string>
-    <string name="pose_help">Press a line to change its action. Hold the hand shape still for one second. All are off until you choose.</string>
+    <string name="pose_help">Press a line to choose what the hand shape does. Hold the shape still for one second. Choose Off to switch one off.</string>
     <string name="practice_hands">Hands seen: %1$d · delay %2$d ms</string>
     <string name="practice_pinch">Pinch gap %1$.2f (clicks below %2$.2f, lets go above %3$.2f)</string>
     <string name="practice_pose">Hand shape: %1$s</string>
@@ -412,8 +412,8 @@
     <string name="crash_share">Share</string>
     <string name="crash_delete">Delete</string>
     <string name="event_time_passed">That time has already passed, so there will be no reminder. The event is saved in the calendar.</string>
-    <string-array name="pose_names"><item>Two fingers (V)</item><item>Three fingers</item><item>Thumbs up</item><item>First and little finger</item><item>Thumb and little finger</item></string-array>
-    <string-array name="pose_actions"><item>Off</item><item>Keyboard</item><item>Take photo</item><item>Arrange windows</item><item>Recentre</item><item>Voice control</item><item>Next place</item><item>Close window</item><item>Scroll down</item><item>Scroll up</item><item>Back</item><item>Play video</item><item>Pause video</item><item>Headset view</item></string-array>
+    <string-array name="pose_names"><item>Two fingers (V)</item><item>Three fingers</item><item>Thumbs up</item><item>First and little finger</item><item>Thumb and little finger</item><item>Four fingers</item><item>Thumb, first and little finger</item></string-array>
+    <string-array name="pose_actions"><item>Off</item><item>Keyboard</item><item>Take photo</item><item>Arrange windows</item><item>Recentre</item><item>Voice control</item><item>Next place</item><item>Close window</item><item>Scroll down</item><item>Scroll up</item><item>Back</item><item>Play video</item><item>Pause video</item><item>Headset view</item><item>Home</item><item>All apps</item><item>Control Center</item><item>Android apps</item><item>Browser</item><item>Minimize window</item><item>Show desktop</item><item>Show all windows</item><item>Next window</item><item>Cinema mode</item><item>Volume up</item><item>Volume down</item><item>Mute</item><item>Scroll left</item><item>Scroll right</item></string-array>
     <string name="six_dof">6DoF: position and direction</string>
     <string name="walk_mode">Walk mode (6DoF)</string>
     <string name="heat_adapt">Ease off when hot</string>

@@ -22,12 +22,20 @@ enum class Act(val group: String, vararg val phrases: String) {
     NEXT_WINDOW("windows", "next window", "switch window", "النافذه التاليه", "بدل النافذه"),
     SAVE_LAYOUT("windows", "save layout", "احفظ الترتيب"),
     RESTORE_LAYOUT("windows", "restore layout", "load layout", "رجع الترتيب"),
+    SHOW_DESKTOP("windows", "show desktop", "minimize all", "minimize all windows", "hide all windows", "صغر الكل", "اظهر سطح المكتب"),
+    ALL_APPS("windows", "all apps", "show all apps", "open all apps", "app list", "كل التطبيقات", "قايمه التطبيقات"),
+    SHOW_TASKBAR("windows", "show taskbar", "show dock", "اظهر شريط المهام"),
+    HIDE_TASKBAR("windows", "hide taskbar", "hide dock", "اخفي شريط المهام"),
 
     // Pointing
     CLICK("pointer", "click", "select", "tap", "press", "اضغط", "دوس", "اختار"),
     LONG_CLICK("pointer", "long press", "long click", "hold", "ضغطه طويله", "اضغط مطول"),
-    SCROLL_DOWN("pointer", "scroll down", "down", "انزل", "انزل تحت", "اسكرول تحت"),
-    SCROLL_UP("pointer", "scroll up", "up", "اطلع", "اطلع فوق", "اسكرول فوق"),
+    DOUBLE_CLICK("pointer", "double click", "double tap", "double press", "click twice", "دبل كليك", "ضغطتين", "دوس مرتين", "اضغط مرتين"),
+    SCROLL_DOWN("pointer", "scroll down", "swipe up", "down", "انزل", "انزل تحت", "اسكرول تحت"),
+    SCROLL_UP("pointer", "scroll up", "swipe down", "up", "اطلع", "اطلع فوق", "اسكرول فوق"),
+    SCROLL_LEFT("pointer", "scroll left", "swipe right", "اسكرول شمال", "اسحب يمين"),
+    SCROLL_RIGHT("pointer", "scroll right", "swipe left", "اسكرول يمين", "اسحب شمال"),
+    AGAIN("pointer", "again", "repeat", "do it again", "do that again", "كمان مره", "تاني", "كرر"),
     PAGE_TOP("pointer", "go to top", "top of page", "scroll to top", "اول الصفحه", "فوق خالص"),
     PAGE_BOTTOM("pointer", "go to bottom", "bottom of page", "scroll to bottom", "اخر الصفحه", "تحت خالص"),
 

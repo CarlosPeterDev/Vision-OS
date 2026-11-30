@@ -60,7 +60,7 @@ class XrSettings(context: Context) {
     /** A Bluetooth or USB mouse, keyboard or game controller works inside the view. */
     var airInput by Bool(true)
     fun poseAction(pose: HandPose): PoseAction =
-        PoseAction.entries.firstOrNull { it.name == prefs.getString("pose_" + pose.name, null) } ?: PoseAction.NOTHING
+        PoseAction.entries.firstOrNull { it.name == prefs.getString("pose_" + pose.name, null) } ?: pose.usual
     fun setPoseAction(pose: HandPose, action: PoseAction) = prefs.edit().putString("pose_" + pose.name, action.name).apply()
     var occlusion by Bool(false)
     var cameraTurns by Number(0, 0..3)

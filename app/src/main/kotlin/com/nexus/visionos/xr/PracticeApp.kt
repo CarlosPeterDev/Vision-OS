@@ -2,6 +2,7 @@ package com.nexus.visionos.xr
 
 import android.content.Context
 import android.widget.Button
+import android.widget.FrameLayout
 import com.nexus.visionos.R
 import com.nexus.xr.HandPose
 import com.nexus.xr.PoseAction
@@ -43,6 +44,7 @@ internal fun practiceApp(context: Context, shell: Shell): SpatialApp {
         } else pickTarget()
         score.text = context.getString(R.string.practice_score, hits, TARGETS, misses)
     }
+    lateinit var choose: (HandPose, () -> Unit) -> Unit
     val view = context.scrolling {
         live = text(size = 13f)
         score = text(context.getString(R.string.practice_intro), 13f)
@@ -73,14 +75,35 @@ internal fun practiceApp(context: Context, shell: Shell): SpatialApp {
         for (pose in HandPose.entries) row(height = context.px(48)) {
             fun label() = poseName(context, pose) + "  →  " + actionName(context, settings.poseAction(pose))
             lateinit var button: Button
-            button = key(label()) {
-                settings.setPoseAction(pose, PoseAction.entries[(settings.poseAction(pose).ordinal + 1) % PoseAction.entries.size])
-                button.text = label()
-            }
+            button = key(label()) { choose(pose) { button.text = label() } }
         }
         text(context.getString(R.string.pose_help), 11f).alpha = 0.7f
     }
     paint()
+    // Every action is listed at once, so a shape is set with two presses.
+    val frame = FrameLayout(context).apply { addView(view) }
+    choose = { pose, chosen ->
+        lateinit var list: android.view.View
+        fun leave() {
+            frame.removeView(list)
+            view.visibility = android.view.View.VISIBLE
+        }
+        list = context.scrolling {
+            text(context.getString(R.string.pose_choose, poseName(context, pose)), 15f)
+            for (line in PoseAction.entries.chunked(3)) row(height = context.px(48)) {
+                for (action in line) {
+                    key(actionName(context, action), tint = if (settings.poseAction(pose) == action) 0x7FC4FF else null) {
+                        settings.setPoseAction(pose, action)
+                        chosen()
+                        leave()
+                    }.textSize = 12f
+                }
+            }
+            row(height = context.px(48)) { key(context.getString(android.R.string.cancel)) { leave() } }
+        }
+        view.visibility = android.view.View.GONE
+        frame.addView(list)
+    }
     val stop = ticker(300) {
         val sample = shell.trackingSample()
         val lines = mutableListOf(context.getString(R.string.practice_hands, sample.hands, sample.latencyMs))
@@ -103,5 +126,5 @@ internal fun practiceApp(context: Context, shell: Shell): SpatialApp {
         }
         live.text = lines.joinToString("\n")
     }
-    return SpatialApp(view, stop)
+    return SpatialApp(frame, stop)
 }

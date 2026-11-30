@@ -103,6 +103,8 @@ interface Shell {
     fun dockEntries(): List<DockEntry>
     fun dockPress(windowId: Int)
     fun dockHome()
+    /** True once after "all apps" was asked for while Home was still being built. */
+    fun takeAllAppsRequest(): Boolean
     fun volume(direction: Int)
     /** The phone's media volume, 0 when muted. */
     fun volumePercent(): Int

@@ -660,6 +660,11 @@ class XrTest {
         assertNull(classifyPose(posedHand(0, 1), 1f, 0.2f))
         assertNull(classifyPose(posedHand(), 1f, 0.9f))
         assertNull(classifyPose(posedHand(0, 1, 2, 3, thumbOut = true), 1f, 0.9f))
+        assertEquals(HandPose.FOUR, classifyPose(posedHand(0, 1, 2, 3), 1f, 0.9f))
+        assertEquals(HandPose.LOVE, classifyPose(posedHand(0, 3, thumbOut = true), 1f, 0.9f))
+        // Every shape has a job of its own from the start, and no two share one.
+        assertEquals(HandPose.entries.size, HandPose.entries.map { it.usual }.toSet().size)
+        assertFalse(HandPose.entries.any { it.usual == PoseAction.NOTHING })
     }
 
     @Test fun aHeldPoseFiresOnceUntilLetGo() {
@@ -1438,5 +1443,23 @@ class XrTest {
         assertEquals(1, Dock.pages(0))
         assertEquals(2, Dock.pages(Dock.PAGE + 1))
         assertEquals(Dock.width(Dock.PAGE + 1), Dock.width(40), 0f)
+    }
+
+    @Test fun pointerCommandsCanBeSpoken() {
+        val parser = VoiceCommands()
+        val spoken = mapOf(
+            "click" to Act.CLICK, "double click" to Act.DOUBLE_CLICK, "long click" to Act.LONG_CLICK,
+            "scroll down" to Act.SCROLL_DOWN, "scroll up" to Act.SCROLL_UP, "scroll left" to Act.SCROLL_LEFT,
+            "Scroll right" to Act.SCROLL_RIGHT, "swipe left" to Act.SCROLL_RIGHT, "swipe up" to Act.SCROLL_DOWN,
+            "again" to Act.AGAIN, "show desktop" to Act.SHOW_DESKTOP, "all apps" to Act.ALL_APPS,
+            "show taskbar" to Act.SHOW_TASKBAR, "hide taskbar" to Act.HIDE_TASKBAR,
+            "دبل كليك" to Act.DOUBLE_CLICK, "اسكرول يمين" to Act.SCROLL_RIGHT, "كمان مرة" to Act.AGAIN
+        )
+        for ((sentence, act) in spoken) assertEquals(sentence, VoiceCommand.Do(act), parser.parse(sentence))
+        // No sentence belongs to two actions.
+        val all = Act.entries.flatMap { act -> act.phrases.map { VoiceCommands.normalize(it) } }
+        assertEquals(all.groupBy { it }.filter { it.value.size > 1 }.keys, emptySet<String>())
+        // "click" followed by a name still presses that button.
+        assertEquals(VoiceCommand.ClickLabel("notes"), parser.parse("click notes"))
     }
 }

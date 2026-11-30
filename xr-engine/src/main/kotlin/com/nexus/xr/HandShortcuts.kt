@@ -7,7 +7,20 @@ import kotlin.math.max
  * Still hand shapes that can each be given an action. A fist is left out on purpose: its thumb
  * rests on the index finger, which looks like a pinch.
  */
-enum class HandPose { VICTORY, THREE, THUMB_UP, HORNS, CALL }
+enum class HandPose {
+    VICTORY, THREE, THUMB_UP, HORNS, CALL, FOUR, LOVE;
+
+    /** What the shape does until the person chooses something else. */
+    val usual: PoseAction get() = when (this) {
+        VICTORY -> PoseAction.HOME
+        THREE -> PoseAction.ALL_APPS
+        THUMB_UP -> PoseAction.RECENTER
+        HORNS -> PoseAction.KEYBOARD
+        CALL -> PoseAction.CONTROL_CENTER
+        FOUR -> PoseAction.NEXT_WINDOW
+        LOVE -> PoseAction.ARRANGE
+    }
+}
 
 /** [ratio] is the thumb-to-index gap relative to palm size; near zero means a pinch, which is never a pose. */
 fun classifyPose(hand: Hand, aspect: Float, ratio: Float): HandPose? {
@@ -23,7 +36,11 @@ fun classifyPose(hand: Hand, aspect: Float, ratio: Float): HandPose? {
     }
     val thumb = dist(4, 17) > dist(3, 17) * 1.08f && dist(4, 5) > palm * 0.55f
     val (index, middle, ring, pinky) = out.toList()
+    // For four fingers the thumb has to lie across the palm, so that a relaxed open hand is not it.
+    val tucked = dist(4, 9) < palm * 0.38f
     return when {
+        index && middle && ring && pinky && !thumb && tucked -> HandPose.FOUR
+        index && !middle && !ring && pinky && thumb -> HandPose.LOVE
         index && middle && !ring && !pinky && !thumb && dist(8, 12) > palm * 0.3f -> HandPose.VICTORY
         index && middle && ring && !pinky && !thumb -> HandPose.THREE
         index && !middle && !ring && pinky && !thumb -> HandPose.HORNS
@@ -56,5 +73,9 @@ class PoseHold(private val holdMs: Long = 1000) {
 enum class PoseAction(val say: String?) {
     NOTHING(null), KEYBOARD("open keyboard"), PHOTO("take photo"), ARRANGE("arrange"), RECENTER("recenter"),
     VOICE(null), NEXT_SCENE("next scene"), CLOSE_WINDOW("close this"), SCROLL_DOWN("scroll down"),
-    SCROLL_UP("scroll up"), BACK("go back"), PLAY("play"), PAUSE("pause"), HEADSET(null)
+    SCROLL_UP("scroll up"), BACK("go back"), PLAY("play"), PAUSE("pause"), HEADSET(null),
+    HOME(null), ALL_APPS("all apps"), CONTROL_CENTER("open control center"), ANDROID_APPS(null),
+    BROWSER("open browser"), MINIMIZE("minimize"), SHOW_DESKTOP("show desktop"), SHOW_ALL("restore all"),
+    NEXT_WINDOW("next window"), CINEMA("cinema"), VOLUME_UP("volume up"), VOLUME_DOWN("volume down"),
+    MUTE("mute"), SCROLL_LEFT("scroll left"), SCROLL_RIGHT("scroll right")
 }

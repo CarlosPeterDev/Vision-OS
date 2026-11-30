@@ -179,6 +179,12 @@ if wait_for "Spatial surface nexus-.* ready" 60; then
   adb exec-out screencap -p > smoke/taskbar.png
 fi
 adb logcat -d >> smoke/logcat-batch2.txt
+# New spoken actions: minimize everything, then ask for the list of all apps.
+adb shell am force-stop $PKG
+adb logcat -c
+adb shell "am start -W -n $PKG/.xr.XrActivity --ez fixedHead true --ez fresh true --es say 'open notes|show desktop|all apps'"
+if wait_for "Library shelf ALL lists" 100; then sleep 6; adb exec-out screencap -p > smoke/voice-all-apps.png; fi
+adb logcat -d >> smoke/logcat-batch2.txt
 # A camera that stops is tried again, and the view returns once new pictures arrive.
 adb shell am force-stop $PKG
 adb shell setprop debug.nexus.drop_camera 0
@@ -278,7 +284,7 @@ adb shell am start -W -n $PKG/.MainActivity; sleep 8
 adb exec-out screencap -p > smoke/start-screen.png
 adb logcat -d > smoke/logcat-last.txt
 # Screens to look at in the job log, where the artifact cannot be fetched.
-for shot in spatial-home home-library home-library-all home-library-scrolled taskbar camera-retrying camera-back app-center control-places control-exit-asked restored; do
+for shot in spatial-home home-library home-library-all home-library-scrolled taskbar voice-all-apps camera-retrying camera-back app-center control-places control-exit-asked restored; do
   [ -f smoke/$shot.png ] && echo "IMG smoke/$shot.png $(base64 -w0 smoke/$shot.png)"
 done
 cat smoke/logcat-capture.txt smoke/logcat-voice.txt smoke/logcat-headset.txt smoke/logcat-batch2.txt smoke/logcat-last.txt > smoke/logcat.txt

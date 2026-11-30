@@ -384,7 +384,7 @@
     <string name="pinch_easier">قرصة أسهل</string>
     <string name="pinch_harder">قرصة أصعب</string>
     <string name="pose_heading">اختصارات اليد</string>
-    <string name="pose_help">دوس على السطر علشان تغيّر وظيفته. ثبّت شكل إيدك ثانية واحدة. كلهم مقفولين لحد ما تختار.</string>
+    <string name="pose_help">دوس على السطر علشان تختار وظيفة شكل الإيد. ثبّت الشكل ثانية واحدة. اختار «مقفول» علشان تقفله.</string>
     <string name="practice_hands">الإيدين الظاهرين: %1$d · التأخير %2$d مللي ثانية</string>
     <string name="practice_pinch">مسافة القرصة %1$.2f (تضغط تحت %2$.2f وتسيب فوق %3$.2f)</string>
     <string name="practice_pose">شكل الإيد: %1$s</string>
@@ -412,8 +412,8 @@
     <string name="crash_share">مشاركة</string>
     <string name="crash_delete">مسح</string>
     <string name="event_time_passed">الوقت ده عدّى خلاص، فمش هيجيلك تذكير. الموعد اتحفظ في التقويم.</string>
-    <string-array name="pose_names"><item>صباعين (V)</item><item>تلات صوابع</item><item>الإبهام لفوق</item><item>السبابة والخنصر</item><item>الإبهام والخنصر</item></string-array>
-    <string-array name="pose_actions"><item>مقفول</item><item>الكيبورد</item><item>تصوير صورة</item><item>ترتيب النوافذ</item><item>توسيط</item><item>التحكم بالصوت</item><item>المكان التالي</item><item>قفل النافذة</item><item>لف لتحت</item><item>لف لفوق</item><item>رجوع</item><item>تشغيل الفيديو</item><item>إيقاف الفيديو</item><item>وضع النظارة</item></string-array>
+    <string-array name="pose_names"><item>صباعين (V)</item><item>تلات صوابع</item><item>الإبهام لفوق</item><item>السبابة والخنصر</item><item>الإبهام والخنصر</item><item>أربع صوابع</item><item>الإبهام والسبابة والخنصر</item></string-array>
+    <string-array name="pose_actions"><item>مقفول</item><item>الكيبورد</item><item>تصوير صورة</item><item>ترتيب النوافذ</item><item>توسيط</item><item>التحكم بالصوت</item><item>المكان التالي</item><item>قفل النافذة</item><item>لف لتحت</item><item>لف لفوق</item><item>رجوع</item><item>تشغيل الفيديو</item><item>إيقاف الفيديو</item><item>وضع النظارة</item><item>الرئيسية</item><item>كل التطبيقات</item><item>مركز التحكم</item><item>تطبيقات أندرويد</item><item>المتصفح</item><item>تصغير النافذة</item><item>تصغير الكل</item><item>إظهار كل النوافذ</item><item>النافذة التالية</item><item>وضع السينما</item><item>رفع الصوت</item><item>خفض الصوت</item><item>كتم الصوت</item><item>لف شمال</item><item>لف يمين</item></string-array>
     <string name="six_dof">6DoF: الموقع والاتجاه</string>
     <string name="walk_mode">وضع المشي (6DoF)</string>
     <string name="heat_adapt">تخفيف عند السخونة</string>

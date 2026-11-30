@@ -13,6 +13,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import com.nexus.visionos.R
+import com.nexus.xr.Act
 import com.nexus.xr.AppType
 import com.nexus.xr.Lesson
 import com.nexus.xr.MicUse
@@ -103,7 +104,21 @@ internal fun home(context: Context, shell: Shell): SpatialApp {
         status.text = if (shell.settings.showStatus) shell.statusLine() else ""
         if (listing) library?.refresh()
     }
-    return SpatialApp(frame, stop).apply { handOnly = { listing && library?.showsPhoneApps == true } }
+    if (shell.takeAllAppsRequest()) openLibrary()
+    return SpatialApp(frame, stop).apply {
+        handOnly = { listing && library?.showsPhoneApps == true }
+        command = { act ->
+            when {
+                act == Act.ALL_APPS -> { if (!listing) openLibrary(); true }
+                !listing && (act == Act.SCROLL_LEFT || act == Act.SCROLL_RIGHT) -> {
+                    page = (page + (if (act == Act.SCROLL_RIGHT) 1 else pages.size - 1)) % pages.size
+                    show()
+                    true
+                }
+                else -> false
+            }
+        }
+    }
 }
 
 private fun networkName(context: Context): String {

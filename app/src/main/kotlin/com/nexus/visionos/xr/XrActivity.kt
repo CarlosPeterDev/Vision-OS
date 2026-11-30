@@ -946,6 +946,14 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         when (action) {
             PoseAction.VOICE -> toggleVoiceControl()
             PoseAction.HEADSET -> { toggleHeadset(); say(label) }
+            // Home comes to where the viewer looks, whether it was closed, minimized or behind them.
+            PoseAction.HOME -> {
+                val look = look()
+                val home = windows.find(AppType.HOME) ?: windows.open(AppType.HOME, yawOf(look), pitchOf(look))
+                windows.bringForward(home.id, yawOf(look), pitchOf(look))
+                say(label)
+            }
+            PoseAction.ANDROID_APPS -> perform(VoiceCommand.Open(AppType.NATIVE_APPS), label)
             else -> action.say?.let { commands.parse(it) }?.let { perform(it, label) }
         }
     }
@@ -2142,7 +2150,38 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         return true
     }
 
+    private var lastAct: Act? = null
+    private var allAppsAsked = false
+
     private fun act(act: Act): Boolean {
+        if (act == Act.AGAIN) return lastAct?.let { actNow(it) } ?: false
+        val done = actNow(act)
+        lastAct = if (done) act else null
+        return done
+    }
+
+    override fun takeAllAppsRequest() = allAppsAsked.also { allAppsAsked = false }
+
+    /** Home comes to the viewer, opened again if needed, with its list of every app. */
+    private fun showAllApps() {
+        val look = look()
+        val home = windows.find(AppType.HOME) ?: windows.open(AppType.HOME, yawOf(look), pitchOf(look))
+        windows.bringForward(home.id, yawOf(look), pitchOf(look))
+        if (surfaces[home.id]?.command(Act.ALL_APPS) != true) allAppsAsked = true
+    }
+
+    /**
+     * A second press where the first one landed. It is checked again, because the first press may
+     * have put something there that a spoken click must not press.
+     */
+    private fun pressAgain(ray: Ray, windowId: Int) {
+        val hit = windows.pick(ray) ?: return
+        if (hit.windowId != windowId || hit.region != Region.CONTENT || !voiceMayPress(hit)) return
+        controller.handle(VOICE_POINTER, PointerPhase.DOWN, ray)
+        gl.postDelayed({ controller.handle(VOICE_POINTER, PointerPhase.UP, ray) }, 60)
+    }
+
+    private fun actNow(act: Act): Boolean {
         val focused = windows.focused
         val surface = target()
         fun change(update: (SpatialWindow) -> SpatialWindow): Boolean {
@@ -2206,6 +2245,21 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
                 controller.handle(VOICE_POINTER, PointerPhase.DOWN, ray)
                 gl.postDelayed({ controller.handle(VOICE_POINTER, PointerPhase.UP, ray) }, 90)
             }
+            Act.DOUBLE_CLICK -> {
+                val ray = aimRay ?: return false
+                val hit = windows.pick(ray)?.takeIf { it.region == Region.CONTENT && voiceMayPress(it) } ?: return false
+                pressAgain(ray, hit.windowId)
+                gl.postDelayed({ pressAgain(ray, hit.windowId) }, 170)
+            }
+            Act.SCROLL_LEFT, Act.SCROLL_RIGHT -> return surface?.let {
+                it.command(act) || it.scrollSide(if (act == Act.SCROLL_LEFT) -1 else 1)
+            } ?: false
+            Act.SHOW_DESKTOP -> windows.windows.filter { !it.minimized && !it.app.isFixture }.forEach { windows.minimize(it.id) }
+            Act.ALL_APPS -> showAllApps()
+            Act.SHOW_TASKBAR -> settings.showDock = true
+            Act.HIDE_TASKBAR -> settings.showDock = false
+            // Handled before this, by repeating the last action.
+            Act.AGAIN -> return false
             Act.LONG_CLICK -> {
                 val hit = aimRay?.let(windows::pick)?.takeIf { it.region == Region.CONTENT && voiceMayPress(it) } ?: return false
                 return surfaces[hit.windowId]?.longPressAt(hit.u, hit.v) == true
