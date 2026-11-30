@@ -106,6 +106,8 @@ shot developer-options
 # Android 14 may open Developer options far down the list, so a person (and this test) goes to the top.
 ui top
 sleep 3
+# A slow emulator can take one of those swipes for a tap on the "Memory" row at the top.
+if python3 $here/ui.py read "Average memory use" 6 > /dev/null 2>&1; then adb shell input keyevent KEYCODE_BACK; sleep 3; fi
 shot developer-options-top
 check "open Wireless debugging in Android's settings" ui press "Wireless debugging" 150
 sleep 3
@@ -157,13 +159,17 @@ shot setup-ready
 # Everything runs as the ordinary shell user, through the same buttons a person would press.
 read -r A B < <(adb shell wm size | grep -m1 'Physical size' | grep -o '[0-9]*x[0-9]*' | sed 's/x/ /')
 W=$((A > B ? A : B)); H=$((A > B ? B : A))
-# On a slow emulator the camera can stall, and Nexus then stops the view for safety. A person would tap
-# to continue, so the test does the same.
+# On a slow emulator the camera can stall, and Nexus then stops the view for safety. It first tries
+# the camera again by itself, and a tap after that has worked would reach the window behind. So the
+# test waits, and taps to continue only if the safety screen is still there, as a person would.
+safety_screen_up() { [ "$(log | grep -oE "Immersive view halted|Camera is back" | tail -1)" = "Immersive view halted" ]; }
 continue_if_halted() {
-  if log | grep -q "Immersive view halted"; then
-    echo "the safety screen appeared; tapping to continue"
-    adb shell input tap $((W / 2)) $((H / 2)); sleep 8
-  fi
+  for _ in $(seq 1 12); do
+    safety_screen_up || return 0
+    sleep 2
+  done
+  echo "the safety screen stayed; tapping to continue"
+  adb shell input tap $((W / 2)) $((H / 2)); sleep 8
 }
 open_in_nexus() { ui tap "Open Probe target in Nexus" 60; }
 hold_sideways

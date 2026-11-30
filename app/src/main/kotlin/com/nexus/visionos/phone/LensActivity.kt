@@ -126,7 +126,12 @@ class LensActivity : ComponentActivity() {
     private fun LinearLayout.stepper(label: () -> String, less: () -> Unit, more: () -> Unit) {
         val title = context.text("", 15f).apply { gravity = Gravity.CENTER; textAlignment = View.TEXT_ALIGNMENT_CENTER }
         refreshers += { title.text = label() }
-        val line = LinearLayout(context).apply { layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.CENTER_VERTICAL }
+        val line = LinearLayout(context).apply {
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            gravity = Gravity.CENTER_VERTICAL
+            // Lining the words up would push a taller button out of the line and cut it off.
+            isBaselineAligned = false
+        }
         line.part("−", -2, less).apply { contentDescription = getString(R.string.lens_less, label().substringBefore(':')) }
         line.addView(title, LinearLayout.LayoutParams(0, -2, 3f))
         line.part("+", -2, more).apply { contentDescription = getString(R.string.lens_more, label().substringBefore(':')) }

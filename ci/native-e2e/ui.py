@@ -35,7 +35,7 @@ if sys.argv[1] == 'top':
     _, _, width, height = map(int, re.findall(r'\d+', found[0].get('bounds')))
     for _ in range(15):
         subprocess.run(['adb', 'shell', 'input', 'swipe', str(width // 2), str(height * 2 // 5),
-                        str(width // 2), str(height * 9 // 10), '80'])
+                        str(width // 2), str(height * 9 // 10), '200'])
     sys.exit(0)
 
 mode, wanted = sys.argv[1], sys.argv[2]
