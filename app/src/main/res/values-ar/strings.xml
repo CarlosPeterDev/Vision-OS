@@ -325,13 +325,10 @@
     </string-array>
     <string name="app_fit">ضبط الشاشتين</string>
     <string name="fit_drag">حرّك بصباعك</string>
-    <string name="fit_gap">المسافة بين الشاشتين</string>
     <string name="fit_width">عرض الشاشة</string>
     <string name="fit_height">طول الشاشة</string>
-    <string name="fit_left">العين الشمال</string>
-    <string name="fit_right">العين اليمين</string>
     <string name="fit_reset">رجّع الوضع الأصلي</string>
-    <string name="fit_help">غمّض عين وحرّك صورة العين التانية لحد ما تبقى في نص العدسة، وكرر مع العين التانية. بعدين افتح الاتنين وغيّر المسافة لحد ما تشوف صورة واحدة واضحة. لو عينك تعبت اقلع النضارة.</string>
+    <string name="fit_help">اختار العدسة الشمال أو الاتنين أو اليمين. غمّض عين وحرّك صورة العين التانية لحد ما تبقى في نص العدسة. بعدين افتح الاتنين واستخدم قرّب أو بعّد لحد ما تشوف صورة واحدة واضحة. لو عينك تعبت اقلع النضارة.</string>
     <string name="fit_drag_help">اسحب كل صورة بصباعك\nبصباعين: كبّر أو صغّر\nدوستين: خلاص</string>
     <string name="fit_saved">اتحفظ مكان الشاشتين</string>
     <string name="app_spaces">المساحات والاختصارات</string>

@@ -386,6 +386,8 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         EventStore.shownInSpatial = true
         running = true
         resumedAt = SystemClock.uptimeMillis()
+        // Settings may have been changed in the phone app while this view was away.
+        if (!settings.walkTracking && walking != null) dropWalk()
         // While the camera is being tried again, the next try starts it.
         reconnect?.let { it.attempt = null; it.startAt = resumedAt }
         if (reconnect == null && (settings.passthrough || !cameraRunning)) {

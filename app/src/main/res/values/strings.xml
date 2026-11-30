@@ -325,13 +325,10 @@
     </string-array>
     <string name="app_fit">Screen fit</string>
     <string name="fit_drag">Drag with finger</string>
-    <string name="fit_gap">Gap between screens</string>
     <string name="fit_width">Screen width</string>
     <string name="fit_height">Screen height</string>
-    <string name="fit_left">Left eye</string>
-    <string name="fit_right">Right eye</string>
     <string name="fit_reset">Reset screens</string>
-    <string name="fit_help">Close one eye at a time and move that picture until it is centred in its lens. Then open both eyes and change the gap until you see one clear picture. If your eyes feel strain, take the headset off.</string>
+    <string name="fit_help">Choose Left lens, Both or Right lens. Close one eye at a time and move that picture until it is centred in its lens. Then open both eyes and use Closer or Apart until you see one clear picture. If your eyes feel strain, take the headset off.</string>
     <string name="fit_drag_help">Drag each picture with a finger\nTwo fingers: resize\nDouble tap: finish</string>
     <string name="fit_saved">Screen position saved</string>
     <string name="app_spaces">Spaces &amp; shortcuts</string>

@@ -1462,4 +1462,35 @@ class XrTest {
         // "click" followed by a name still presses that button.
         assertEquals(VoiceCommand.ClickLabel("notes"), parser.parse("click notes"))
     }
+
+    @Test fun eachLensMovesAloneOrBothTogether() {
+        val plain = HeadsetFit()
+        val left = plain.moved(LensChoice.LEFT, 0.02f, 0.01f)
+        assertEquals(0.02f, left.leftX, 1e-4f)
+        assertEquals(0.01f, left.leftY, 1e-4f)
+        assertEquals(0f, left.rightX, 1e-4f)
+        val right = plain.moved(LensChoice.RIGHT, -0.02f, 0f)
+        assertEquals(0f, right.leftX, 1e-4f)
+        assertEquals(-0.02f, right.rightX, 1e-4f)
+        val both = plain.moved(LensChoice.BOTH, 0.03f, -0.02f)
+        assertEquals(both.leftX, both.rightX, 1e-4f)
+        assertEquals(-0.02f, both.rightY, 1e-4f)
+    }
+
+    @Test fun apartMovesLensPicturesFromTheMiddleAndCloserBringsThemBack() {
+        fun centre(fit: HeadsetFit, side: Int) = fit.eye(side, 2000, 1000).let { it.x + it.width / 2 }
+        val plain = HeadsetFit(width = 0.8f)
+        for (lens in LensChoice.entries) {
+            val apart = plain.spread(lens, 0.05f)
+            val leftMoved = centre(apart, 0) - centre(plain, 0)
+            val rightMoved = centre(apart, 1) - centre(plain, 1)
+            assertEquals(lens != LensChoice.RIGHT, leftMoved < 0)
+            assertEquals(lens != LensChoice.LEFT, rightMoved > 0)
+            if (lens == LensChoice.RIGHT) assertEquals(0, leftMoved)
+            if (lens == LensChoice.LEFT) assertEquals(0, rightMoved)
+            assertEquals(plain, apart.spread(lens, -0.05f).let { it.copy(gap = 0f, leftX = 0f, rightX = 0f) })
+        }
+        assertEquals(HeadsetFit.MAX_GAP, plain.spread(LensChoice.BOTH, 9f).gap, 1e-4f)
+        assertEquals(-HeadsetFit.MAX_MOVE, plain.spread(LensChoice.LEFT, 9f).leftX, 1e-4f)
+    }
 }

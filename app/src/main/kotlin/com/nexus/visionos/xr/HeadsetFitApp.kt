@@ -5,6 +5,7 @@ import android.view.Gravity
 import android.widget.LinearLayout
 import com.nexus.visionos.R
 import com.nexus.xr.HeadsetFit
+import com.nexus.xr.LensChoice
 
 /** Places each headset picture behind its lens. Every change shows at once. */
 internal fun headsetFitApp(context: Context, shell: Shell): SpatialApp {
@@ -16,7 +17,45 @@ internal fun headsetFitApp(context: Context, shell: Shell): SpatialApp {
     }
     fun percent(value: Float) = "%+.0f%%".format(value * 100)
     val step = 0.01f
+    var chosen = LensChoice.BOTH
     val view = context.scrolling {
+        val preview = LensPreview(context, { settings.fit }, { chosen })
+        addView(preview, LinearLayout.LayoutParams(-1, context.px(150)))
+        refreshers += { preview.update() }
+        // Left to right in every language, so each button is on the side it moves.
+        row(height = context.px(48)) {
+            layoutDirection = android.view.View.LAYOUT_DIRECTION_LTR
+            for ((lens, name) in listOf(LensChoice.LEFT to R.string.lens_left, LensChoice.BOTH to R.string.lens_both, LensChoice.RIGHT to R.string.lens_right)) {
+                val button = key(context.getString(name)) { chosen = lens; refreshers.forEach { it() } }
+                var tinted: Boolean? = null
+                refreshers += {
+                    val on = chosen == lens
+                    if (on != tinted) {
+                        tinted = on
+                        button.background = glassStates(if (on) 0x7FC4FF else 0xFFFFFF, if (on) 0x6A else 0x26, context.px(18).toFloat())
+                        button.isSelected = on
+                    }
+                }
+            }
+        }
+        row(height = context.px(52)) {
+            layoutDirection = android.view.View.LAYOUT_DIRECTION_LTR
+            for ((arrow, dx, dy) in listOf(Triple("←", -step, 0f), Triple("→", step, 0f), Triple("↑", 0f, step), Triple("↓", 0f, -step))) {
+                key(arrow) { change { it.moved(chosen, dx, dy) } }
+            }
+        }
+        row(height = context.px(52)) {
+            key(context.getString(R.string.lens_closer)) { change { it.spread(chosen, -step) } }
+            key(context.getString(R.string.lens_apart)) { change { it.spread(chosen, step) } }
+        }
+        val position = text("", 12f).apply { gravity = Gravity.CENTER }
+        refreshers += {
+            val fit = settings.fit
+            position.text = context.getString(
+                R.string.lens_position, percent(fit.gap),
+                percent(fit.leftX) + " " + percent(fit.leftY), percent(fit.rightX) + " " + percent(fit.rightY)
+            )
+        }
         row(height = context.px(52)) {
             key(context.getString(R.string.ctl_headset)) { shell.toggleHeadset() }
             key(context.getString(R.string.lens_grid)) { shell.toggleLensGrid() }
@@ -33,25 +72,10 @@ internal fun headsetFitApp(context: Context, shell: Shell): SpatialApp {
             refreshers += { title.text = label() }
             key("+") { more() }
         }
-        stepper({ context.getString(R.string.fit_gap) + ": " + percent(settings.fit.gap) },
-            { change { it.copy(gap = it.gap - step) } }, { change { it.copy(gap = it.gap + step) } })
         stepper({ context.getString(R.string.fit_width) + ": %.0f%%".format(settings.fit.width * 100) },
             { change { it.copy(width = it.width - 0.03f) } }, { change { it.copy(width = it.width + 0.03f) } })
         stepper({ context.getString(R.string.fit_height) + ": %.0f%%".format(settings.fit.height * 100) },
             { change { it.copy(height = it.height - 0.03f) } }, { change { it.copy(height = it.height + 0.03f) } })
-        /** Four arrows that move one eye's picture only. */
-        fun eye(name: Int, position: () -> Pair<Float, Float>, move: (HeadsetFit, Float, Float) -> HeadsetFit) {
-            val title = text("", 13f).apply { gravity = Gravity.CENTER }
-            refreshers += { title.text = context.getString(name) + "   ↔ " + percent(position().first) + "   ↕ " + percent(position().second) }
-            row(height = context.px(52)) {
-                layoutDirection = android.view.View.LAYOUT_DIRECTION_LTR
-                for ((arrow, dx, dy) in listOf(Triple("←", -step, 0f), Triple("→", step, 0f), Triple("↑", 0f, step), Triple("↓", 0f, -step))) {
-                    key(arrow) { change { move(it, dx, dy) } }
-                }
-            }
-        }
-        eye(R.string.fit_left, { settings.fit.leftX to settings.fit.leftY }) { fit, dx, dy -> fit.copy(leftX = fit.leftX + dx, leftY = fit.leftY + dy) }
-        eye(R.string.fit_right, { settings.fit.rightX to settings.fit.rightY }) { fit, dx, dy -> fit.copy(rightX = fit.rightX + dx, rightY = fit.rightY + dy) }
         row(height = context.px(48)) {
             key(context.getString(R.string.fit_reset)) { change { HeadsetFit() } }
         }

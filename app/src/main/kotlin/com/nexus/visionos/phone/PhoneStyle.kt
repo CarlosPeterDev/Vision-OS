@@ -166,3 +166,35 @@ fun LinearLayout.group(): LinearLayout = LinearLayout(context).also {
 fun Activity.darkBars() {
     window.decorView.setBackgroundColor(PhoneColors.BOTTOM)
 }
+
+/** Shows a pill as the chosen one among several. */
+fun paintPill(pill: TextView, chosen: Boolean) {
+    val context = pill.context
+    pill.background = context.pressable(
+        context.rounded(if (chosen) PhoneColors.ACCENT else PhoneColors.CARD, 25, if (chosen) null else PhoneColors.EDGE)
+    )
+    pill.setTextColor(if (chosen) PhoneColors.ON_ACCENT else PhoneColors.TEXT)
+    pill.isSelected = chosen
+}
+
+/** A whole phone screen in the app's look: one scrolling column that keeps clear of the system bars and keyboard. */
+fun Activity.page(build: LinearLayout.() -> Unit): View {
+    val column = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(px(18), px(12), px(18), px(28))
+        build()
+    }
+    val scroll = android.widget.ScrollView(this).apply {
+        background = screenBackground()
+        clipToPadding = false
+        addView(column)
+    }
+    androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(scroll) { view, insets ->
+        val bars = insets.getInsets(
+            androidx.core.view.WindowInsetsCompat.Type.systemBars() or androidx.core.view.WindowInsetsCompat.Type.ime()
+        )
+        view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+        insets
+    }
+    return scroll
+}

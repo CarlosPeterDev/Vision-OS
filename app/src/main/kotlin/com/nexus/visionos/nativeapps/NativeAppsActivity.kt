@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.util.Log
+import android.view.View
 import android.text.InputType
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -21,9 +22,18 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
 import com.nexus.visionos.R
-import com.nexus.visionos.button
-import com.nexus.visionos.column
-import com.nexus.visionos.label
+import com.nexus.visionos.phone.PhoneColors
+import com.nexus.visionos.phone.body
+import com.nexus.visionos.phone.card
+import com.nexus.visionos.phone.darkBars
+import com.nexus.visionos.phone.group
+import com.nexus.visionos.phone.heading
+import com.nexus.visionos.phone.page
+import com.nexus.visionos.phone.pill
+import com.nexus.visionos.phone.px
+import com.nexus.visionos.phone.searchBox
+import com.nexus.visionos.phone.section
+import com.nexus.visionos.xr.leadingIcon
 import com.nexus.visionos.xr.XrActivity
 import com.nexus.xr.InstallOutcome
 import com.nexus.xr.NativeState
@@ -39,11 +49,13 @@ private const val MAX_APK_BYTES = 1_500_000_000L
 
 /** Native Apps setup, the app list and APK installation, on the ordinary phone screen. */
 class NativeAppsActivity : ComponentActivity() {
-    private lateinit var checklist: TextView
+    private lateinit var checklist: LinearLayout
     private lateinit var next: TextView
     private lateinit var actions: LinearLayout
     private lateinit var appList: LinearLayout
     private lateinit var installNote: TextView
+    private lateinit var setupNote: TextView
+    private lateinit var appsCard: LinearLayout
     private var shown: NativeState? = null
     private var query = ""
     private var apps: List<InstalledApp> = emptyList()
@@ -51,10 +63,9 @@ class NativeAppsActivity : ComponentActivity() {
     private val changed: () -> Unit = { refresh() }
     /** Connecting by itself is tried once each time the screen is opened. */
     private var triedConnect = false
-    private var codeBox: EditText? = null
 
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) startPairing() else installNote.setText(R.string.pair_no_notification)
+        if (granted) startPairing() else setupNote.setText(R.string.pair_no_notification)
     }
 
     private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(::review) }
@@ -62,24 +73,34 @@ class NativeAppsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         title = getString(R.string.app_native_apps)
-        setContentView(column {
-            label(getString(R.string.app_native_apps), 24f)
-            label(getString(R.string.native_intro))
-            checklist = label(size = 16f)
-            next = label(size = 17f)
-            actions = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-            addView(actions)
-            button(getString(R.string.native_install_apk)) {
-                picker.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream"))
+        darkBars()
+        setContentView(page {
+            heading(getString(R.string.app_native_apps))
+            body(getString(R.string.native_intro))
+            card {
+                section(getString(R.string.native_section_setup))
+                checklist = group()
+                next = body("", PhoneColors.TEXT).apply { setPadding(0, px(10), 0, px(2)) }
+                setupNote = note()
+                actions = group()
             }
-            installNote = label()
-            val search = EditText(context).apply { hint = getString(R.string.native_search); isSingleLine = true }
-            search.doAfterTextChanged { query = it.toString(); fillApps() }
-            addView(search)
-            appList = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-            addView(appList)
-            label(getString(R.string.native_help_title), 19f)
-            label(getString(R.string.native_help))
+            appsCard = card {
+                section(getString(R.string.native_section_apps))
+                searchBox(getString(R.string.native_search), query) { query = it; fillApps() }
+                appList = group()
+            }
+            appsCard.visibility = View.GONE
+            card {
+                section(getString(R.string.native_section_install))
+                pill(getString(R.string.native_install_apk)) {
+                    picker.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream"))
+                }
+                installNote = note()
+            }
+            card {
+                section(getString(R.string.native_help_title))
+                body(getString(R.string.native_help), size = 14f)
+            }
         })
         NativeLink.changeListeners += changed
         handleInstall(intent)
@@ -98,6 +119,14 @@ class NativeAppsActivity : ComponentActivity() {
         super.onDestroy()
     }
 
+    /** A message line that takes no room while it has nothing to say. */
+    private fun LinearLayout.note(): TextView = body("", PhoneColors.WARN).also { line ->
+        line.visibility = View.GONE
+        line.setPadding(0, px(8), 0, 0)
+        line.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        line.doAfterTextChanged { line.visibility = if (it.isNullOrEmpty()) View.GONE else View.VISIBLE }
+    }
+
     private fun loadApps() {
         lifecycleScope.launch {
             apps = withContext(Dispatchers.IO) { installedApps(this@NativeAppsActivity) }
@@ -109,13 +138,16 @@ class NativeAppsActivity : ComponentActivity() {
         val status = NativeLink.status(this)
         val state = com.nexus.xr.NativeApps.state(status)
         Log.i("NexusNative", "setup state $state")
-        fun line(done: Boolean, text: Int) = (if (done) "✔ " else "○ ") + getString(text)
         val ready = state == NativeState.READY
-        checklist.text = listOf(
-            line(status.developerOptions || ready, R.string.native_check_developer),
-            line(status.paired || ready, R.string.native_check_paired),
-            line(ready, R.string.native_check_ready)
-        ).joinToString("\n")
+        checklist.removeAllViews()
+        for ((done, text) in listOf(
+            (status.developerOptions || ready) to R.string.native_check_developer,
+            (status.paired || ready) to R.string.native_check_paired,
+            ready to R.string.native_check_ready
+        )) {
+            checklist.body((if (done) "✔  " else "○  ") + getString(text), if (done) PhoneColors.GOOD else PhoneColors.SOFT, 16f)
+                .setPadding(0, px(3), 0, px(3))
+        }
         if (state == NativeState.CONNECT && !triedConnect) {
             triedConnect = true
             NativeLink.connect(this) {}
@@ -142,58 +174,52 @@ class NativeAppsActivity : ComponentActivity() {
         if (state == shown) return@runOnUiThread
         shown = state
         actions.removeAllViews()
-        codeBox = null
         when (state) {
             NativeState.DEVELOPER_OPTIONS -> {
-                actions.button(getString(R.string.native_about_phone)) { start(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS)) }
-                actions.button(getString(R.string.native_developer_settings)) { openDeveloperSettings() }
+                actions.pill(getString(R.string.native_about_phone), primary = true) { start(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS)) }
+                actions.pill(getString(R.string.native_developer_settings)) { openDeveloperSettings() }
             }
             NativeState.PAIR -> pairingControls()
             NativeState.CONNECT -> {
-                actions.button(getString(R.string.native_connect)) { NativeLink.connect(this) {} }
-                actions.button(getString(R.string.native_developer_settings)) { openDeveloperSettings() }
-                actions.button(getString(R.string.native_forget)) { NativeLink.forget(this) }
+                actions.pill(getString(R.string.native_connect), primary = true) { NativeLink.connect(this) {} }
+                actions.pill(getString(R.string.native_developer_settings)) { openDeveloperSettings() }
+                actions.pill(getString(R.string.native_forget)) { NativeLink.forget(this) }
             }
-            NativeState.READY -> actions.button(getString(R.string.native_forget)) { NativeLink.forget(this) }
+            NativeState.READY -> actions.pill(getString(R.string.native_forget)) { NativeLink.forget(this) }
             else -> {}
         }
         if (state != NativeState.OLD_ANDROID) {
-            actions.button(getString(R.string.native_guide)) {
+            actions.pill(getString(R.string.native_guide)) {
                 web("https://developer.android.com/tools/adb#connect-to-a-device-over-wi-fi")
             }
-            actions.button(getString(R.string.native_check_again)) { shown = null; triedConnect = false; refresh() }
+            actions.pill(getString(R.string.native_check_again)) { shown = null; triedConnect = false; refresh() }
         }
         fillApps()
     }
 
     private fun pairingControls() {
-        actions.button(getString(R.string.pair_start)) {
+        actions.pill(getString(R.string.pair_start), primary = true) {
             val allowed = Build.VERSION.SDK_INT < 33 ||
                 checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
             if (allowed) startPairing() else notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
         // Without notifications, the code can be typed here with Settings beside Nexus in split screen.
-        actions.label(getString(R.string.pair_here))
-        val box = EditText(this).apply {
-            hint = getString(R.string.pair_code_hint)
-            inputType = InputType.TYPE_CLASS_NUMBER
-            isSingleLine = true
-        }
-        actions.addView(box)
-        codeBox = box
-        actions.button(getString(R.string.pair_now)) {
+        actions.body(getString(R.string.pair_here), size = 14f).setPadding(0, px(14), 0, 0)
+        val box = actions.searchBox(getString(R.string.pair_code_hint), "") {}
+        box.inputType = InputType.TYPE_CLASS_NUMBER
+        actions.pill(getString(R.string.pair_now)) {
             val code = com.nexus.xr.NativeApps.pairingCode(box.text)
-            if (code == null) installNote.setText(R.string.pair_bad_code)
+            if (code == null) setupNote.setText(R.string.pair_bad_code)
             else {
-                installNote.setText(R.string.pair_working)
-                NativeLink.pair(this, code, null) { paired -> installNote.text = ""; if (paired) triedConnect = false; refresh() }
+                setupNote.setText(R.string.pair_working)
+                NativeLink.pair(this, code, null) { paired -> setupNote.text = ""; if (paired) triedConnect = false; refresh() }
             }
         }
     }
 
     private fun startPairing() {
         PairingService.start(this)
-        installNote.setText(R.string.pair_started)
+        setupNote.setText(R.string.pair_started)
         openDeveloperSettings()
     }
 
@@ -209,22 +235,24 @@ class NativeAppsActivity : ComponentActivity() {
 
     private fun fillApps() {
         appList.removeAllViews()
+        appsCard.visibility = if (shown == NativeState.READY) View.VISIBLE else View.GONE
         if (shown != NativeState.READY) return
         apps.filter { query.isBlank() || it.label.contains(query, ignoreCase = true) }.take(150).forEach { app ->
-            appList.button(getString(R.string.native_open_in_nexus, app.label)) {
+            val button = appList.pill(getString(R.string.native_open_in_nexus, app.label)) {
                 startActivity(
                     Intent(this, XrActivity::class.java).putExtra(XrActivity.EXTRA_NATIVE, app.packageName)
                         // Returns to a running headset view, so its open app windows stay.
                         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 )
             }
+            AppIcons.of(this, app.packageName, px(30)) { app.icon() }?.let { button.leadingIcon(it) }
         }
     }
 
     private fun start(intent: Intent) {
         runCatching { startActivity(intent) }.onFailure {
             Log.w("NexusNative", "could not open ${intent.action}: ${it.javaClass.simpleName}")
-            installNote.setText(R.string.native_cannot_open)
+            setupNote.setText(R.string.native_cannot_open)
         }
     }
 

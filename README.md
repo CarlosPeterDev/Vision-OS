@@ -21,7 +21,12 @@ Download the APK from the latest [release](../../releases). It needs Android 10 
 - **Phone app:** Home, Apps, Learn and Settings in English and Arabic. First-run setup keeps your
   place and can be repeated; only the safety and privacy page cannot be skipped. Apps has search,
   favourites and recently used apps, Learn has searchable help, and Settings has one search across
-  the options it lists (more controls remain inside spatial mode).
+  all options, including the ones also found inside spatial mode (actions that need the headset view,
+  such as camera calibration, stay there).
+- **Lens position:** move the left lens picture, the right one or both, or bring them closer or
+  apart, with a preview. In Home > Screen fit inside the headset, or Settings > Lens position on the phone.
+- **Taskbar:** a bar under the windows with Home and every open or minimized window. Press one to
+  bring it back or minimize it.
 - **Windows:** liquid glass, smooth animations (reduced automatically below 15 FPS), move, scale,
   free width and height, distance, curved cinema screen, saved layouts, control center. Either
   lower corner resizes, with the opposite top corner staying put. Optional: windows keep the same
@@ -30,8 +35,9 @@ Download the APK from the latest [release](../../releases). It needs Android 10 
 - **Hands (MediaPipe):** pinch or direct poke to click, drag to scroll, flick, look-and-pinch,
   calibration, left/right hand choice, hand menu, tutorial. A press is a click; only a hold of
   2 seconds (adjustable) is a long press, and lag does not count towards it.
-- **Hand shortcuts:** five still hand shapes (two or three fingers, thumbs up, two with the little
-  finger) can each be given an action. Held for one second. All are off until you choose.
+- **Hand shortcuts:** seven still hand shapes each have an action you can change, in Hand practice
+  or in the phone's Settings. Held for one second. Unless you change it: two fingers open Home,
+  three show all apps, thumbs up recentres.
 - **Hand practice:** what the tracker sees, plain advice when it struggles, a pinch exercise and
   easier/harder pinch settings.
 - **Keyboard suggestions:** finishes words, guesses the next word from your own typing and fixes
@@ -43,7 +49,9 @@ Download the APK from the latest [release](../../releases). It needs Android 10 
   leave out error messages and your content. Crashes inside native libraries are not captured.
 - **Voice:** over 100 offline English and Arabic commands for windows, pointing, typing, browser,
   media, view and system. `type …`, `search for …`, `go to …`, `click …`, `set timer for … minutes`,
-  `add task …`. The Voice app lists them all.
+  `add task …`. Pointing works by voice too: “click”, “double click”, “long click”, “scroll up”,
+  “scroll down”, “scroll left”, “scroll right”, “again”. These act on Nexus's own windows and window
+  buttons, not inside Android app windows. The Voice app lists them all.
 - **AI control:** other sentences go, as text, to the AI model you configure. It can only reply
   with commands from the same list. Presses, Enter, closing everything, paste, cut, clear and
   risky button names (pay, send, delete and similar) need "confirm". Can be turned off.
@@ -116,7 +124,7 @@ physical phone.**
 | Release signing with your key | **Not tested** until the secrets are added |
 | Same window size in camera view and virtual places | Unit test and emulator screenshots |
 | Phone app: setup resume and skipping, app lists, help search rules | Unit tests |
-| Phone app: walk through setup, tabs, settings search, previous session and Arabic screens | Android 14 emulator |
+| Phone app: walk through setup, tabs, settings search, lens screen, previous session and Arabic screens | Android 14 emulator |
 | Phone app: most individual settings switches, opening an installed app from the Apps tab, screen readers, small screens, large system text, tablets | **Not tested** |
 | Two resize corners, pinned corner, saved positions, same apparent size, reduced motion | Unit tests; handles seen in emulator screenshots, **dragging them not tested on Android** |
 | Walk mode maths (pose joining, rays after walking, picture conversion) | Unit tests with made-up input |
@@ -168,6 +176,7 @@ The release then has a signed APK and AAB. Without a key, both are debug-signed.
    the headset and fine tune with the buttons. Check that messages look single and sharp.
 8. Covering or losing the camera shows a stop warning, not a frozen picture.
 9. Run Speed check > Test on this phone and share the report.
+10. Try each hand shape and the pointing sentences with your own hand and voice.
 
 ## Modules
 - `xr-engine`: pure Kotlin math, windows, gestures, commands and small app logic.

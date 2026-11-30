@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="native_section_setup">Setup</string>
+    <string name="native_section_apps">Your apps</string>
+    <string name="native_section_install">Install an app</string>
+    <string name="lens_left">Left lens</string>
+    <string name="lens_both">Both</string>
+    <string name="lens_right">Right lens</string>
+    <string name="lens_closer">→ Closer ←</string>
+    <string name="lens_apart">← Apart →</string>
+    <string name="lens_position">Gap %1$s · left %2$s · right %3$s</string>
+    <string name="lens_preview">Preview of the two lens pictures on the screen</string>
+    <string name="lens_title">Lens position</string>
+    <string name="lens_note">Move the left lens, the right one or both, with a preview</string>
+    <string name="lens_which">Which lens to move</string>
+    <string name="lens_phone_help">The drawing shows your screen held sideways. Choose a lens, then move it. Changes are saved at once and used the next time you are in the headset view.</string>
+    <string name="lens_size">Picture size</string>
+    <string name="lens_optics">Optics</string>
+    <string name="lens_move_left">Move left</string>
+    <string name="lens_move_right">Move right</string>
+    <string name="lens_move_up">Move up</string>
+    <string name="lens_move_down">Move down</string>
+    <string name="lens_less">Less: %1$s</string>
+    <string name="lens_more">More: %1$s</string>
+    <string name="set_photo_note">A 2:1 360° picture looks right</string>
+    <string name="set_occlusion_note">Your real hands are drawn over the windows</string>
+    <string name="set_camera_turn">Turn the camera picture</string>
+    <string name="set_dock_note">Home and open windows, under the windows</string>
+    <string name="set_swap_note">Use if your left hand is shown as the right one</string>
+    <string name="set_pinch">Pinch sensitivity</string>
+    <string name="set_voice_language">Voice language</string>
+    <string name="set_conversation_note">The assistant keeps listening until you say goodbye</string>
+    <string name="set_search_engine">Search engine</string>
+    <string name="set_home_page">Browser home page</string>
+    <string name="set_home_page_note">Empty uses the search engine’s page</string>
+    <string name="set_weather_city">Weather city</string>
+    <string name="set_weather_note">Only the city is sent to the weather service</string>
+    <string name="set_gpu_note">Takes effect the next time spatial mode opens</string>
+    <string name="set_clear_history_note">Deletes browser history and saved tabs. Sign-ins stay.</string>
+    <string name="set_sign_out_note">Deletes cookies, site data and browser history. You will need to sign in again.</string>
+    <string name="set_clear_words_note">Deletes the words the keyboard has learned.</string>
+    <string name="set_reset_note">Returns settings to their starting values. Files, notes and sign-ins stay.</string>
+    <string name="set_save">Save</string>
+    <string-array name="set_pinch_levels">
+        <item>Very easy</item>
+        <item>Easy</item>
+        <item>Normal</item>
+        <item>Firm</item>
+        <item>Very firm</item>
+    </string-array>
+</resources>

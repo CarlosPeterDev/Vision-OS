@@ -7,6 +7,9 @@ data class EyeRect(val x: Int, val y: Int, val width: Int, val height: Int) {
     val aspect get() = width.toFloat() / height
 }
 
+/** Which lens pictures a control moves. */
+enum class LensChoice { LEFT, BOTH, RIGHT }
+
 /**
  * Places the two headset pictures so each one sits behind its lens. Distances are fractions of the
  * screen: [gap] of its width, sideways moves of half its width (one eye's side), up and down of its
@@ -36,6 +39,24 @@ data class HeadsetFit(
     fun dragged(side: Int, right: Float, up: Float): HeadsetFit =
         if (side == 0) copy(leftX = move(leftX + right * 2), leftY = move(leftY + up))
         else copy(rightX = move(rightX + right * 2), rightY = move(rightY + up))
+
+    /** Moves the chosen pictures together; [right] is a fraction of one eye's half, [up] of the height. */
+    fun moved(lens: LensChoice, right: Float, up: Float): HeadsetFit {
+        var result = this
+        if (lens != LensChoice.RIGHT) result = result.copy(leftX = move(leftX + right), leftY = move(leftY + up))
+        if (lens != LensChoice.LEFT) result = result.copy(rightX = move(rightX + right), rightY = move(rightY + up))
+        return result
+    }
+
+    /**
+     * Moves the chosen pictures away from the middle of the screen, or nearer to it when [away] is
+     * negative. Both change the gap between them; one picture alone moves sideways on its own side.
+     */
+    fun spread(lens: LensChoice, away: Float): HeadsetFit = when (lens) {
+        LensChoice.BOTH -> copy(gap = (gap + away).coerceIn(-MAX_GAP, MAX_GAP))
+        LensChoice.LEFT -> moved(lens, -away, 0f)
+        LensChoice.RIGHT -> moved(lens, away, 0f)
+    }
 
     /** Makes both pictures larger or smaller together, keeping their shape. */
     fun scaled(factor: Float): HeadsetFit {

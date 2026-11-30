@@ -92,7 +92,7 @@ internal fun practiceApp(context: Context, shell: Shell): SpatialApp {
             text(context.getString(R.string.pose_choose, poseName(context, pose)), 15f)
             for (line in PoseAction.entries.chunked(3)) row(height = context.px(48)) {
                 for (action in line) {
-                    key(actionName(context, action), tint = if (settings.poseAction(pose) == action) 0x7FC4FF else null) {
+                    key(actionName(context, action), tint = if (settings.poseAction(pose) == action) 0x7FC4FF else 0xFFFFFF) {
                         settings.setPoseAction(pose, action)
                         chosen()
                         leave()

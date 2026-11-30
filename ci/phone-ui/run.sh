@@ -102,6 +102,32 @@ check "voice page opens" ui read "Talk .one turn." 20
 shot voice
 adb shell input keyevent KEYCODE_BACK; sleep 2
 
+# Settings that used to be only inside the headset view, the lens screen and the setup screen.
+search_settings() {
+  adb shell am force-stop $PKG; start
+  ui button "Settings" && ui tap "Search settings" && adb shell input text "$1" && sleep 2 && adb shell input keyevent KEYCODE_ESCAPE && sleep 1
+}
+check "search for the hand shortcuts" search_settings "shortcuts"
+check "each hand shape can be set from the phone" ui read "Hand shortcuts" 10
+shot settings-hand-shortcuts
+check "search for the lens settings" search_settings "lens"
+check "open the lens screen" ui press "Lens position"
+check "the lens screen has a preview" ui read "Which lens to move" 20
+shot lens
+check "choose the right lens" ui button "Right lens"
+check "move it to the right" ui button "Move right"
+check "only the right lens moved" ui read "Gap \+0% · left \+0% \+0% · right \+1% \+0%" 10
+check "choose both" ui button "Both"
+check "move them apart" ui button "← Apart →"
+check "the gap grew" ui read "Gap \+1% · left \+0% \+0% · right \+1% \+0%" 10
+shot lens-moved
+check "search for Android apps" search_settings "android"
+check "open the Android apps setup screen" ui press "Android apps setup (optional)"
+check "the setup screen opens" ui read "Setup" 20
+shot native-setup
+adb shell input swipe 540 1700 540 500 300; sleep 1
+shot native-setup-lower
+
 adb shell pm grant $PKG android.permission.CAMERA
 adb shell am force-stop $PKG
 start

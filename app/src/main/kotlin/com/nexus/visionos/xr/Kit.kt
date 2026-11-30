@@ -165,7 +165,7 @@ internal fun Context.discIcon(icon: Int, colours: IntArray, size: Int): Drawable
 }
 
 /** Puts [icon], already given its bounds, in front of a button's text. */
-internal fun Button.leadingIcon(icon: Drawable?) {
+internal fun TextView.leadingIcon(icon: Drawable?) {
     if (icon == null) return
     setCompoundDrawablesRelative(icon, null, null, null)
     compoundDrawablePadding = context.px(10)

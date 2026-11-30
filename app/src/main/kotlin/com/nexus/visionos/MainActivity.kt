@@ -1,5 +1,9 @@
 package com.nexus.visionos
 
+import com.nexus.visionos.xr.Places
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.PickVisualMediaRequest
 import android.content.Intent
 import android.graphics.drawable.Drawable
 import android.os.Bundle
@@ -55,6 +59,20 @@ class MainActivity : ComponentActivity() {
         icons.getOrPut(app.packageName) { runCatching { app.icon() }.getOrNull() ?: return null }
             // Each view gets its own copy, as one app can appear in several lists.
             .let { it.constantState?.newDrawable(resources) ?: it }
+
+    private val photoPicker = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        lifecycleScope.launch {
+            val saved = withContext(Dispatchers.IO) { Places.save(applicationContext, uri) }
+            if (saved) XrSettings(this@MainActivity).apply { scene = Places.PHOTO; passthrough = false }
+            Toast.makeText(this@MainActivity, if (saved) R.string.photo_place_ready else R.string.photo_place_failed, Toast.LENGTH_LONG).show()
+            refresh()
+        }
+    }
+
+    /** A 360° picture of the user's own, used as the place around the windows. */
+    internal fun pickPhotoPlace() =
+        photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
 
     private val back = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() = show(Tab.HOME)
