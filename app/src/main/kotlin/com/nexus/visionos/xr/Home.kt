@@ -13,6 +13,8 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import com.nexus.visionos.R
+import com.nexus.xr.PoseAction
+import com.nexus.xr.InputButton
 import com.nexus.xr.Act
 import com.nexus.xr.AppType
 import com.nexus.xr.Lesson
@@ -204,6 +206,8 @@ internal fun controlCenter(context: Context, shell: Shell): SpatialApp {
                 settings.walkTracking = !settings.walkTracking; shell.settingsChanged()
             }
             tile(R.drawable.ic_ui_fit, R.string.calibrate) { shell.startCalibration() }
+            val locked = shell.windowLocked(AppType.CENTER) == true
+            tile(R.drawable.ic_ui_lock, if (locked) R.string.unlock_window else R.string.lock_window, locked) { shell.toggleWindowLock() }
         }
         line {
             tile(R.drawable.ic_ui_launcher, R.string.app_home) { shell.open(AppType.HOME) }
@@ -344,6 +348,23 @@ internal fun settingsApp(context: Context, shell: Shell): SpatialApp {
         }
         stepper({ named(R.string.web_text_size, "${settings.webTextZoom}%") }, { settings.webTextZoom -= 10 }, { settings.webTextZoom += 10 })
         text(context.getString(R.string.browser_data_note), 11f).alpha = 0.7f
+        for (group in dialGroups(settings)) {
+            heading(group.title)
+            if (group.note != null) text(context.getString(group.note), 11f).alpha = 0.7f
+            for (pair in group.dials.chunked(2)) row(height = context.px(52)) {
+                for (dial in pair) option({ context.getString(dial.title) + ": " + dial.names(context)[dial.selected()] }) {
+                    dial.pick((dial.selected() + 1) % dial.names(context).size)
+                }
+            }
+        }
+        heading(R.string.input_buttons_heading)
+        text(context.getString(R.string.input_buttons_note), 11f).alpha = 0.7f
+        for (pair in InputButton.entries.chunked(2)) row(height = context.px(52)) {
+            for (button in pair) option({
+                context.resources.getStringArray(R.array.input_button_names)[button.ordinal] + ": " +
+                    actionName(context, settings.buttonAction(button))
+            }) { settings.setButtonAction(button, PoseAction.entries[(settings.buttonAction(button).ordinal + 1) % PoseAction.entries.size]) }
+        }
         heading(R.string.section_data)
         /** Destructive choices ask a second time on the same button. */
         fun LinearLayout.careful(label: Int, action: () -> Unit) {
@@ -397,6 +418,7 @@ internal fun settingsApp(context: Context, shell: Shell): SpatialApp {
 internal fun tutorial(context: Context, shell: Shell): SpatialApp {
     val progress = TutorialProgress(shell.settings.tutorialMastered)
     var targetTaps = 0
+    var longPresses = 0
     lateinit var title: TextView
     lateinit var target: android.widget.Button
     lateinit var practice: ScrollView
@@ -410,13 +432,21 @@ internal fun tutorial(context: Context, shell: Shell): SpatialApp {
         Lesson.MOVE -> stats.moves
         Lesson.RESIZE -> stats.resizes
         Lesson.PALM -> stats.palms
+        Lesson.LONG_PRESS -> longPresses
+        Lesson.DISTANCE -> stats.distances
+        Lesson.OPEN_APP -> stats.opens
+        Lesson.MINIMIZE -> stats.minimizes
+        Lesson.CLOSE -> stats.closes
+        Lesson.RECENTER -> stats.recenters
+        Lesson.LOCK -> stats.locks
         null -> 0
     }
     fun show() {
         val lesson = progress.current
         title.text = if (lesson != null) "${progress.number}/${steps.size}  ${steps[lesson.ordinal]}"
         else context.getString(R.string.tutorial_summary, progress.practised.size, steps.size)
-        target.visibility = if (lesson == Lesson.TAP) View.VISIBLE else View.GONE
+        target.visibility = if (lesson == Lesson.TAP || lesson == Lesson.LONG_PRESS) View.VISIBLE else View.GONE
+        target.setText(if (lesson == Lesson.LONG_PRESS) R.string.tutorial_hold_target else R.string.tutorial_target)
         practice.visibility = if (lesson == Lesson.SCROLL) View.VISIBLE else View.INVISIBLE
         practice.scrollTo(0, 0)
         progress.begin(counter())
@@ -424,7 +454,10 @@ internal fun tutorial(context: Context, shell: Shell): SpatialApp {
     }
     val view = context.vertical {
         title = text(size = 17f)
-        row(height = context.px(56)) { target = key(context.getString(R.string.tutorial_target), tint = 0x5AB0FF) { targetTaps++ } }
+        row(height = context.px(56)) {
+            target = key(context.getString(R.string.tutorial_target), tint = 0x5AB0FF) { targetTaps++ }
+            target.setOnLongClickListener { longPresses++; true }
+        }
         practice = context.scrolling { for (i in 1..30) text("•  $i", 18f) }
         addView(FrameLayout(context).apply { addView(practice) }, LinearLayout.LayoutParams(-1, 0, 1f))
         row(height = context.px(56)) {

@@ -245,6 +245,28 @@ internal fun files(context: Context, shell: Shell): SpatialApp {
         show()
     }
 
+    /** Installing happens on the phone screen, where the app is described and Android asks to confirm. */
+    fun offerInstall(item: Item) {
+        leave()
+        body.addView(context.vertical {
+            gravity = Gravity.CENTER_VERTICAL
+            text(item.name, 15f).gravity = Gravity.CENTER
+            text(context.getString(R.string.apk_phone_note), 13f).gravity = Gravity.CENTER
+            row(height = context.px(52)) {
+                key(context.getString(R.string.apk_continue_phone), 1f, 0x5AB0FF) {
+                    val intent = android.content.Intent(context.applicationContext, com.nexus.visionos.nativeapps.NativeAppsActivity::class.java)
+                        .setAction(com.nexus.visionos.nativeapps.ACTION_REVIEW_APK)
+                    // Android does not let a file address leave the app, so an imported file goes by name.
+                    val imported = item.file
+                    if (imported != null) intent.putExtra(com.nexus.visionos.nativeapps.EXTRA_APK_IMPORT, imported.name)
+                    else intent.setData(item.uri).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    runCatching { shell.activity.startActivity(intent) }.onFailure { message(context.getString(R.string.file_unreadable)) }
+                }.tag = HAND_ONLY
+            }
+            row(height = context.px(52)) { key(context.getString(R.string.dismiss)) { list() } }
+        })
+    }
+
     fun open(item: Item) {
         val ending = item.name.substringAfterLast('.', "").lowercase()
         when {
@@ -257,6 +279,7 @@ internal fun files(context: Context, shell: Shell): SpatialApp {
             }
             item.mime == "application/pdf" || ending == "pdf" -> showPdf(item)
             item.mime.startsWith("text/") || item.mime == "application/json" || ending in TEXT_ENDINGS -> showText(item)
+            ending == "apk" -> offerInstall(item)
             else -> message(context.getString(R.string.file_unsupported))
         }
     }

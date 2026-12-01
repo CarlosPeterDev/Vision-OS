@@ -20,6 +20,7 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
+import android.view.inputmethod.InputMethodManager
 import android.webkit.WebView
 import android.widget.AbsListView
 import android.widget.HorizontalScrollView
@@ -36,6 +37,8 @@ import com.nexus.xr.TouchAction
 class SpatialApp(val view: View, val dispose: () -> Unit = {}) {
     /** Carries out a spoken action the app understands. Returns false when it does not apply. */
     var command: ((Act) -> Boolean)? = null
+    /** Looks for words inside what the app is showing. Null when the app has no such search. */
+    var find: ((String) -> Boolean)? = null
     /** Saves anything that must survive the app being closed by the system. */
     var flush: () -> Unit = {}
     /** Handles Android Back inside the app, such as leaving full screen. */
@@ -108,6 +111,7 @@ class SpatialSurface(
         val window = Presentation(activity, on.display, android.R.style.Theme_DeviceDefault_NoActionBar)
         window.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         window.window?.addFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED)
+        window.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
         window.setCancelable(false)
         window.setContentView(content(window.context))
         window.show()
@@ -168,7 +172,18 @@ class SpatialSurface(
         if (action == TouchAction.UP || action == TouchAction.CANCEL) {
             pressed = null
             show(null)
+            keepPhoneKeyboardAway()
         }
+    }
+
+    /**
+     * A web page's text field can ask for the phone's keyboard, which would cover the headset view.
+     * It is put away again at once; typing comes from the spatial keyboard.
+     */
+    private fun keepPhoneKeyboardAway() {
+        val target = root ?: return
+        val keyboard = target.context.getSystemService(InputMethodManager::class.java) ?: return
+        for (delay in longArrayOf(30, 250, 700)) target.postDelayed({ keyboard.hideSoftInputFromWindow(target.windowToken, 0) }, delay)
     }
 
     private fun deliver(event: PressEvent, now: Long) {
@@ -327,6 +342,8 @@ class SpatialSurface(
 
     fun command(act: Act): Boolean = app?.command?.invoke(act) == true
 
+    fun find(text: String): Boolean = app?.find?.invoke(text) == true
+
     fun flush() { app?.flush?.invoke() }
 
     fun back(): Boolean = app?.back?.invoke() == true
@@ -357,9 +374,9 @@ class SpatialSurface(
     }
 
     /** Scrolls by a share of the window height; [toEnd] jumps to the top or bottom instead. */
-    fun scroll(direction: Int, toEnd: Boolean = false): Boolean {
+    fun scroll(direction: Int, toEnd: Boolean = false, share: Float = 0.7f): Boolean {
         val view = scroller() ?: return false
-        val amount = direction * (view.height * 0.7f).toInt()
+        val amount = direction * (view.height * share).toInt()
         when (view) {
             is WebView -> if (toEnd) { if (direction < 0) view.pageUp(true) else view.pageDown(true) }
             else view.flingScroll(0, amount * 3)

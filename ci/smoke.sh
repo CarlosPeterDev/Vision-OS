@@ -88,6 +88,23 @@ sleep 1
 adb exec-out screencap -p > smoke/headset-fitted.png
 if [ "$(adb logcat -d -s NexusXR | grep -c 'Command Do done')" -ge 5 ]; then echo "PASS: headset screens moved by voice"; else echo "FAIL: headset fit commands"; fail=1; fi
 adb logcat -d > smoke/logcat-headset.txt
+# What voice hears is written at the bottom left of each eye.
+adb shell am force-stop $PKG
+adb logcat -c
+adb shell "am start -W -n $PKG/.xr.XrActivity --ez fixedHead true --ez fresh true --ez headset true --es say 'open notes'"
+if wait_for "Caption shown at BOTTOM_LEFT" 90; then sleep 1; adb exec-out screencap -p > smoke/headset-captions.png; fi
+adb logcat -d >> smoke/logcat-headset.txt
+# A locked window refuses to change, and the browser can look inside a page.
+adb shell am force-stop $PKG
+adb logcat -c
+adb shell "am start -W -n $PKG/.xr.XrActivity --ez fixedHead true --ez fresh true --es say 'open notes|lock window|bigger'"
+if wait_for "Command Do not possible" 100; then sleep 3; adb exec-out screencap -p > smoke/window-locked.png; fi
+adb logcat -d >> smoke/logcat-headset.txt
+adb shell am force-stop $PKG
+adb logcat -c
+adb shell "am start -W -n $PKG/.xr.XrActivity --ez fixedHead true --ez fresh true --es say 'open browser|find in page search'"
+if wait_for "Command Find done" 100; then sleep 8; adb exec-out screencap -p > smoke/browser-find.png; fi
+adb logcat -d >> smoke/logcat-headset.txt
 # Finger fitting through real screen touches: the button in the Screen fit window, a drag on each
 # half, then a double tap. Button position is for the window centred on a 2400x1080 panel.
 adb shell am force-stop $PKG
@@ -284,7 +301,7 @@ adb shell am start -W -n $PKG/.MainActivity; sleep 8
 adb exec-out screencap -p > smoke/start-screen.png
 adb logcat -d > smoke/logcat-last.txt
 # Screens to look at in the job log, where the artifact cannot be fetched.
-for shot in spatial-home home-library home-library-all home-library-scrolled taskbar voice-all-apps camera-retrying camera-back app-center control-places control-exit-asked restored; do
+for shot in headset-captions headset-fitted window-locked browser-find app-browser app-settings spatial-home home-library home-library-all home-library-scrolled taskbar voice-all-apps camera-retrying camera-back app-center control-places control-exit-asked restored; do
   [ -f smoke/$shot.png ] && echo "IMG smoke/$shot.png $(base64 -w0 smoke/$shot.png)"
 done
 cat smoke/logcat-capture.txt smoke/logcat-voice.txt smoke/logcat-headset.txt smoke/logcat-batch2.txt smoke/logcat-last.txt > smoke/logcat.txt

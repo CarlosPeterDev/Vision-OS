@@ -33,7 +33,9 @@ data class SpatialWindow(
     /** A slide in the room without turning, left by dragging one corner while the other stays put. */
     val nudge: Vec3 = Vec3(0f, 0f, 0f),
     /** The distance at which [scale] is the true size; the window then looks as big from nearer or farther. Zero: fixed size. */
-    val sizeAt: Float = 0f
+    val sizeAt: Float = 0f,
+    /** Stays where it is: no dragging, resizing or moving, and tidying up leaves it alone. It can still be used and closed. */
+    val locked: Boolean = false
 ) {
     /** How much the window grows or shrinks to make up for its distance. */
     val follow get() = if (sizeAt > 0f) (distance / sizeAt).coerceIn(MIN_FOLLOW, MAX_FOLLOW) else 1f
@@ -222,7 +224,8 @@ object LayoutCodec {
             val window = SpatialWindow(
                 0, app, headYaw + n[0], (headPitch + n[1]).coerceIn(-1.1f, 1.1f), n[2].coerceIn(0.9f, 3.5f),
                 side(p.getOrNull(6)), side(p.getOrNull(7)),
-                n[3].coerceIn(SpatialWindow.MIN_SCALE, SpatialWindow.MAX_SCALE), curved = p[5] == "true",
+                n[3].coerceIn(SpatialWindow.MIN_SCALE, SpatialWindow.MAX_SCALE), curved = p[5].substringBefore('+') == "true",
+                locked = p[5].endsWith(LOCK),
                 minimized = p.getOrNull(9) == "true",
                 sizeAt = p.getOrNull(8)?.toFloatOrNull()?.takeIf { it.isFinite() && it > 0f }?.coerceIn(0.3f, 10f) ?: 0f
             )
@@ -233,9 +236,11 @@ object LayoutCodec {
     private fun entry(window: SpatialWindow, headYaw: Float, headPitch: Float): String {
         val it = flatten(window)
         val yaw = atan2(sin(it.yaw - headYaw), cos(it.yaw - headYaw))
-        return "${it.app.name},$yaw,${it.pitch - headPitch},${it.distance},${it.scale},${it.curved},${it.width},${it.height},${it.sizeAt}"
+        val flags = it.curved.toString() + if (it.locked) LOCK else ""
+        return "${it.app.name},$yaw,${it.pitch - headPitch},${it.distance},${it.scale},$flags,${it.width},${it.height},${it.sizeAt}"
     }
 
+    private const val LOCK = "+lock"
     private val PACKAGE = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+")
 
     /** A slid window is saved as where it is from its anchor, since only angles and distance are stored. */
@@ -428,7 +433,7 @@ class WindowManager(
             width = if (want.width > 0f) want.width else window.width,
             height = if (want.height > 0f) want.height else window.height,
             scale = want.scale, curved = want.curved, minimized = false, anchor = viewer,
-            nudge = ORIGIN, sizeAt = want.sizeAt
+            nudge = ORIGIN, sizeAt = want.sizeAt, locked = want.locked
         )
     )
 
@@ -457,6 +462,12 @@ class WindowManager(
      */
     fun bringForward(id: Int, headYaw: Float, headPitch: Float, distance: Float = 1.45f) {
         val window = get(id) ?: return
+        // A locked window is only brought into use; it stays where it was put.
+        if (window.locked) {
+            replace(window.copy(minimized = false))
+            focus(id)
+            return
+        }
         val nearest = nearestDistance(except = id) ?: distance
         replace(
             window.copy(
@@ -471,7 +482,7 @@ class WindowManager(
     fun raise(id: Int) {
         val window = get(id) ?: return
         val nearest = nearestDistance(except = id) ?: window.distance
-        replace(window.copy(distance = minOf(window.distance, nearest).coerceAtLeast(0.9f)))
+        if (!window.locked) replace(window.copy(distance = minOf(window.distance, nearest).coerceAtLeast(0.9f)))
         focus(id)
     }
 
@@ -487,7 +498,7 @@ class WindowManager(
     /** Lays visible windows side by side around [headYaw]. */
     fun arrange(headYaw: Float, headPitch: Float = 0f) {
         val eye = headPitch.coerceIn(-0.7f, 0.7f)
-        val visible = items.filter { !it.minimized && !it.app.isFixture }
+        val visible = items.filter { !it.minimized && !it.app.isFixture && !it.locked }
         visible.forEachIndexed { i, w ->
             val slot = if (i % 2 == 0) i / 2 else -(i + 1) / 2
             replace(

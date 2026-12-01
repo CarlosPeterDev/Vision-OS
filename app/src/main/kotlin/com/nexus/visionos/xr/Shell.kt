@@ -18,6 +18,12 @@ class Stats {
     var moves = 0
     var resizes = 0
     var palms = 0
+    var distances = 0
+    var opens = 0
+    var minimizes = 0
+    var closes = 0
+    var recenters = 0
+    var locks = 0
 }
 
 /** What the phone is doing right now, for the on-phone test. */
@@ -45,6 +51,10 @@ interface Shell {
     fun answerAppRequest(packageName: String?)
     /** The setup screen is on the phone itself, not in the headset view. */
     fun openNativeSetup()
+    /** Locks the window in use where it is, or lets it go again. */
+    fun toggleWindowLock()
+    /** Whether the window in use, other than [except], is locked; null when there is none. */
+    fun windowLocked(except: AppType): Boolean?
     fun nativeKeyboard()
     fun openUrl(url: String)
     fun pendingUrl(): String?

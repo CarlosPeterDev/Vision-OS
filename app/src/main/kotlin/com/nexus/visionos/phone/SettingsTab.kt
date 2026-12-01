@@ -15,19 +15,45 @@ import com.nexus.visionos.R
 import com.nexus.visionos.SettingsActivity
 import com.nexus.visionos.VoiceActivity
 import com.nexus.visionos.xr.BrowserData
+import com.nexus.visionos.xr.Dial
+import com.nexus.visionos.xr.dialGroups
 import com.nexus.visionos.xr.Places
 import com.nexus.visionos.xr.XrSettings
 import com.nexus.visionos.xr.actionName
 import com.nexus.visionos.xr.poseName
 import com.nexus.visionos.xr.searchEngineName
 import com.nexus.xr.HandPose
+import com.nexus.xr.InputButton
 import com.nexus.xr.PoseAction
+import com.nexus.xr.Shortcuts
 import com.nexus.xr.TextSearch
 import kotlin.math.abs
 
 /** [name] replaces the title where it is not a fixed string, such as a hand shape's name. */
 private class Item(val title: Int, val detail: Int? = null, val name: String? = null, val add: LinearLayout.(String, String?) -> Unit)
-private class Category(val title: Int, val items: List<Item>)
+/** [reset] names the settings that "reset this section" puts back; empty when there is nothing safe to reset. */
+private class Category(val title: Int, val items: List<Item>, val reset: List<String> = emptyList(), val note: Int? = null)
+
+private fun MainActivity.dialItem(dial: Dial) =
+    choice(dial.title, { dial.names(this) }, dial.selected) { dial.pick(it) }
+
+/** The settings each section can put back. Lists of the person's own things are never among them. */
+private val LOOK_KEYS = listOf("passthrough", "scene", "dim", "quality", "walkTracking", "occlusion")
+private val HEADSET_KEYS = listOf(
+    "fitGap", "fitWidth", "fitHeight", "fitLeftX", "fitLeftY", "fitRightX", "fitRightY", "cameraTurns", "ipd", "distortion", "lensZoom"
+)
+private val WINDOW_KEYS = listOf(
+    "windowDistance", "textScale", "freeResize", "keepApparentSize", "reduceMotion", "restoreLayout", "showStatus", "showDock", "cursorSize"
+)
+private val INPUT_KEYS = listOf(
+    "lookAndPinch", "poke", "handChoice", "smoothing", "longPressMs", "showHands", "palmShortcuts", "airInput", "swapHandSides",
+    "pressRatio", "releaseRatio"
+)
+private val SOUND_KEYS = listOf("sounds", "spatialSound", "haptics")
+private val VOICE_KEYS = listOf("voiceAutoStart", "voiceOfflineOnly", "wakeWord", "voiceAi", "voiceLanguage", "conversation")
+private val BROWSER_KEYS = listOf(
+    "saveHistory", "restoreTabs", "desktopSites", "thirdPartyCookies", "searchEngine", "webTextZoom", "homePage"
+)
 
 private fun MainActivity.flag(title: Int, detail: Int?, read: () -> Boolean, write: (Boolean) -> Unit) =
     Item(title, detail) { name, about -> toggle(name, about, read()) { write(it) } }
@@ -87,6 +113,20 @@ private fun MainActivity.erase(title: Int, detail: Int, action: () -> Unit) =
 private fun <T : Number> nearest(values: List<T>, value: T) =
     values.indices.minByOrNull { abs(values[it].toFloat() - value.toFloat()) } ?: 0
 
+/** A shortcut and what it does, with a note when something else does the same. */
+private fun LinearLayout.shortcutRow(name: String, now: PoseAction, also: List<String>, pick: (PoseAction) -> Unit) {
+    val activity = context as MainActivity
+    val actions = PoseAction.entries.map { actionName(activity, it) }
+    val detail = actions[now.ordinal] + if (also.isEmpty()) "" else "  ·  " + activity.getString(R.string.shortcut_also, also.joinToString("، "))
+    row(name, detail) {
+        AlertDialog.Builder(activity).setTitle(name)
+            .setSingleChoiceItems(actions.toTypedArray(), now.ordinal) { dialog, i ->
+                pick(PoseAction.entries[i]); dialog.dismiss(); activity.refresh()
+            }
+            .show()
+    }
+}
+
 private fun MainActivity.categories(): List<Category> {
     val xr = XrSettings(this)
     val distances = listOf(1.3f, 1.75f, 2.3f)
@@ -108,11 +148,11 @@ private fun MainActivity.categories(): List<Category> {
             link(R.string.photo_place, R.string.set_photo_note) { pickPhotoPlace() },
             flag(R.string.walk_mode, R.string.walk_safety, { xr.walkTracking }) { xr.walkTracking = it },
             flag(R.string.occlusion, R.string.set_occlusion_note, { xr.occlusion }) { xr.occlusion = it }
-        )),
+        ), LOOK_KEYS),
         Category(R.string.section_headset, listOf(
             link(R.string.lens_title, R.string.lens_note) { activity(LensActivity::class.java) },
             choice(R.string.set_camera_turn, { (0..3).map { "${it * 90}°" } }, { xr.cameraTurns }) { xr.cameraTurns = it }
-        )),
+        ), HEADSET_KEYS),
         Category(R.string.set_windows, listOf(
             choice(R.string.set_distance, { strings(R.array.set_distances) }, { nearest(distances, xr.windowDistance) }) { xr.windowDistance = distances[it] },
             choice(R.string.set_text_size, { textSizes.map { "${(it * 100).toInt()}%" } }, { nearest(textSizes, xr.textScale) }) { xr.textScale = textSizes[it] },
@@ -125,7 +165,7 @@ private fun MainActivity.categories(): List<Category> {
             choice(R.string.cursor_size, { pointers.map { "${(it * 100).toInt()}%" } }, { nearest(pointers, xr.cursorSize) }) {
                 xr.cursorSize = pointers[it]
             }
-        )),
+        ), WINDOW_KEYS),
         Category(R.string.set_input, listOf(
             flag(R.string.set_look_pinch, R.string.set_look_pinch_note, { xr.lookAndPinch }) { xr.lookAndPinch = it },
             flag(R.string.set_poke, R.string.set_poke_note, { xr.poke }) { xr.poke = it },
@@ -141,16 +181,30 @@ private fun MainActivity.categories(): List<Category> {
                 xr.pressRatio = pinches[it]
                 xr.releaseRatio = pinches[it] + 0.15f
             }
-        )),
+        ), INPUT_KEYS),
         Category(R.string.pose_heading, HandPose.entries.map { pose ->
-            choice(R.string.pose_heading, { PoseAction.entries.map { actionName(this, it) } },
-                { xr.poseAction(pose).ordinal }, label = poseName(this, pose)) { xr.setPoseAction(pose, PoseAction.entries[it]) }
-        }),
+            val also = Shortcuts.alsoOn(xr.poseAction(pose), HandPose.entries.associateWith { xr.poseAction(it) }, pose)
+            Item(
+                R.string.pose_heading, name = poseName(this, pose)
+            ) { name, _ ->
+                shortcutRow(name, xr.poseAction(pose), also.map { poseName(context, it) }) { xr.setPoseAction(pose, it) }
+            }
+        }, HandPose.entries.map { "pose_" + it.name }, R.string.pose_help),
+        Category(R.string.input_buttons_heading, InputButton.entries.map { button ->
+            val names = resources.getStringArray(R.array.input_button_names)
+            val also = Shortcuts.alsoOn(xr.buttonAction(button), InputButton.entries.associateWith { xr.buttonAction(it) }, button)
+            Item(R.string.input_buttons_heading, name = names[button.ordinal]) { name, _ ->
+                shortcutRow(name, xr.buttonAction(button), also.map { names[it.ordinal] }) { xr.setButtonAction(button, it) }
+            }
+        }, InputButton.entries.map { "button_" + it.name }, R.string.input_buttons_note)
+    ) + dialGroups(xr).map { group ->
+        Category(group.title, group.dials.map { dialItem(it) }, group.dials.map { it.key }, group.note)
+    } + listOf(
         Category(R.string.set_sound, listOf(
             flag(R.string.set_sounds, null, { xr.sounds }) { xr.sounds = it },
             flag(R.string.set_spatial_sound, R.string.set_spatial_sound_note, { xr.spatialSound }) { xr.spatialSound = it },
             flag(R.string.set_haptics, null, { xr.haptics }) { xr.haptics = it }
-        )),
+        ), SOUND_KEYS),
         Category(R.string.set_voice, listOf(
             link(R.string.set_voice_assistant, R.string.set_voice_assistant_note) { activity(VoiceActivity::class.java) },
             link(R.string.voice_settings, R.string.set_voice_keys_note) { activity(SettingsActivity::class.java) },
@@ -160,9 +214,8 @@ private fun MainActivity.categories(): List<Category> {
             flag(R.string.set_voice_ai, R.string.set_voice_ai_note, { xr.voiceAi }) { xr.voiceAi = it },
             choice(R.string.set_voice_language, { strings(R.array.voice_languages) }, { xr.voiceLanguage }) { xr.voiceLanguage = it },
             flag(R.string.conversation_mode, R.string.set_conversation_note, { xr.conversation }) { xr.conversation = it },
-            typed(R.string.routines_title, R.string.routines_help, 5,
-                { xr.routines.ifBlank { getString(R.string.routines_example) } }) { xr.routines = it }
-        )),
+            link(R.string.routines_title, R.string.routines_editor_note) { activity(ShortcutsActivity::class.java) }
+        ), VOICE_KEYS),
         Category(R.string.app_browser, listOf(
             flag(R.string.set_history, null, { xr.saveHistory }) { xr.saveHistory = it },
             flag(R.string.set_tabs, null, { xr.restoreTabs }) { xr.restoreTabs = it },
@@ -173,7 +226,7 @@ private fun MainActivity.categories(): List<Category> {
                 xr.webTextZoom = webSizes[it]
             },
             typed(R.string.set_home_page, R.string.set_home_page_note, 1, { xr.homePage }) { xr.homePage = it }
-        )),
+        ), BROWSER_KEYS),
         Category(R.string.set_apps, listOf(
             link(R.string.native_open_setup, R.string.home_native_optional) { openNativeSetup() },
             typed(R.string.set_weather_city, R.string.set_weather_note, 1, { xr.weatherCity }) { xr.weatherCity = it }
@@ -224,8 +277,20 @@ private fun MainActivity.fillSettings(into: LinearLayout) {
         shown += matching.size
         into.card {
             section(heading)
-            if (category.title == R.string.pose_heading) body(getString(R.string.pose_help), size = 13f)
+            category.note?.let { body(getString(it), size = 13f) }
             matching.forEach { item -> item.add(this, item.name ?: getString(item.title), item.detail?.let(::getString)) }
+            // Only under a whole section, not under search results that show part of one.
+            if (settingQuery.isBlank() && category.reset.isNotEmpty()) pill(getString(R.string.reset_section)) {
+                AlertDialog.Builder(this@fillSettings)
+                    .setTitle(getString(R.string.reset_section))
+                    .setMessage(getString(R.string.reset_section_ask, heading))
+                    .setPositiveButton(R.string.reset_section) { _, _ ->
+                        XrSettings(this@fillSettings).resetOnly(category.reset)
+                        refresh()
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+            }
         }
     }
     if (shown == 0) into.body(getString(R.string.set_nothing))

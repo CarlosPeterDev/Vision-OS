@@ -213,7 +213,7 @@ object Shaders {
     """
     /** The pointer: a ring that fills while pinched, with an arc showing a hold towards a long press. */
     const val RING = ES + PRECISION + """
-        uniform float uFill; uniform float uProgress; in vec2 vUv; out vec4 color;
+        uniform float uFill; uniform float uProgress; uniform vec3 uColour; in vec2 vUv; out vec4 color;
         void main() {
             vec2 p = (vUv - 0.5) * 2.0;
             float r = length(p);
@@ -223,7 +223,7 @@ object Shaders {
             float turn = fract(atan(p.x, p.y) / 6.28318 + 1.0);
             float arc = smoothstep(0.84, 0.87, r) * (1.0 - smoothstep(0.96, 0.99, r)) * step(turn, uProgress) * step(0.02, uProgress);
             float total = max(max(a, halo), arc);
-            color = vec4(vec3(a) + arc * vec3(0.35, 0.75, 1.0), total);
+            color = vec4(uColour * a + arc * vec3(0.35, 0.75, 1.0), total);
         }
     """
     /** Barrel pre-distortion with adjustable lens centre and zoom, plus an alignment grid. */

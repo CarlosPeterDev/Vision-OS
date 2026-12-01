@@ -80,6 +80,7 @@ shot apps-favourite
 
 check "open Learn" ui button "Learn"
 check "help is listed" ui read "Getting started" 15
+check "help is grouped by subject" ui read "Basics and controls" 10
 shot learn
 check "open a help topic" ui press "Getting started"
 shot learn-open
@@ -123,6 +124,21 @@ check "the gap grew" ui read "Gap \+1% · left \+0% \+0% · right \+1% \+0%" 10
 shot lens-moved
 adb shell input swipe 540 1700 540 500 300; sleep 1
 shot lens-lower
+# The shortcut editor: make one from the list of commands, without typing the saved format.
+check "search for the voice shortcuts" search_settings "spoken"
+check "open the shortcut editor" ui press "My voice shortcuts"
+check "the editor opens" ui button "New shortcut"
+check "name box" ui tap "What you will say"
+adb shell input text "myday"; sleep 2
+adb shell input keyevent KEYCODE_ESCAPE; sleep 2
+check "add a step" ui button "Add a step"
+check "the commands are offered" ui press "open browser" 30
+sleep 2
+shot shortcut-editor
+check "save the shortcut" ui button "Save"
+check "the new shortcut is listed" ui read "myday" 15
+shot shortcuts-list
+
 check "search for Android apps" search_settings "android"
 check "open the Android apps setup screen" ui press "Android apps setup (optional)"
 check "the setup screen opens" ui read "Setup" 20

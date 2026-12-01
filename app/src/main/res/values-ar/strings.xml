@@ -182,8 +182,7 @@
         <item>اضم جوه القائمة اللي تحت وحرك إيدك علشان تعمل scroll.</item>
         <item>اضم على الشريط اللي تحت النافذة وحركها.</item>
         <item>اضم على أي ركن من الركنين اللي تحت واسحب علشان تغير الحجم.</item>
-        <item>ثبت كف مفتوح: ظهر الإيد يفتح الرئيسية، وكف الإيد ناحية وشك يفتح مركز التحكم.</item>
-    </string-array>
+        <item>ثبت كف مفتوح: ظهر الإيد يفتح الرئيسية، وكف الإيد ناحية وشك يفتح مركز التحكم.</item><item>خلي صوابعك مضمومة ثابتة على الزرار اللي تحت لحد ما تتحسب ضغطة طويلة.</item><item>اضغط − أو + تحت أي نافذة علشان تبعدها أو تقربها.</item><item>افتح تطبيق تاني من الرئيسية، أو قول «افتح الملاحظات».</item><item>صغّر نافذة بالسهم اللي تحتها. شريط المهام بيرجعها.</item><item>اقفل نافذة بعلامة × اللي تحتها. بس مش دي!</item><item>بص قدامك ووسّط العرض من مركز التحكم، أو قول «وسط العرض».</item><item>ثبّت نافذة في مكانها: افتح مركز التحكم واضغط تثبيت النافذة، أو قول «ثبت النافذه».</item></string-array>
     <string name="dismiss">إغلاق</string>
     <string name="download">تنزيل</string>
     <string name="download_question">تنزل \u201c%1$s\u201d من %2$s؟</string>
@@ -410,7 +409,7 @@
     <string name="crash_delete">مسح</string>
     <string name="event_time_passed">الوقت ده عدّى خلاص، فمش هيجيلك تذكير. الموعد اتحفظ في التقويم.</string>
     <string-array name="pose_names"><item>صباعين (V)</item><item>تلات صوابع</item><item>الإبهام لفوق</item><item>السبابة والخنصر</item><item>الإبهام والخنصر</item><item>أربع صوابع</item><item>الإبهام والسبابة والخنصر</item></string-array>
-    <string-array name="pose_actions"><item>مقفول</item><item>الكيبورد</item><item>تصوير صورة</item><item>ترتيب النوافذ</item><item>توسيط</item><item>التحكم بالصوت</item><item>المكان التالي</item><item>قفل النافذة</item><item>لف لتحت</item><item>لف لفوق</item><item>رجوع</item><item>تشغيل الفيديو</item><item>إيقاف الفيديو</item><item>وضع النظارة</item><item>الرئيسية</item><item>كل التطبيقات</item><item>مركز التحكم</item><item>تطبيقات أندرويد</item><item>المتصفح</item><item>تصغير النافذة</item><item>تصغير الكل</item><item>إظهار كل النوافذ</item><item>النافذة التالية</item><item>وضع السينما</item><item>رفع الصوت</item><item>خفض الصوت</item><item>كتم الصوت</item><item>لف شمال</item><item>لف يمين</item></string-array>
+    <string-array name="pose_actions"><item>مقفول</item><item>الكيبورد</item><item>تصوير صورة</item><item>ترتيب النوافذ</item><item>توسيط</item><item>التحكم بالصوت</item><item>المكان التالي</item><item>قفل النافذة</item><item>لف لتحت</item><item>لف لفوق</item><item>رجوع</item><item>تشغيل الفيديو</item><item>إيقاف الفيديو</item><item>وضع النظارة</item><item>الرئيسية</item><item>كل التطبيقات</item><item>مركز التحكم</item><item>تطبيقات أندرويد</item><item>المتصفح</item><item>تصغير النافذة</item><item>تصغير الكل</item><item>إظهار كل النوافذ</item><item>النافذة التالية</item><item>وضع السينما</item><item>رفع الصوت</item><item>خفض الصوت</item><item>كتم الصوت</item><item>لف شمال</item><item>لف يمين</item><item>تثبيت النافذة</item></string-array>
     <string name="six_dof">6DoF: الموقع والاتجاه</string>
     <string name="walk_mode">وضع المشي (6DoF)</string>
     <string name="heat_adapt">تخفيف عند السخونة</string>

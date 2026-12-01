@@ -20,6 +20,8 @@ enum class Act(val group: String, vararg val phrases: String) {
     MOVE_DOWN("windows", "move down", "move window down", "حرك تحت", "نزلها"),
     BRING_HERE("windows", "bring here", "bring it here", "come here", "هاتها هنا", "تعالي هنا"),
     NEXT_WINDOW("windows", "next window", "switch window", "النافذه التاليه", "بدل النافذه"),
+    LOCK_WINDOW("windows", "lock window", "lock this", "lock this window", "ثبت النافذه", "ثبت دي"),
+    UNLOCK_WINDOW("windows", "unlock window", "unlock this", "unlock this window", "فك النافذه", "فك دي"),
     SAVE_LAYOUT("windows", "save layout", "احفظ الترتيب"),
     RESTORE_LAYOUT("windows", "restore layout", "load layout", "رجع الترتيب"),
     SHOW_DESKTOP("windows", "show desktop", "minimize all", "minimize all windows", "hide all windows", "صغر الكل", "اظهر سطح المكتب"),
@@ -65,6 +67,9 @@ enum class Act(val group: String, vararg val phrases: String) {
     BOOKMARK("browser", "bookmark", "bookmark this page", "save page", "احفظ الصفحه", "ضيفها للمفضله"),
     SHOW_BOOKMARKS("browser", "show bookmarks", "bookmarks", "المفضله", "اعرض المفضله"),
     SHOW_HISTORY("browser", "show history", "history", "السجل", "اعرض السجل"),
+    SHOW_DOWNLOADS("browser", "show downloads", "downloads", "التنزيلات", "اعرض التنزيلات"),
+    CLOSE_FIND("browser", "close find", "stop finding", "اقفل البحث في الصفحه"),
+    FIND_NEXT("browser", "find next", "next result", "النتيجه التاليه"),
     ZOOM_IN("browser", "zoom in", "كبر الصفحه", "زوم ان"),
     ZOOM_OUT("browser", "zoom out", "صغر الصفحه", "زوم اوت"),
     HOME_PAGE("browser", "home page", "الصفحه الرئيسيه"),
@@ -120,6 +125,8 @@ sealed interface VoiceCommand {
     data class Type(val text: String) : VoiceCommand
     data class Search(val query: String) : VoiceCommand
     data class GoTo(val address: String) : VoiceCommand
+    /** Looks for the words inside the web page that is open. */
+    data class Find(val text: String) : VoiceCommand
     data class ClickLabel(val label: String) : VoiceCommand
     data class Timer(val minutes: Int) : VoiceCommand
     data class AddTask(val text: String) : VoiceCommand
@@ -291,7 +298,7 @@ class VoiceCommands(private val confirmWindowMs: Long = 20_000) {
             fun add(command: VoiceCommand, vararg phrases: String) = phrases.forEach { put(normalize(it), command) }
             add(VoiceCommand.CloseAll, "close all", "close all windows", "close everything", "اقفل كل حاجه", "اقفل الكل", "اغلق الكل", "اقفل كل النوافذ")
             add(VoiceCommand.Exit, "exit", "exit spatial mode", "quit", "اخرج", "خروج", "اطلع بره")
-            add(VoiceCommand.Recenter, "recenter", "re center", "center view", "وسط العرض", "ظبط المنتصف")
+            add(VoiceCommand.Recenter, "recenter", "recentre", "re center", "center view", "وسط العرض", "ظبط المنتصف")
             add(VoiceCommand.Arrange, "arrange", "arrange windows", "رتب", "رتب النوافذ", "رتب الشبابيك")
             add(VoiceCommand.Cinema, "cinema", "cinema mode", "وضع السينما", "سينما")
             add(VoiceCommand.Photo, "take photo", "take a photo", "screenshot", "take screenshot", "صور", "خد صوره", "صور الشاشه")
@@ -309,6 +316,7 @@ class VoiceCommands(private val confirmWindowMs: Long = 20_000) {
                 prefixes.forEach { add(normalize(it).split(' ') to build) }
             add({ VoiceCommand.Type(it) }, "type", "write", "اكتب")
             add({ VoiceCommand.Search(it) }, "search for", "search", "google", "ابحث عن", "ابحث علي", "دور علي", "ابحث", "سيرش علي")
+            add({ VoiceCommand.Find(it) }, "find in page", "find on page", "find", "دور في الصفحه", "ابحث في الصفحه")
             add({ VoiceCommand.GoTo(it) }, "go to", "visit", "open website", "افتح موقع", "روح علي موقع", "روح لموقع", "ادخل علي")
             add({ VoiceCommand.ClickLabel(it) }, "click on", "click", "tap on", "press on", "اضغط علي", "دوس علي")
             add({ VoiceCommand.AddTask(it) }, "add task", "new task", "ضيف مهمه", "مهمه جديده")

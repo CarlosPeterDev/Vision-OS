@@ -1,7 +1,7 @@
 package com.nexus.xr
 
 /** What a tutorial lesson accepts as proof. Each lesson watches only its own action. */
-enum class Lesson { TAP, SCROLL, MOVE, RESIZE, PALM }
+enum class Lesson { TAP, SCROLL, MOVE, RESIZE, PALM, LONG_PRESS, DISTANCE, OPEN_APP, MINIMIZE, CLOSE, RECENTER, LOCK }
 
 /**
  * Steps through the lessons. A lesson is practised only when its own action happens while it is

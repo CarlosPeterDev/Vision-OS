@@ -31,7 +31,20 @@ import kotlin.math.tan
 class CursorMark(val position: Vec3, val pinched: Boolean, val progress: Float = 0f)
 
 /** [height] runs from -1, the bottom of the view, to 1, the top. */
-data class SceneMessage(val text: String, val tint: Int, val height: Float)
+/** White, blue, green, yellow, pink: the pointer colours offered in settings. */
+private val CURSOR_COLOURS = arrayOf(
+    floatArrayOf(1f, 1f, 1f), floatArrayOf(0.55f, 0.8f, 1f), floatArrayOf(0.45f, 1f, 0.65f),
+    floatArrayOf(1f, 0.9f, 0.35f), floatArrayOf(1f, 0.55f, 0.85f)
+)
+
+/**
+ * A head-locked line of text. With a [spot] it sits in that corner of each lens's own picture,
+ * as the listening caption does; otherwise it is centred at [height].
+ */
+data class SceneMessage(
+    val text: String, val tint: Int, val height: Float,
+    val scale: Float = 1f, val spot: CaptionSpot? = null, val inset: Float = 0f, val lines: Int = 4
+)
 
 /** Immutable description of one frame, built on the main thread. */
 class Scene(
@@ -67,6 +80,8 @@ class Scene(
     val messages: List<SceneMessage> = emptyList(),
     val lensZoom: Float = 1f,
     val cursorScale: Float = 1f,
+    /** Index into [CURSOR_COLOURS]. */
+    val cursorColour: Int = 0,
     val lensGrid: Boolean = false,
     /** Set by walk-around tracking, whose camera picture has its own field of view; 0 otherwise. */
     val trackedFov: Float = 0f
@@ -512,7 +527,7 @@ class XrRenderer(
         drawHands(s)
 
         if (s.intro < 1f) drawIntro(s)
-        drawMessages(s, q, aspect)
+        drawMessages(s, q, aspect, eyeOffset)
 
         for (cursor in s.cursors) {
             // A billboard facing the viewer, so both eyes see the cursor at the same 3D point.
@@ -523,6 +538,8 @@ class XrRenderer(
             ringProgram.use()
             ringProgram.set("uFill", if (cursor.pinched) 1f else 0f)
             ringProgram.set("uProgress", cursor.progress)
+            val colour = CURSOR_COLOURS[s.cursorColour.coerceIn(CURSOR_COLOURS.indices)]
+            ringProgram.set("uColour", colour[0], colour[1], colour[2])
             putQuad(p - right * size - up * size, p + right * size - up * size, p - right * size + up * size, p + right * size + up * size)
             submitQuad(ringProgram)
         }
@@ -539,17 +556,29 @@ class XrRenderer(
     }
 
     /** Head-locked panels a little over a metre away, drawn once for each eye. */
-    private fun drawMessages(s: Scene, q: Quat, aspect: Float) {
+    private fun drawMessages(s: Scene, q: Quat, aspect: Float, eyeOffset: Float) {
         if (s.messages.isEmpty()) return
         val distance = 1.2f
         val halfHeight = tan(Math.toRadians(viewFov(s, aspect) / 2.0)).toFloat() * distance
         val metresPerPixel = halfHeight * aspect * 2 * MESSAGE_SHARE / MESSAGE_PIXELS
         for (message in s.messages) {
             val label = labels.getOrPut(message) { label(message) }
-            val halfW = label.width * metresPerPixel / 2
-            val halfH = label.height * metresPerPixel / 2
-            val y = message.height * halfHeight
-            fun corner(x: Float, dy: Float) = headAt + q.rotate(Vec3(x, y + dy, -distance))
+            val halfW = label.width * metresPerPixel * message.scale / 2
+            val halfH = label.height * metresPerPixel * message.scale / 2
+            var x = 0f
+            var y = message.height * halfHeight
+            val spot = message.spot
+            if (spot != null) {
+                val bent = s.stereo
+                val (cx, cy) = Captions.centre(
+                    aspect, halfW / halfHeight, halfH / halfHeight, spot, message.inset,
+                    if (bent) s.distortion else 0f, if (bent) s.lensZoom else 1f
+                )
+                // Moved with the eye, so it is in the same corner of both lens pictures.
+                x = cx * halfHeight + eyeOffset
+                y = cy * halfHeight
+            }
+            fun corner(dx: Float, dy: Float) = headAt + q.rotate(Vec3(x + dx, y + dy, -distance))
             textureProgram.use()
             textureProgram.texture("uTexture", label.texture, GL_TEXTURE_2D, 0)
             textureProgram.set("uAlpha", 1f)
@@ -560,12 +589,13 @@ class XrRenderer(
 
     private fun label(message: SceneMessage): Label {
         val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = -1; textSize = 34f }
-        val room = MESSAGE_PIXELS - 56
+        val caption = message.spot != null
+        val room = (if (caption) CAPTION_PIXELS else MESSAGE_PIXELS) - 56
         val widest = message.text.split('\n').maxOf { Layout.getDesiredWidth(it, paint) }
         val textWidth = kotlin.math.ceil(widest).toInt().coerceIn(40, room)
         val layout = StaticLayout.Builder.obtain(message.text, 0, message.text.length, paint, textWidth)
-            .setAlignment(Layout.Alignment.ALIGN_CENTER)
-            .setMaxLines(4)
+            .setAlignment(if (caption) Layout.Alignment.ALIGN_NORMAL else Layout.Alignment.ALIGN_CENTER)
+            .setMaxLines(message.lines.coerceIn(1, 4))
             .setEllipsize(TextUtils.TruncateAt.END)
             .build()
         val w = textWidth + 56
@@ -851,6 +881,7 @@ class XrRenderer(
     private companion object {
         const val SEGMENTS = 24
         const val MESSAGE_PIXELS = 720
+        const val CAPTION_PIXELS = 500
         /** The widest message as a share of one eye's view. */
         const val MESSAGE_SHARE = 0.62f
         val PALM = listOf(Triple(0, 1, 5), Triple(0, 5, 9), Triple(0, 9, 13), Triple(0, 13, 17), Triple(1, 2, 5))
@@ -889,6 +920,7 @@ class Program(vertex: String, fragment: String) {
     fun set(name: String, v: Int) = glUniform1i(uniform(name), v)
     fun set(name: String, v: Float) = glUniform1f(uniform(name), v)
     fun set(name: String, x: Float, y: Float) = glUniform2f(uniform(name), x, y)
+    fun set(name: String, x: Float, y: Float, z: Float) = glUniform3f(uniform(name), x, y, z)
     fun set(name: String, x: Float, y: Float, z: Float, w: Float) = glUniform4f(uniform(name), x, y, z, w)
     fun matrix(name: String, m: FloatArray) = glUniformMatrix4fv(uniform(name), 1, false, m, 0)
     fun texture(name: String, texture: Int, target: Int, unit: Int) {

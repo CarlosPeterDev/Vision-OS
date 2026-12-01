@@ -5,12 +5,13 @@ import android.os.Bundle
 import android.text.InputType
 import android.view.View
 import android.view.WindowManager
-import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
+import com.nexus.visionos.phone.darkBars
+import com.nexus.visionos.phone.toggle
 import com.nexus.voice.ElevenLabsApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -23,6 +24,7 @@ class SettingsActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Blocks screenshots and recent-app previews of the key entry screen.
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        darkBars()
         settings = Settings(this)
         secrets = SecretStore(this)
         val api = ElevenLabsApi(OkHttpTransport(newHttpClient()), settings::elevenLabs) { secrets.get(SecretStore.ELEVENLABS) }
@@ -72,7 +74,7 @@ class SettingsActivity : ComponentActivity() {
             val model = field(R.string.llm_model, settings.llmModel)
             keyEditor(SecretStore.LLM, R.string.llm_key)
 
-            button(getString(R.string.save)) {
+            button(getString(R.string.save), primary = true) {
                 val endpoint = url.text.toString().trim()
                 if (endpoint.isNotEmpty() && !endpoint.startsWith("https://")) {
                     toast(getString(R.string.https_only))
@@ -95,6 +97,7 @@ class SettingsActivity : ComponentActivity() {
             it.setText(value)
             it.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             it.textDirection = View.TEXT_DIRECTION_LTR
+            styledInput(it)
             addView(it)
         }
     }
@@ -106,6 +109,7 @@ class SettingsActivity : ComponentActivity() {
             it.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             it.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
             it.isSaveEnabled = false
+            styledInput(it)
             addView(it)
         }
         fun show() { state.text = getString(title) + ": " + getString(if (secrets.has(name)) R.string.key_saved else R.string.key_missing) }
@@ -122,11 +126,7 @@ class SettingsActivity : ComponentActivity() {
     }
 
     private fun LinearLayout.check(title: Int, value: Boolean, onChange: (Boolean) -> Unit) {
-        addView(CheckBox(context).also {
-            it.text = getString(title)
-            it.isChecked = value
-            it.setOnCheckedChangeListener { _, checked -> onChange(checked) }
-        })
+        toggle(getString(title), null, value, onChange)
     }
 
     private class Loader<T>(private val run: ((T) -> Unit) -> Unit) {

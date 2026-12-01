@@ -69,7 +69,7 @@ class VoiceActivity : ComponentActivity() {
             label(getString(R.string.set_voice_assistant), 24f)
             status = label(size = 20f)
             provider = label()
-            button(getString(R.string.talk)) { requestVoice(false) }
+            button(getString(R.string.talk), primary = true) { requestVoice(false) }
             button(getString(R.string.live)) { requestVoice(true) }
             button(getString(R.string.stop)) { stopVoice() }
             heard = label()

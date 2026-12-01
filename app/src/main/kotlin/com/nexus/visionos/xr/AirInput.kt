@@ -4,6 +4,7 @@ import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import com.nexus.xr.AirCursor
+import com.nexus.xr.InputButton
 
 /** What a mouse, keyboard or game controller can ask of the shell. */
 interface AirActions {
@@ -12,9 +13,8 @@ interface AirActions {
     fun airButton(down: Boolean)
     fun airScroll(direction: Int)
     fun airBack()
-    fun airHome()
-    fun airKeyboard()
-    fun airRecenter()
+    /** One of the extra buttons, which does whatever the person set it to. */
+    fun airShortcut(button: InputButton)
     fun airType(text: String)
     fun airKey(code: Int)
     fun airEdit(action: Int)
@@ -59,8 +59,8 @@ class AirInput(private val actions: AirActions) {
                 val down = event.actionMasked == MotionEvent.ACTION_BUTTON_PRESS
                 when (event.actionButton) {
                     MotionEvent.BUTTON_PRIMARY -> actions.airButton(down)
-                    MotionEvent.BUTTON_SECONDARY -> if (!down) actions.airBack()
-                    MotionEvent.BUTTON_TERTIARY -> if (!down) actions.airHome()
+                    MotionEvent.BUTTON_SECONDARY -> if (!down) actions.airShortcut(InputButton.MOUSE_RIGHT)
+                    MotionEvent.BUTTON_TERTIARY -> if (!down) actions.airShortcut(InputButton.MOUSE_MIDDLE)
                 }
             }
             MotionEvent.ACTION_SCROLL -> {
@@ -87,11 +87,10 @@ class AirInput(private val actions: AirActions) {
         if (KeyEvent.isGamepadButton(code)) {
             when (code) {
                 KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_R1 -> if (first || !down) actions.airButton(down)
-                KeyEvent.KEYCODE_BUTTON_B -> if (first) actions.airBack()
-                KeyEvent.KEYCODE_BUTTON_X -> if (first) actions.airKeyboard()
-                KeyEvent.KEYCODE_BUTTON_Y -> if (first) actions.airHome()
-                KeyEvent.KEYCODE_BUTTON_START -> if (first) actions.airRecenter()
-                else -> return false
+                else -> {
+                    val button = PAD[code] ?: return false
+                    if (first) actions.airShortcut(button)
+                }
             }
             return true
         }
@@ -124,6 +123,11 @@ class AirInput(private val actions: AirActions) {
     }
 
     private companion object {
+        val PAD = mapOf(
+            KeyEvent.KEYCODE_BUTTON_B to InputButton.PAD_B, KeyEvent.KEYCODE_BUTTON_X to InputButton.PAD_X,
+            KeyEvent.KEYCODE_BUTTON_Y to InputButton.PAD_Y, KeyEvent.KEYCODE_BUTTON_START to InputButton.PAD_START,
+            KeyEvent.KEYCODE_BUTTON_SELECT to InputButton.PAD_SELECT, KeyEvent.KEYCODE_BUTTON_L1 to InputButton.PAD_L1
+        )
         /** Mouse movement, in counts, that crosses the whole view. */
         const val MOUSE_WIDTH = 1400f
         const val MOUSE_HEIGHT = 850f

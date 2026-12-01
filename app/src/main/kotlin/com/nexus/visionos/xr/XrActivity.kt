@@ -232,6 +232,12 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
     private lateinit var recordingBadge: TextView
     private lateinit var listeningBadge: TextView
     private var voiceControl: VoiceControl? = null
+    private val caption = CaptionText()
+    private var captionLook = ""
+    private val placeFade = PlaceFade()
+    private val ambient = AmbientPlayer()
+    private var safeStart = 0
+    private var startSettled = false
     private var voiceMessage = ""
     private var resumeListening = false
     /** Steps the AI still wants to run once the user approves the one being asked about. */
@@ -281,6 +287,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         settings = XrSettings(this)
         feedback = Feedback(this, settings)
         stereo = intent.getBooleanExtra(EXTRA_HEADSET, false)
+        beginStart()
 
         head = HeadTracker(this)
         head.fixed = intent.getBooleanExtra("fixedHead", false) || testHoldsHead()
@@ -379,6 +386,64 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         if (!head.available) voiceNotice = getString(R.string.no_gyro)
     }
 
+    private val startPrefs by lazy { getSharedPreferences("startup", MODE_PRIVATE) }
+
+    /**
+     * Counts this start as failed until the view has run for a few seconds. After a start that never
+     * got that far, such as a crash, the parts most likely to have caused it are switched off.
+     */
+    private fun beginStart() {
+        val guard = StartupGuard(startPrefs.getInt("failed", 0))
+        safeStart = guard.failed
+        if (guard.safe) {
+            Log.w("NexusXR", "Safe start after ${guard.failed} start(s) that did not finish")
+            settings.walkTracking = false
+            settings.gpuTracking = false
+            settings.voiceAutoStart = false
+        }
+        guard.starting()
+        // Written at once: a crash a moment later must still find it.
+        startPrefs.edit().putInt("failed", guard.failed).commit()
+    }
+
+    private fun markSettled() {
+        if (startSettled) return
+        startSettled = true
+        startPrefs.edit().putInt("failed", 0).apply()
+    }
+
+    private var placedAt = 0L
+
+    private fun settleStart(now: Long) {
+        if (startSettled || !placed) return
+        if (placedAt == 0L) placedAt = now
+        if (now - placedAt < START_SETTLES_MS) return
+        markSettled()
+        Log.i("NexusXR", "Start finished")
+    }
+
+    /** Says once, by name, which part has still not started, so a silent failure is not left to guesswork. */
+    private fun reportMissing() {
+        if (!running || halted != null) return
+        val missing = listOfNotNull(
+            getString(R.string.missing_camera).takeIf { settings.passthrough && renderer.lastCameraFrameMs == 0L },
+            getString(R.string.missing_hands).takeIf { hands.error != null && hands.latest == null },
+            getString(R.string.missing_motion).takeIf { !head.hasReading }
+        )
+        if (missing.isEmpty()) return
+        Log.w("NexusXR", "Not started: ${missing.size} part(s)")
+        say(getString(R.string.not_started, missing.joinToString(getString(R.string.list_separator))), 9000)
+    }
+
+    private fun playAmbience() {
+        val busy = voiceControl?.active == true || dictation?.isActive == true || halted != null ||
+            windows.windows.any { it.app == AppType.MEDIA && !it.minimized } ||
+            voice.engine.state.value !in setOf(VoiceState.IDLE, VoiceState.ERROR, VoiceState.OFFLINE)
+        // Only in a virtual place, and never over the microphone or a video.
+        if (running && settings.ambientSound && !settings.passthrough && !busy) ambient.play(settings.scene, settings.ambientVolume / 100f)
+        else ambient.stop()
+    }
+
     override fun onResume() {
         super.onResume()
         gl.onResume()
@@ -407,6 +472,11 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         resumeListening = voiceControl?.active == true
         stopListening()
         surfaces.values.forEach { it.flush() }
+        photoAt = 0
+        caption.clear()
+        ambient.stop()
+        // Leaving is not a failed start.
+        markSettled()
         // The encoder must be detached while the GL thread still runs.
         stopRecording(wait = true)
         dictation?.cancel()
@@ -439,6 +509,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         hands.close()
         voice.shutdown()
         feedback.release()
+        ambient.release()
         io.shutdown()
         super.onDestroy()
     }
@@ -547,7 +618,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         val asked = testProperty("debug.nexus.say")
         if (asked == testSaid) return
         testSaid = asked
-        asked.substringAfter(':', "").takeIf { it.isNotEmpty() }?.let { lifecycleScope.launch { heard(it) } }
+        asked.substringAfter(':', "").takeIf { it.isNotEmpty() }?.let { captionSentence(it); lifecycleScope.launch { heard(it) } }
     }
 
     private var testSaidCheckedAt = 0L
@@ -863,7 +934,11 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         recording?.let {
             val seconds = (SystemClock.elapsedRealtime() - it.startedAt) / 1000
             recordingBadge.text = "● REC %02d:%02d".format(seconds / 60, seconds % 60)
+            if (settings.recordMinutes > 0 && seconds >= settings.recordMinutes * 60L) stopRecording()
         }
+        showListening()
+        settleStart(now)
+        playAmbience()
 
         val centreRay = viewportRay(orientation, 0.5f, 0.5f, fov, aspect, pose.position)
         // With look-and-pinch the view's centre highlights even before a hand appears.
@@ -916,9 +991,12 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         windows.present(shown.map { it.window })
         syncSurfaces()
         val cinema = shown.any { it.window.curved }
+        // Changing place dips to dark, and the swap happens while it is dark.
+        val (place, darkness) = placeFade.update(settings.scene, now, still)
+        val opacity = settings.windowOpacity / 100f
         renderer.scene = Scene(
             windows = shown.map { it.window },
-            alphas = shown.associate { it.window.id to it.alpha },
+            alphas = shown.associate { it.window.id to it.alpha * opacity },
             titles = shown.associate {
                 it.window.id to (nativeSlots[it.window.id]?.title ?: appTitle(this, it.window.app))
             },
@@ -926,11 +1004,12 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             highlights = highlighted,
             cursors = cursors,
             cursorScale = settings.cursorSize,
+            cursorColour = settings.cursorColour,
             hands = if (settings.showHands && level < PerformanceGovernor.MAX_LEVEL) shapes else emptyList(),
             handShapes = shapes,
             occlusion = settings.occlusion && level < PerformanceGovernor.MAX_LEVEL,
-            environment = settings.scene,
-            dim = maxOf(settings.dim, if (cinema) CINEMA_DIM else 0f),
+            environment = place,
+            dim = maxOf(settings.dim, if (cinema) CINEMA_DIM else 0f, if (passthrough) 0f else darkness),
             fit = settings.fit, lensZoom = settings.lensZoom, intro = intro,
             lensGrid = stereo && (fitDragging || now < lensGridUntil),
             messages = headsetMessages(intro),
@@ -942,10 +1021,14 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
 
     private fun runPose(pose: HandPose) {
         val action = settings.poseAction(pose)
-        val label = poseName(this, pose) + " → " + actionName(this, action)
         Log.i("NexusXR", "Hand shape $pose ran $action")
         feedback.click()
+        runShortcut(action, poseName(this, pose) + " → " + actionName(this, action))
+    }
+
+    private fun runShortcut(action: PoseAction, label: String) {
         when (action) {
+            PoseAction.LOCK_WINDOW -> lockTarget(null)?.let { setLock(it, !it.locked) } ?: feedback.refused()
             PoseAction.VOICE -> toggleVoiceControl()
             PoseAction.HEADSET -> { toggleHeadset(); say(label) }
             // Home comes to where the viewer looks, whether it was closed, minimized or behind them.
@@ -1026,13 +1109,22 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         act(Act.HIDE_KEYBOARD)
     }
 
-    override fun airHome() = toggleInFront(AppType.HOME, look())
-
-    override fun airKeyboard() {
-        if (windows.find(AppType.KEYBOARD) == null) act(Act.SHOW_KEYBOARD) else act(Act.HIDE_KEYBOARD)
+    override fun airShortcut(button: InputButton) {
+        if (halted != null) return
+        airMoved()
+        val action = settings.buttonAction(button)
+        Log.i("NexusXR", "Button $button ran $action")
+        // A real button, so these may do what a hand can: Back reaches the Android app in use, and
+        // Home and Keyboard switch their windows on and off.
+        when (action) {
+            PoseAction.BACK -> airBack()
+            PoseAction.HOME -> toggleInFront(AppType.HOME, look())
+            PoseAction.KEYBOARD -> if (windows.find(AppType.KEYBOARD) == null) act(Act.SHOW_KEYBOARD) else act(Act.HIDE_KEYBOARD)
+            PoseAction.RECENTER -> recenter()
+            else -> runShortcut(action, actionName(this, action))
+        }
     }
 
-    override fun airRecenter() = recenter()
     override fun airType(text: String) = typeText(text)
     override fun airKey(code: Int) = sendKey(code)
     override fun airEdit(action: Int) = editAction(action)
@@ -1091,14 +1183,22 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
     private fun headsetMessages(intro: Float): List<SceneMessage> {
         val badges = listOf(
             Triple(hud, 0xF0101520.toInt(), 0.55f),
-            Triple(listeningBadge, 0xF05A35B5.toInt(), -0.5f),
             Triple(recordingBadge, 0xF0C01822.toInt(), -0.78f)
         )
         for ((badge, _, _) in badges) badge.alpha = if (stereo) 0f else 1f
+        listeningBadge.alpha = if (stereo) 0f else 1f
         val title = if (intro < 0.85f) listOf(SceneMessage("Nexus Vision", 0x00000000, 0.12f)) else emptyList()
         if (!stereo) return title
+        val size = settings.messageSize
+        val heard = if (listeningBadge.visibility != View.VISIBLE) emptyList() else listOf(
+            SceneMessage(
+                listeningBadge.text.toString(), CAPTION_FILL[settings.captionBackground] shl 24 or 0x5A35B5, 0f,
+                scale = settings.captionSize, spot = captionSpot(), inset = settings.captionInset / 100f,
+                lines = settings.captionLines + 1
+            )
+        )
         return title + badges.filter { it.first.visibility == View.VISIBLE }
-            .map { (badge, tint, height) -> SceneMessage(badge.text.toString(), tint, height) }
+            .map { (badge, tint, height) -> SceneMessage(badge.text.toString(), tint, height, scale = size) } + heard
     }
 
     override fun startDragFit() {
@@ -1168,7 +1268,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         if (inView) windows.minimize(existing!!.id)
         else {
             open(app)
-            windows.find(app)?.let { windows.replace(it.copy(yaw = yaw, pitch = pitch, distance = 1.5f, anchor = windows.viewer)) }
+            windows.find(app)?.takeIf { !it.locked }?.let { windows.replace(it.copy(yaw = yaw, pitch = pitch, distance = 1.5f, anchor = windows.viewer)) }
         }
     }
 
@@ -1207,8 +1307,11 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
     private var hudUntil = 0L
     private fun showHud(message: String, until: Long) {
         hud.text = message
+        hud.textSize = 16f * settings.messageSize
         hud.visibility = View.VISIBLE
-        hudUntil = until
+        // Messages stay longer or shorter as the person asked.
+        val now = SystemClock.uptimeMillis()
+        hudUntil = if (until == Long.MAX_VALUE) until else now + (until - now) * settings.messageTime / 100
     }
 
     /**
@@ -1284,9 +1387,17 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         faceForward()
         val look = look()
         windows.arrange(yawOf(look), pitchOf(look))
-        if (settings.restoreLayout && (recreated || !intent.getBooleanExtra(EXTRA_FRESH, false))) {
-            restoreLastSession(yawOf(look), pitchOf(look))
+        // After two failed starts the saved windows are left out once, and kept for the start after.
+        if (safeStart >= 2) {
+            startPrefs.edit().putString("kept", settings.layout).apply()
+        } else {
+            startPrefs.getString("kept", null)?.let { settings.layout = it; startPrefs.edit().remove("kept").apply() }
+            if (settings.restoreLayout && (recreated || !intent.getBooleanExtra(EXTRA_FRESH, false))) {
+                restoreLastSession(yawOf(look), pitchOf(look))
+            }
         }
+        if (safeStart > 0) say(getString(if (safeStart >= 2) R.string.safe_start_bare else R.string.safe_start), 12_000)
+        gl.postDelayed(::reportMissing, MISSING_AFTER_MS)
         startApp?.let { app ->
             windows.open(app, yawOf(look), pitchOf(look))
             windows.find(app)?.let {
@@ -1312,10 +1423,16 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         }
         Log.i("NexusXR", "Windows placed at pitch %.2f".format(pitchOf(look)))
         if (settings.voiceAutoStart) startListening()
+        // "Try it" in the shortcut editor. Only a shortcut the user saved can be named.
+        intent.getStringExtra(EXTRA_ROUTINE)?.takeIf { !recreated }?.let { name ->
+            RoutineList.read(settings.routines.ifBlank { getString(R.string.routines_example) }).firstOrNull { it.name == name }
+                ?.let { entry -> RoutineBook.parse(RoutineList.write(listOf(entry.copy(enabled = true)))).routines.firstOrNull() }
+                ?.let { routine -> gl.postDelayed({ say("▶ " + routine.name); runRoutine(routine) }, 2500) }
+        }
         // Test hook: run spoken sentences through the same path the microphone uses.
         intent.getStringExtra("say")?.let { script ->
             script.split('|').forEachIndexed { i, sentence ->
-                gl.postDelayed({ lifecycleScope.launch { heard(sentence.trim()) } }, 8_000L + i * 7_000L)
+                gl.postDelayed({ captionSentence(sentence.trim()); lifecycleScope.launch { heard(sentence.trim()) } }, 8_000L + i * 7_000L)
             }
         }
     }
@@ -1460,7 +1577,15 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         renderer.destroyWindow(id)
     }
 
+    private var keyboardWarned = false
+
     private fun nativeProblem(id: Int, problem: NativeProblem) {
+        // The app still works; this phone just would not let its keyboard be hidden. Said once a visit.
+        if (problem == NativeProblem.KEYBOARD_MAY_SHOW) {
+            if (!keyboardWarned) say(getString(R.string.native_keyboard_may_show), 9000)
+            keyboardWarned = true
+            return
+        }
         val message = getString(
             when (problem) {
                 NativeProblem.NOT_READY -> R.string.native_not_ready
@@ -1468,6 +1593,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
                 NativeProblem.LAUNCH_REFUSED -> R.string.native_launch_refused
                 NativeProblem.INPUT_BLOCKED -> R.string.native_input_blocked
                 NativeProblem.CONNECTION_LOST -> R.string.native_lost
+                NativeProblem.KEYBOARD_MAY_SHOW -> R.string.native_keyboard_may_show
             }
         )
         say(nativeSlots[id]?.let { "${it.title}: $message" } ?: message, 6000)
@@ -1498,6 +1624,9 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         PhonePrefs(this).used(AppKeys.android(packageName))
         val window = windows.openAnother(AppType.NATIVE, yawOf(look), pitchOf(look))
         nativeSlots[window.id] = NativeSlot(packageName, appLabel(this, packageName))
+        stats.opens++
+        feedback.opened()
+        tip("android", R.string.tip_android)
         // A warning only: how many a phone can draw is up to the phone, and Nexus closes none by itself.
         if (open.size + 1 >= NativeApps.MANY_WINDOWS) say(getString(R.string.native_many, open.size + 1), 6000)
     }
@@ -1591,9 +1720,51 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
 
     override fun onAdjusted(region: Region) {
         if (region == Region.RESIZE || region == Region.RESIZE_LEFT) stats.resizes++ else stats.moves++
+        feedback.done(aimAzimuth())
     }
 
+    override fun onButton(region: Region) {
+        when (region) {
+            Region.NEARER, Region.FARTHER -> stats.distances++
+            Region.MINIMIZE -> { stats.minimizes++; feedback.closed(aimAzimuth()) }
+            Region.CLOSE -> stats.closes++
+            else -> {}
+        }
+    }
+
+    override fun onLocked(windowId: Int) {
+        feedback.refused()
+        say(getString(R.string.window_is_locked))
+    }
+
+    /** The window the lock acts on: the one in use, passing over the window holding the button. */
+    private fun lockTarget(except: AppType?) =
+        windows.windows.lastOrNull { !it.minimized && !it.app.isFixture && it.app != except }
+
+    override fun windowLocked(except: AppType) = lockTarget(except)?.locked
+
+    override fun toggleWindowLock() {
+        val window = lockTarget(AppType.CENTER) ?: return feedback.refused()
+        setLock(window, !window.locked)
+    }
+
+    private fun setLock(window: SpatialWindow, locked: Boolean) {
+        // Locked where it is seen, so that a window still gliding into place does not jump.
+        val seen = windows.onScreen(window)
+        windows.replace(
+            if (locked) window.copy(yaw = seen.yaw, pitch = seen.pitch, distance = seen.distance, anchor = seen.anchor, nudge = seen.nudge, locked = true)
+            else window.copy(locked = false)
+        )
+        if (locked) stats.locks++
+        feedback.done()
+        Log.i("NexusXR", "Window ${window.app} locked: $locked")
+        say(getString(if (locked) R.string.window_locked else R.string.window_unlocked, titleOf(window)))
+    }
+
+    private fun titleOf(window: SpatialWindow) = nativeSlots[window.id]?.title ?: appTitle(this, window.app)
+
     override fun onClosed(windowId: Int) {
+        feedback.closed()
         if (windows.windows.none { it.app == AppType.ASSISTANT }) voice.engine.cancel()
     }
 
@@ -1603,7 +1774,13 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         val look = look()
         Log.i("NexusXR", "open $app")
         if (app in AppKeys.LISTED) PhonePrefs(this).used(AppKeys.builtIn(app))
+        val seen = windows.find(app)
+        if (seen == null || seen.minimized) {
+            stats.opens++
+            feedback.opened()
+        }
         windows.open(app, yawOf(look), pitchOf(look))
+        if (app == AppType.BROWSER) tip("browser", R.string.tip_browser)
     }
 
     override fun openUrl(url: String) {
@@ -1816,28 +1993,50 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         if (audio.requestAudioFocus(audioFocus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return
         dictation = lifecycleScope.launch {
             try {
-                showHud("● " + getString(R.string.listening), Long.MAX_VALUE)
+                caption.clear()
+                showListening()
                 voice.stt.listen(voice.settings.selectedLanguage).collect { event ->
                     when (event) {
-                        is SttEvent.Partial -> showHud("● " + event.text, Long.MAX_VALUE)
+                        is SttEvent.Partial -> { caption.hearing(event.text); showListening() }
                         // Typed into the field that was focused when dictation began.
-                        is SttEvent.Final -> surfaces[field]?.type(event.text + " ")
+                        is SttEvent.Final -> { surfaces[field]?.type(event.text + " "); captionSentence(event.text) }
                     }
                 }
-                hudUntil = 0
             } catch (e: CancellationException) {
-                hudUntil = 0
+                caption.clear()
                 throw e
             } catch (e: Exception) {
                 showHud(e.message ?: e.javaClass.simpleName, SystemClock.uptimeMillis() + 4000)
             } finally {
                 audio.abandonAudioFocusRequest(audioFocus)
                 dictation = null
+                showListening()
             }
         }
     }
 
+    private var photoAt = 0L
+
+    /** Takes the picture at once, or after the countdown the person chose. */
     override fun capturePhoto() {
+        val wait = settings.photoCountdown
+        if (wait <= 0) return takePhoto()
+        if (photoAt != 0L) return
+        photoAt = SystemClock.uptimeMillis() + wait * 1000L
+        for (left in wait downTo 1) gl.postDelayed({
+            if (photoAt != 0L) { showHud(left.toString(), SystemClock.uptimeMillis() + 900); feedback.hover() }
+        }, (wait - left) * 1000L)
+        gl.postDelayed({
+            if (photoAt == 0L) return@postDelayed
+            photoAt = 0
+            hudUntil = 0
+            hud.visibility = View.GONE
+            // The countdown must have left the picture before it is taken.
+            gl.postDelayed(::takePhoto, 200)
+        }, wait * 1000L)
+    }
+
+    private fun takePhoto() {
         feedback.click()
         captureGraceUntil = SystemClock.uptimeMillis() + 8000
         renderer.requestPhoto { pixels, w, h ->
@@ -1911,8 +2110,8 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         val control = VoiceControl(
             lifecycleScope, offlineStt,
             { when (settings.voiceLanguage) { 1 -> Language.ENGLISH; 2 -> Language.ARABIC; else -> null } },
-            { words -> showListening(words) },
-            { sentence -> heard(sentence) },
+            { words -> caption.hearing(words); showListening() },
+            { sentence -> captionSentence(sentence); heard(sentence) },
             { reason ->
                 voiceMessage = reason
                 listeningBadge.visibility = View.GONE
@@ -1923,29 +2122,79 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         voiceControl = control
         voiceMessage = ""
         control.start()
-        showListening("")
+        showListening()
+        tip("voice", R.string.tip_voice)
         Log.i("NexusXR", "Voice control on")
     }
 
     private fun stopListening() {
         voiceControl?.stop()
         voiceControl = null
-        listeningBadge.visibility = View.GONE
+        caption.clear()
+        showListening()
     }
 
-    /** Always on screen while the microphone is in use, and says who is doing the recognising. */
-    private fun showListening(words: String) {
-        if (voiceControl?.active != true) return
-        val engine = getString(if (offlineStt.hasOnDevice) R.string.listening_on_device else R.string.listening_system)
-        listeningBadge.text = "● $engine" + if (words.isEmpty()) "" else "\n$words"
+    private fun captionSentence(sentence: String) {
+        caption.finished(sentence, SystemClock.uptimeMillis(), settings.captionHoldSeconds * 1000L)
+        showListening()
+    }
+
+    /**
+     * The listening caption: a dot for as long as the microphone is in use, who is doing the
+     * recognising, and the words that were heard, in the corner the person chose.
+     */
+    private fun showListening() {
+        val listening = voiceControl?.active == true
+        val dictating = dictation?.isActive == true
+        val lines = settings.captionLines
+        val words = if (settings.captionShow) Captions.tail(caption.text(SystemClock.uptimeMillis()), lines * CAPTION_LINE) else ""
+        val who = when {
+            dictating -> "● " + getString(R.string.listening)
+            !listening -> ""
+            !settings.captionEngineName -> "●"
+            else -> "● " + getString(if (offlineStt.hasOnDevice) R.string.listening_on_device else R.string.listening_system)
+        }
+        val text = listOf(who, words).filter { it.isNotEmpty() }.joinToString("\n")
+        val look = "$text|${settings.captionSpot}|${settings.captionSize}|${settings.captionBackground}|$lines"
+        if (look == captionLook) return
+        captionLook = look
+        if (text.isEmpty()) {
+            listeningBadge.visibility = View.GONE
+            return
+        }
+        if (words.isNotEmpty()) Log.i("NexusXR", "Caption shown at ${captionSpot()}")
+        listeningBadge.text = text
+        listeningBadge.textSize = 14f * settings.captionSize
+        listeningBadge.maxLines = lines + 1
+        listeningBadge.background = LiquidGlass(0x5A35B5, CAPTION_FILL[settings.captionBackground], CAPTION_FILL[settings.captionBackground])
+        listeningBadge.layoutParams = FrameLayout.LayoutParams(
+            -2, -2, when (captionSpot()) {
+                CaptionSpot.BOTTOM_LEFT -> Gravity.BOTTOM or Gravity.START
+                CaptionSpot.BOTTOM_CENTRE -> Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+                CaptionSpot.BOTTOM_RIGHT -> Gravity.BOTTOM or Gravity.END
+                CaptionSpot.TOP_LEFT -> Gravity.TOP or Gravity.START
+            }
+        ).apply { setMargins(24, 24, 24, 24) }
         listeningBadge.visibility = View.VISIBLE
     }
+
+    private fun captionSpot() = CaptionSpot.entries[settings.captionSpot]
 
     override fun isListening() = voiceControl?.active == true
 
     override fun voiceControlState(): String {
         val engine = getString(if (offlineStt.hasOnDevice) R.string.has_offline_recognizer else R.string.lacks_offline_recognizer)
         return if (voiceMessage.isEmpty()) engine else "$engine\n$voiceMessage"
+    }
+
+    /** A short hint shown the first time something is used. Each is shown once, and tips can be switched off. */
+    private fun tip(name: String, text: Int) {
+        if (!settings.tips || !placed) return
+        val shown = startPrefs.getStringSet("tips", emptySet()).orEmpty()
+        if (name in shown) return
+        startPrefs.edit().putStringSet("tips", shown + name).apply()
+        // After whatever message the action itself shows.
+        gl.postDelayed({ if (running) showHud(getString(R.string.tip_prefix, getString(text)), SystemClock.uptimeMillis() + 7000) }, 4000)
     }
 
     private fun say(message: String, millis: Long = 3500) {
@@ -2032,6 +2281,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         val done = run(command)
         Log.i("NexusXR", "Command ${command.javaClass.simpleName} ${if (done) "done" else "not possible"}")
         // Commands that answer on screen, such as the time, keep their own message.
+        if (!done) feedback.refused()
         if (hudUntil == 0L || !done) say(if (done) "✓ $label" else getString(R.string.not_possible, label))
     }
 
@@ -2081,6 +2331,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         is VoiceCommand.Type -> "type " + command.text
         is VoiceCommand.Search -> "search " + command.query
         is VoiceCommand.GoTo -> "go to " + command.address
+        is VoiceCommand.Find -> "find " + command.text
         is VoiceCommand.ClickLabel -> "click " + command.label
         is VoiceCommand.Timer -> "timer ${command.minutes}"
         is VoiceCommand.AddTask -> "add task " + command.text
@@ -2136,6 +2387,10 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
                     }
                 )
             }
+            is VoiceCommand.Find -> {
+                val window = windows.focused?.takeIf { it.app == AppType.BROWSER } ?: windows.find(AppType.BROWSER) ?: return false
+                return surfaces[window.id]?.find(command.text) == true
+            }
             is VoiceCommand.ClickLabel -> {
                 val app = windows.focused?.app
                 if (app != null && !NativeApps.voiceMayPress(app, Region.CONTENT, focusedNative() != null)) return false
@@ -2188,6 +2443,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         val surface = target()
         fun change(update: (SpatialWindow) -> SpatialWindow): Boolean {
             val window = focused ?: return false
+            if (window.locked) { say(getString(R.string.window_is_locked)); return false }
             windows.replace(update(window))
             return true
         }
@@ -2208,12 +2464,14 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         if (focused?.app == AppType.GAMES && surface?.command(act) == true) return true
         val look = look()
         when (act) {
+            Act.LOCK_WINDOW, Act.UNLOCK_WINDOW -> setLock(focused ?: return false, act == Act.LOCK_WINDOW)
+            Act.MINIMIZE -> { windows.minimize(focused?.id ?: return false); stats.minimizes++ }
             Act.CLOSE_THIS -> {
                 val window = focused ?: return false
+                stats.closes++
                 windows.close(window.id)
                 onClosed(window.id)
             }
-            Act.MINIMIZE -> { windows.minimize(focused?.id ?: return false) }
             Act.RESTORE_ALL -> windows.windows.filter { it.minimized }.forEach { windows.replace(it.copy(minimized = false)) }
             Act.BIGGER -> return scale(1.2f)
             Act.SMALLER -> return scale(1 / 1.2f)
@@ -2231,7 +2489,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             Act.NEXT_WINDOW -> {
                 val next = windows.windows.firstOrNull { !it.minimized && !it.app.isFixture && it.id != focused?.id } ?: return false
                 windows.focus(next.id)
-                windows.replace(next.copy(yaw = yawOf(look), pitch = pitchOf(look)))
+                if (!next.locked) windows.replace(next.copy(yaw = yawOf(look), pitch = pitchOf(look)))
             }
             Act.SAVE_LAYOUT -> settings.savedLayout =
                 LayoutCodec.encode(windows.windows.filter { !it.app.isFixture }, yawOf(look), pitchOf(look))
@@ -2266,8 +2524,8 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
                 val hit = aimRay?.let(windows::pick)?.takeIf { it.region == Region.CONTENT && voiceMayPress(it) } ?: return false
                 return surfaces[hit.windowId]?.longPressAt(hit.u, hit.v) == true
             }
-            Act.SCROLL_DOWN -> return surface?.scroll(1) == true
-            Act.SCROLL_UP -> return surface?.scroll(-1) == true
+            Act.SCROLL_DOWN -> return surface?.scroll(1, share = settings.scrollStep / 100f) == true
+            Act.SCROLL_UP -> return surface?.scroll(-1, share = settings.scrollStep / 100f) == true
             Act.PAGE_TOP -> return surface?.scroll(-1, toEnd = true) == true
             Act.PAGE_BOTTOM -> return surface?.scroll(1, toEnd = true) == true
             Act.DELETE -> return key(KeyEvent.KEYCODE_DEL)
@@ -2286,8 +2544,8 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
                 windows.close(window.id)
             }
             Act.BACK, Act.FORWARD, Act.RELOAD, Act.STOP_LOADING, Act.NEXT_TAB, Act.PREVIOUS_TAB, Act.CLOSE_TAB, Act.BOOKMARK,
-            Act.ZOOM_IN, Act.ZOOM_OUT -> return inApp(AppType.BROWSER)
-            Act.NEW_TAB, Act.SHOW_BOOKMARKS, Act.SHOW_HISTORY, Act.HOME_PAGE ->
+            Act.ZOOM_IN, Act.ZOOM_OUT, Act.FIND_NEXT, Act.CLOSE_FIND -> return inApp(AppType.BROWSER)
+            Act.NEW_TAB, Act.SHOW_BOOKMARKS, Act.SHOW_HISTORY, Act.SHOW_DOWNLOADS, Act.HOME_PAGE ->
                 return if (windows.find(AppType.BROWSER) == null) { open(AppType.BROWSER); true } else inApp(AppType.BROWSER)
             Act.PLAY, Act.PAUSE, Act.SKIP, Act.REWIND -> return inApp(AppType.MEDIA)
             Act.VOLUME_UP -> volume(1)
@@ -2459,6 +2717,8 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
     )
 
     override fun recenter() {
+        stats.recenters++
+        feedback.done()
         faceForward()
         arrange()
     }
@@ -2553,11 +2813,19 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         const val EXTRA_OPEN = "open"
         /** Start with Home only, without the last session's windows. */
         const val EXTRA_FRESH = "fresh"
+        /** The name of one of the user's own saved shortcuts to run once the windows are placed. */
+        const val EXTRA_ROUTINE = "routine"
         private const val TOUCH_POINTER = 100
         private const val GAZE_POINTER = 101
         private const val VOICE_POINTER = 102
         private const val AIR_POINTER = 103
         private const val AIR_SHOWN_MS = 8000L
+        private const val START_SETTLES_MS = 8000L
+        private const val MISSING_AFTER_MS = 12_000L
+        /** Roughly how many characters one caption line holds. */
+        private const val CAPTION_LINE = 34
+        /** How solid the caption's background is: clear, soft, solid. */
+        private val CAPTION_FILL = intArrayOf(0x30, 0x90, 0xE8)
         const val INTRO_MS = 1600f
         private const val STALL_FRAMES = 20
         private const val SURFACE_GAP_MS = 150L

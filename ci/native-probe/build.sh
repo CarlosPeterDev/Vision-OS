@@ -15,7 +15,7 @@ keytool -genkeypair -keystore out/test.jks -storepass probe123 -keypass probe123
   -keyalg RSA -keysize 2048 -validity 2 -dname CN=probe
 "$tools/apksigner" sign --ks out/test.jks --ks-pass pass:probe123 out/target.apk
 # Copies under other package names, for the tests with several apps open at once.
-for name in two three four; do
+for name in two three four type; do
   sed -e "s/package=\"com.nexus.probetarget\"/package=\"com.nexus.probe$name\"/" -e 's/android:name=".TargetActivity"/android:name="com.nexus.probetarget.TargetActivity"/' \
     -e "s/android:label=\"Probe target\"/android:label=\"Probe $name\"/" target/AndroidManifest.xml > out/$name-manifest.xml
   "$tools/aapt2" link -I "$jar" --manifest out/$name-manifest.xml -o out/$name-unsigned.apk

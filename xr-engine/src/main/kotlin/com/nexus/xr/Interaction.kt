@@ -15,6 +15,10 @@ interface InteractionListener {
     /** A drag or resize that really changed the window was released. */
     fun onAdjusted(region: Region) {}
     fun onBack(windowId: Int) {}
+    /** One of the buttons under a window was used. */
+    fun onButton(region: Region) {}
+    /** Something tried to move or resize a locked window. */
+    fun onLocked(windowId: Int) {}
 }
 
 /**
@@ -40,6 +44,9 @@ class InteractionController(private val windows: WindowManager, private val list
     }
     private data class Button(override val windowId: Int, val region: Region) : Capture
     private data class TwoHand(override val windowId: Int, val startSeparation: Float, val startScale: Float) : Capture
+
+    /** The parts that move, turn or resize a window. */
+    private val MOVES = setOf(Region.TITLE, Region.GRAB, Region.RESIZE, Region.RESIZE_LEFT, Region.FARTHER, Region.NEARER, Region.ROTATE)
 
     private val captures = mutableMapOf<Int, Capture>()
     private val rays = mutableMapOf<Int, Ray>()
@@ -90,6 +97,10 @@ class InteractionController(private val windows: WindowManager, private val list
         // One pointer per window keeps touch streams well formed.
         if (captures.values.any { it.windowId == hit.windowId }) return
         windows.focus(hit.windowId)
+        if (hit.region in MOVES && windows.get(hit.windowId)?.locked == true) {
+            listener.onLocked(hit.windowId)
+            return
+        }
         // A window grabbed while still animating is picked up where it is seen, so it does not jump.
         if (hit.region == Region.TITLE || hit.region == Region.GRAB) {
             windows.get(hit.windowId)?.let {
@@ -196,6 +207,7 @@ class InteractionController(private val windows: WindowManager, private val list
 
     private fun press(button: Button) {
         val win = windows.get(button.windowId) ?: return
+        listener.onButton(button.region)
         when (button.region) {
             Region.CLOSE -> { windows.close(win.id); listener.onClosed(win.id) }
             Region.MINIMIZE -> windows.minimize(win.id)

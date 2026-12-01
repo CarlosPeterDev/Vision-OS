@@ -23,6 +23,9 @@ import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
 import com.nexus.visionos.R
 import com.nexus.visionos.phone.PhoneColors
+import com.nexus.visionos.phone.appDetails
+import com.nexus.visionos.phone.row
+import com.nexus.visionos.xr.Imports
 import com.nexus.visionos.phone.body
 import com.nexus.visionos.phone.card
 import com.nexus.visionos.phone.darkBars
@@ -45,7 +48,13 @@ import java.io.File
 import java.security.MessageDigest
 
 private const val ACTION_INSTALL = "com.nexus.visionos.INSTALL_STATUS"
+private const val ADB_GUIDE = "https://developer.android.com/tools/adb#connect-to-a-device-over-wi-fi"
+private const val DEVELOPER_GUIDE = "https://developer.android.com/studio/debug/dev-options"
 private const val MAX_APK_BYTES = 1_500_000_000L
+
+/** Asks this screen to describe an APK file and offer to install it. */
+const val ACTION_REVIEW_APK = "com.nexus.visionos.REVIEW_APK"
+const val EXTRA_APK_IMPORT = "apk_import"
 
 /** Native Apps setup, the app list and APK installation, on the ordinary phone screen. */
 class NativeAppsActivity : ComponentActivity() {
@@ -101,9 +110,24 @@ class NativeAppsActivity : ComponentActivity() {
                 section(getString(R.string.native_help_title))
                 body(getString(R.string.native_help), size = 14f)
             }
+            card {
+                section(getString(R.string.native_trouble_title))
+                // Each question opens to its answer.
+                val answers = resources.getStringArray(R.array.native_trouble_answers)
+                resources.getStringArray(R.array.native_trouble_questions).forEachIndexed { i, question ->
+                    lateinit var answer: TextView
+                    row("▸  $question") {
+                        answer.visibility = if (answer.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+                    }
+                    answer = body(answers[i], size = 14f).apply { visibility = View.GONE }
+                }
+                pill(getString(R.string.native_guide)) { web(ADB_GUIDE) }
+                pill(getString(R.string.native_guide_developer)) { web(DEVELOPER_GUIDE) }
+            }
         })
         NativeLink.changeListeners += changed
         handleInstall(intent)
+        if (savedInstanceState == null) handleReview(intent)
     }
 
     override fun onResume() {
@@ -140,6 +164,20 @@ class NativeAppsActivity : ComponentActivity() {
         Log.i("NexusNative", "setup state $state")
         val ready = state == NativeState.READY
         checklist.removeAllViews()
+        val version = Build.VERSION.SDK_INT >= 31
+        checklist.body((if (version) "✔  " else "!  ") + getString(R.string.native_check_version), if (version) PhoneColors.GOOD else PhoneColors.WARN, 16f)
+        // Pairing and connecting both go over Wi-Fi; notifications are only the easy way to type the code.
+        if (!ready) {
+            val wifi = onWifi()
+            checklist.body((if (wifi) "✔  " else "○  ") + getString(R.string.native_check_wifi), if (wifi) PhoneColors.GOOD else PhoneColors.SOFT, 16f)
+            if (!status.paired && Build.VERSION.SDK_INT >= 33) {
+                val notices = checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+                checklist.body(
+                    (if (notices) "✔  " else "○  ") + getString(R.string.native_check_notifications),
+                    if (notices) PhoneColors.GOOD else PhoneColors.SOFT, 16f
+                )
+            }
+        }
         for ((done, text) in listOf(
             (status.developerOptions || ready) to R.string.native_check_developer,
             (status.paired || ready) to R.string.native_check_paired,
@@ -189,12 +227,18 @@ class NativeAppsActivity : ComponentActivity() {
             else -> {}
         }
         if (state != NativeState.OLD_ANDROID) {
-            actions.pill(getString(R.string.native_guide)) {
-                web("https://developer.android.com/tools/adb#connect-to-a-device-over-wi-fi")
-            }
+            actions.pill(getString(R.string.native_guide)) { web(ADB_GUIDE) }
             actions.pill(getString(R.string.native_check_again)) { shown = null; triedConnect = false; refresh() }
         }
         fillApps()
+    }
+
+    private fun onWifi(): Boolean {
+        val connectivity = getSystemService(android.net.ConnectivityManager::class.java)
+        @Suppress("DEPRECATION")
+        return connectivity.allNetworks.any {
+            connectivity.getNetworkCapabilities(it)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true
+        }
     }
 
     private fun pairingControls() {
@@ -246,6 +290,7 @@ class NativeAppsActivity : ComponentActivity() {
                 )
             }
             AppIcons.of(this, app.packageName, px(30)) { app.icon() }?.let { button.leadingIcon(it) }
+            button.setOnLongClickListener { appDetails(app.packageName, app.label); true }
         }
     }
 
@@ -269,13 +314,15 @@ class NativeAppsActivity : ComponentActivity() {
             if (candidate == null) return@launch installNote.setText(R.string.install_invalid)
             installNote.text = ""
             val info = candidate.info
+            val picture = runCatching { info.applicationInfo?.loadIcon(packageManager) }.getOrNull()
             AlertDialog.Builder(this@NativeAppsActivity)
                 .setTitle(candidate.label)
+                .setIcon(picture)
                 .setMessage(
                     getString(
                         R.string.native_apk_details, info.packageName, info.versionName.orEmpty(),
                         android.text.format.Formatter.formatFileSize(this@NativeAppsActivity, candidate.file.length()),
-                        candidate.signer, uri.authority.orEmpty()
+                        candidate.signer, uri.authority ?: getString(R.string.my_files)
                     )
                 )
                 .setPositiveButton(R.string.native_apk_install) { _, _ -> install(candidate.file) }
@@ -352,6 +399,24 @@ class NativeAppsActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleInstall(intent)
+        handleReview(intent)
+    }
+
+    /**
+     * "Install" on an APK in the Files window: the same description and the same Android confirmation.
+     * This screen is not exported, so only Nexus itself can send the file.
+     */
+    private fun handleReview(intent: Intent) {
+        if (intent.action != ACTION_REVIEW_APK) return
+        val name = intent.getStringExtra(EXTRA_APK_IMPORT)
+        val uri = if (name != null) {
+            // Only one of the imported copies can be named.
+            val file = File(Imports.folder(this), name).canonicalFile
+            if (file.parentFile != Imports.folder(this).canonicalFile || !file.isFile) return
+            Uri.fromFile(file)
+        } else intent.data?.takeIf { it.scheme == "content" } ?: return
+        intent.action = null
+        review(uri)
     }
 
     private fun handleInstall(intent: Intent) {
@@ -368,7 +433,14 @@ class NativeAppsActivity : ComponentActivity() {
                 }.getOrDefault(false)
                 if (confirm != null && (system || handler == null)) start(confirm) else installNote.setText(R.string.install_failed)
             }
-            InstallOutcome.INSTALLED -> { installNote.setText(R.string.install_done); loadApps() }
+            InstallOutcome.INSTALLED -> {
+                installNote.setText(R.string.install_done)
+                loadApps()
+                // Offered, never done by itself.
+                intent.getStringExtra(PackageInstaller.EXTRA_PACKAGE_NAME)?.let {
+                    appDetails(it, appLabel(this, it), getString(R.string.install_done_title))
+                }
+            }
             InstallOutcome.CANCELLED -> installNote.setText(R.string.install_cancelled)
             InstallOutcome.BLOCKED -> installNote.setText(R.string.install_blocked)
             InstallOutcome.CONFLICT -> installNote.setText(R.string.install_conflict)

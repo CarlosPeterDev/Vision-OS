@@ -48,7 +48,7 @@ fun MainActivity.fillApps(into: LinearLayout): Unit = with(into) {
     fun LinearLayout.android(app: InstalledApp) {
         row(app.label, getString(R.string.apps_android_label), icon(app), null, star(AppKeys.android(app.packageName), app.label)) {
             openAndroidApp(app.packageName, app.label)
-        }
+        }.setOnLongClickListener { appDetails(app.packageName, app.label); true }
     }
 
     fun LinearLayout.key(key: String) {
@@ -73,6 +73,7 @@ fun MainActivity.fillApps(into: LinearLayout): Unit = with(into) {
     card {
         section(getString(R.string.apps_android))
         body(getString(R.string.apps_android_note), size = 13f)
+        body(getString(R.string.apps_hold_for_details), size = 13f)
         pill(getString(R.string.native_open_setup)) { openNativeSetup() }
         pill(getString(R.string.native_install_apk)) { openNativeSetup() }
         val list = installedApps

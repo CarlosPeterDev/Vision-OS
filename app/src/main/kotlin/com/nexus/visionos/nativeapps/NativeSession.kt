@@ -15,7 +15,7 @@ import com.nexus.xr.PressGate
 import com.nexus.xr.TouchAction
 import java.util.concurrent.Executors
 
-enum class NativeProblem { NOT_READY, NO_DISPLAY, LAUNCH_REFUSED, INPUT_BLOCKED, CONNECTION_LOST }
+enum class NativeProblem { NOT_READY, NO_DISPLAY, LAUNCH_REFUSED, INPUT_BLOCKED, CONNECTION_LOST, KEYBOARD_MAY_SHOW }
 
 /**
  * One Android app on one private display, drawn into a Nexus window's texture. Public functions
@@ -92,6 +92,8 @@ class NativeSession(
             report(NativeProblem.NO_DISPLAY)
             return
         }
+        // Before the app opens, so its first text field already finds the keyboard switched off.
+        if (!runCatching { on.hideKeyboard(displayId) }.getOrDefault(false)) report(NativeProblem.KEYBOARD_MAY_SHOW)
         val reason = runCatching { on.launch(displayId, packageName) }.getOrElse { it.toString() }
         if (reason.isEmpty()) Log.i(TAG, "native app open on display $displayId")
         else {

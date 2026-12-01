@@ -20,6 +20,11 @@ class PhonePrefs(context: Context) {
         get() = prefs.getInt("newsSeen", 0)
         set(v) = prefs.edit().putInt("newsSeen", v).apply()
 
+    /** Which tip the Home tab shows. */
+    var tip: Int
+        get() = prefs.getInt("tip", 0)
+        set(v) = prefs.edit().putInt("tip", v).apply()
+
     var recent: List<String>
         get() = AppKeys.decode(prefs.getString("recent", "") ?: "")
         private set(v) = prefs.edit().putString("recent", AppKeys.encode(v)).apply()

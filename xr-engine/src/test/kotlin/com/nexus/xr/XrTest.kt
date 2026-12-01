@@ -1493,4 +1493,176 @@ class XrTest {
         assertEquals(HeadsetFit.MAX_GAP, plain.spread(LensChoice.BOTH, 9f).gap, 1e-4f)
         assertEquals(-HeadsetFit.MAX_MOVE, plain.spread(LensChoice.LEFT, 9f).leftX, 1e-4f)
     }
+
+    // ---- Listening caption ----
+
+    @Test fun captionShowsPartWordsThenKeepsTheSentenceForAsLongAsAsked() {
+        val caption = CaptionText()
+        assertEquals("", caption.text(0))
+        caption.hearing("open the")
+        assertEquals("open the", caption.text(10))
+        caption.hearing("")
+        caption.finished("open the browser", 1000, 4000)
+        assertEquals("open the browser", caption.text(4999))
+        assertEquals("", caption.text(5000))
+        caption.finished("scroll down", 6000, 0)
+        assertEquals("", caption.text(6000))
+        caption.finished("   ", 6000, 4000)
+        assertEquals("", caption.text(6001))
+    }
+
+    @Test fun captionKeepsTheNewestWords() {
+        assertEquals("short", Captions.tail("short", 20))
+        val cut = Captions.tail("one two three four five six seven", 14)
+        assertTrue(cut, cut.startsWith("…") && cut.endsWith("six seven") && cut.length <= 14)
+        assertEquals(10, Captions.tail("abcdefghijklmnopqrstuvwxyz", 10).length)
+    }
+
+    @Test fun captionSitsInTheChosenCornerAndStaysInsideTheLensPicture() {
+        val aspect = 1.1f
+        for (spot in CaptionSpot.entries) for (zoom in listOf(0.7f, 1f, 1.3f)) for (k in listOf(0f, 0.22f, 0.6f)) for (inset in listOf(0f, 0.18f, 0.4f)) {
+            val (x, y) = Captions.centre(aspect, 0.4f, 0.1f, spot, inset, k, zoom)
+            assertTrue("$spot $zoom $k $inset: $x $y", abs(x) + 0.4f <= aspect + 1e-4f && abs(y) + 0.1f <= 1f + 1e-4f)
+            when (spot) {
+                CaptionSpot.BOTTOM_LEFT -> assertTrue(x < 0 && y < 0)
+                CaptionSpot.BOTTOM_RIGHT -> assertTrue(x > 0 && y < 0)
+                CaptionSpot.BOTTOM_CENTRE -> assertTrue(x == 0f && y < 0)
+                CaptionSpot.TOP_LEFT -> assertTrue(x < 0 && y > 0)
+            }
+        }
+        // Without a lens the corner lands exactly where it was asked for.
+        val (x, y) = Captions.centre(aspect, 0.4f, 0.1f, CaptionSpot.BOTTOM_LEFT, 0.1f)
+        assertEquals(-aspect * 0.9f + 0.4f, x, 1e-4f)
+        assertEquals(-0.9f + 0.1f, y, 1e-4f)
+        // A bigger inset moves it towards the middle.
+        assertTrue(Captions.centre(aspect, 0.4f, 0.1f, CaptionSpot.BOTTOM_LEFT, 0.4f, 0.22f).first > Captions.centre(aspect, 0.4f, 0.1f, CaptionSpot.BOTTOM_LEFT, 0.1f, 0.22f).first)
+    }
+
+    // ---- Window lock ----
+
+    @Test fun aLockedWindowCannotBeDraggedResizedOrTidiedButCanBeUsedAndClosed() {
+        val manager = WindowManager()
+        val id = manager.open(AppType.NOTES, 0f).id
+        manager.replace(manager.get(id)!!.copy(locked = true))
+        val before = manager.get(id)!!
+        var refused = 0
+        var closed = 0
+        val controller = InteractionController(manager, object : InteractionListener {
+            override fun onContentTouch(windowId: Int, action: TouchAction, u: Float, v: Float) {}
+            override fun onClosed(windowId: Int) { closed++ }
+            override fun onLocked(windowId: Int) { refused++ }
+        })
+        fun at(x: Float, y: Float) = Ray(Vec3(0f, 0f, 0f), (before.center + before.right * x + before.up * y).normalized())
+        for (control in controlLayout(before).filter { it.region !in listOf(Region.CLOSE, Region.MINIMIZE) }) {
+            controller.handle(1, PointerPhase.DOWN, at(control.x, control.y))
+            controller.handle(1, PointerPhase.MOVE, at(control.x + 0.4f, control.y + 0.3f))
+            controller.handle(1, PointerPhase.UP, at(control.x, control.y))
+        }
+        assertEquals(before, manager.get(id))
+        assertTrue(refused >= 4)
+        manager.arrange(1.5f)
+        manager.bringForward(id, 2f, 0.3f)
+        manager.raise(id)
+        assertEquals(before, manager.get(id))
+        val close = controlLayout(before).first { it.region == Region.CLOSE }
+        controller.handle(1, PointerPhase.DOWN, at(close.x, close.y))
+        controller.handle(1, PointerPhase.UP, at(close.x, close.y))
+        assertEquals(1, closed)
+    }
+
+    @Test fun lockingIsKeptInSavedSessions() {
+        val manager = WindowManager()
+        val id = manager.open(AppType.NOTES, 0.3f).id
+        manager.replace(manager.get(id)!!.copy(locked = true, curved = true))
+        manager.open(AppType.CALCULATOR, 0f)
+        val saved = LayoutCodec.decodeSession(LayoutCodec.encodeSession(manager.windows, 0f, 0f), 0f, 0f)
+        assertEquals(listOf(true, false), saved.map { it.window.locked })
+        assertEquals(listOf(true, false), saved.map { it.window.curved })
+        val again = WindowManager()
+        again.restoreSession(saved)
+        assertTrue(again.find(AppType.NOTES)!!.locked)
+    }
+
+    @Test fun lockAndUnlockAreSpokenCommandsAndAShortcutCanBeSharedKnowingly() {
+        assertEquals(VoiceCommand.Do(Act.LOCK_WINDOW), VoiceCommands().parse("lock window"))
+        assertEquals(VoiceCommand.Do(Act.UNLOCK_WINDOW), VoiceCommands().parse("فك النافذه"))
+        val set = mapOf(InputButton.PAD_B to PoseAction.BACK, InputButton.MOUSE_RIGHT to PoseAction.BACK, InputButton.PAD_Y to PoseAction.HOME)
+        assertEquals(listOf(InputButton.MOUSE_RIGHT), Shortcuts.alsoOn(PoseAction.BACK, set, InputButton.PAD_B))
+        assertTrue(Shortcuts.alsoOn(PoseAction.NOTHING, mapOf(InputButton.PAD_X to PoseAction.NOTHING), InputButton.PAD_B).isEmpty())
+        // The usual buttons do what they did before they could be changed.
+        assertEquals(PoseAction.BACK, InputButton.MOUSE_RIGHT.usual)
+        assertEquals(PoseAction.RECENTER, InputButton.PAD_START.usual)
+    }
+
+    // ---- Shortcut editor ----
+
+    @Test fun switchedOffShortcutsAreKeptButNotHeard() {
+        val entries = listOf(RoutineEntry("morning", listOf("open browser", "open weather")), RoutineEntry("quiet", listOf("mute"), enabled = false))
+        val text = RoutineList.write(entries)
+        assertEquals(entries, RoutineList.read(text))
+        val book = RoutineBook.parse(text)
+        assertTrue(book.problems.isEmpty())
+        assertNotNull(book.find("morning"))
+        assertNull(book.find("quiet"))
+    }
+
+    @Test fun theShortcutEditorRefusesNamesAndStepsThatWouldNotWork() {
+        val others = listOf(RoutineEntry("morning", listOf("mute")))
+        fun why(name: String, vararg steps: String) = RoutineList.problem(RoutineEntry(name, steps.toList()), others)?.kind
+        assertNull(why("evening", "open browser", "mute"))
+        assertEquals(RoutineBook.Kind.NAME_TAKEN, why("Morning", "mute"))
+        assertEquals(RoutineBook.Kind.NAME_TAKEN, why("close this", "mute"))
+        assertEquals(RoutineBook.Kind.UNKNOWN_STEP, why("evening", "make me a sandwich"))
+        assertEquals(RoutineBook.Kind.FORMAT, why("evening"))
+        assertEquals(RoutineBook.Kind.FORMAT, why("a=b", "mute"))
+        assertEquals(RoutineBook.Kind.FORMAT, why("#hidden", "mute"))
+        assertEquals(RoutineBook.Kind.FORMAT, why("evening", "mute; exit"))
+    }
+
+    // ---- Safe start, places ----
+
+    @Test fun aStartThatNeverSettledMakesTheNextOneSafe() {
+        val first = StartupGuard(0)
+        assertFalse(first.safe)
+        first.starting()
+        val afterCrash = StartupGuard(first.failed)
+        assertTrue(afterCrash.safe)
+        afterCrash.starting()
+        afterCrash.settled()
+        assertFalse(StartupGuard(afterCrash.failed).safe)
+    }
+
+    @Test fun changingPlaceDipsToDarkAndSwapsWhileDark() {
+        val fade = PlaceFade(700)
+        assertEquals(0 to 0f, fade.update(0, 0))
+        assertEquals(0, fade.update(2, 100).first)
+        val middle = fade.update(2, 450)
+        assertEquals(2, middle.first)
+        assertTrue(middle.second > 0.9f)
+        assertEquals(2 to 0f, fade.update(2, 900))
+        assertEquals(3 to 0f, fade.update(3, 1000, instant = true))
+    }
+
+    @Test fun placeSoundsAreQuietDifferentAndJoinUpAtTheEnds() {
+        val loops = (0..4).map { Ambience.loop(it, 8000, 2) }
+        for (loop in loops) {
+            assertEquals(16000, loop.size)
+            val peak = loop.maxOf { abs(it.toInt()) }
+            assertTrue("$peak", peak in 1000..9000)
+            val usualStep = (1 until loop.size).maxOf { abs(loop[it] - loop[it - 1]) }
+            assertTrue(abs(loop.first() - loop.last()) <= usualStep)
+        }
+        assertFalse(loops[0].contentEquals(loops[1]))
+    }
+
+    @Test fun findInPageIsNotAWebSearch() {
+        val parser = VoiceCommands()
+        assertEquals(VoiceCommand.Find("Cairo"), parser.parse("find in page Cairo"))
+        assertEquals(VoiceCommand.Find("price"), parser.parse("find price"))
+        assertEquals(VoiceCommand.Find("السعر"), parser.parse("دور في الصفحة السعر"))
+        assertEquals(VoiceCommand.Search("weather"), parser.parse("search for weather"))
+        assertEquals(VoiceCommand.Do(Act.FIND_NEXT), parser.parse("find next"))
+        assertEquals(VoiceCommand.Do(Act.SHOW_DOWNLOADS), parser.parse("show downloads"))
+        assertFalse(AiControl.needsConfirmation(VoiceCommand.Find("a")))
+    }
 }

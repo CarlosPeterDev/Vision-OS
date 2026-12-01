@@ -24,7 +24,8 @@ class RoutineBook(val routines: List<Routine>, val problems: List<Problem>) {
             val names = HashSet<String>()
             text.lines().forEachIndexed { index, raw ->
                 val line = raw.trim()
-                if (line.isEmpty()) return@forEachIndexed
+                // A line starting with # is switched off: kept, but not listened for.
+                if (line.isEmpty() || line.startsWith(RoutineList.OFF)) return@forEachIndexed
                 fun reject(kind: Kind, detail: String) { problems += Problem(index + 1, kind, detail) }
                 val name = line.substringBefore('=', "").trim()
                 val parts = line.substringAfter('=', "").split(';', '؛').map { it.trim() }.filter { it.isNotEmpty() }
@@ -40,5 +41,42 @@ class RoutineBook(val routines: List<Routine>, val problems: List<Problem>) {
             }
             return RoutineBook(routines, problems)
         }
+    }
+}
+
+/** One shortcut as the visual editor shows it. */
+data class RoutineEntry(val name: String, val steps: List<String>, val enabled: Boolean = true)
+
+/** The saved text of the shortcuts, read into entries and written back for the visual editor. */
+object RoutineList {
+    const val OFF = "#"
+
+    fun read(text: String): List<RoutineEntry> = text.lines().mapNotNull { raw ->
+        val line = raw.trim()
+        val enabled = !line.startsWith(OFF)
+        val rest = line.removePrefix(OFF).trim()
+        if ('=' !in rest) return@mapNotNull null
+        val name = rest.substringBefore('=').trim()
+        if (name.isEmpty()) null else RoutineEntry(name, steps(rest.substringAfter('=')), enabled)
+    }
+
+    fun steps(text: String) = text.split(';', '؛').map { it.trim() }.filter { it.isNotEmpty() }
+
+    fun write(entries: List<RoutineEntry>) = entries.joinToString("\n") {
+        (if (it.enabled) "" else "$OFF ") + it.name + " = " + it.steps.joinToString("; ")
+    }
+
+    /**
+     * Why [entry] cannot be saved among [others], or null when it can. Characters that would change
+     * how the saved text is read are refused in the name.
+     */
+    fun problem(entry: RoutineEntry, others: List<RoutineEntry>): RoutineBook.Problem? {
+        if (entry.name.any { it == '=' || it == '\n' } || entry.name.startsWith(OFF) || entry.steps.any { step -> step.any { it == ';' || it == '؛' || it == '\n' } }) {
+            return RoutineBook.Problem(1, RoutineBook.Kind.FORMAT, entry.name)
+        }
+        val wanted = VoiceCommands.normalize(entry.name)
+        if (others.any { VoiceCommands.normalize(it.name) == wanted }) return RoutineBook.Problem(1, RoutineBook.Kind.NAME_TAKEN, entry.name)
+        if (others.size >= RoutineBook.MAX_ROUTINES) return RoutineBook.Problem(1, RoutineBook.Kind.TOO_MANY, entry.name)
+        return RoutineBook.parse(write(listOf(entry.copy(enabled = true)))).problems.firstOrNull()
     }
 }

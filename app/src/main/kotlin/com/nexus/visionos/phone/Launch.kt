@@ -34,6 +34,27 @@ fun Activity.confirmHeadset() {
 
 fun Activity.openNativeSetup() = startActivity(Intent(this, NativeAppsActivity::class.java))
 
+/** What Android says about one installed app, with the ways to open it. */
+fun Activity.appDetails(packageName: String, label: String, heading: String? = null) {
+    val info = runCatching { packageManager.getPackageInfo(packageName, 0) }.getOrNull() ?: return
+    val dialog = AlertDialog.Builder(this)
+        .setTitle(heading ?: label)
+        .setMessage(getString(R.string.app_details, label, packageName, info.versionName.orEmpty()))
+        .setPositiveButton(R.string.app_open_nexus) { _, _ -> openAndroidApp(packageName, label) }
+        .setNegativeButton(R.string.apps_open_on_phone) { _, _ -> openOnPhone(packageName) }
+        .setNeutralButton(R.string.app_android_info) { _, _ ->
+            runCatching {
+                startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$packageName")))
+            }
+        }
+    runCatching { packageManager.getApplicationIcon(packageName) }.getOrNull()?.let { dialog.setIcon(it) }
+    dialog.show()
+}
+
+private fun Activity.openOnPhone(packageName: String) {
+    packageManager.getLaunchIntentForPackage(packageName)?.let { runCatching { startActivity(it) } }
+}
+
 /** Opens an installed app in a Nexus window, or says what has to happen first. */
 fun Activity.openAndroidApp(packageName: String, label: String) {
     val state = NativeLink.state(this)
@@ -45,9 +66,7 @@ fun Activity.openAndroidApp(packageName: String, label: String) {
     val dialog = AlertDialog.Builder(this)
         .setTitle(label)
         .setMessage(if (state == NativeState.OLD_ANDROID) R.string.native_state_old else R.string.apps_needs_setup)
-        .setNeutralButton(R.string.apps_open_on_phone) { _, _ ->
-            packageManager.getLaunchIntentForPackage(packageName)?.let { runCatching { startActivity(it) } }
-        }
+        .setNeutralButton(R.string.apps_open_on_phone) { _, _ -> openOnPhone(packageName) }
         .setNegativeButton(android.R.string.cancel, null)
     if (state != NativeState.OLD_ANDROID) dialog.setPositiveButton(R.string.native_open_setup) { _, _ -> openNativeSetup() }
     dialog.show()

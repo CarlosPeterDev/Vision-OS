@@ -26,6 +26,8 @@ import kotlin.system.exitProcess
 
 private const val OWN_PACKAGE = "com.nexus.visionos"
 private const val TAG = "NexusNative"
+/** WindowManager.DISPLAY_IME_POLICY_HIDE. */
+private const val IME_HIDDEN = 2
 
 /**
  * Runs in a separate process that [ServerMain] starts with the shell identity. It only answers this
@@ -83,6 +85,28 @@ class NativeDisplayService @Keep constructor(private val context: Context) : INa
             displays[id] = display
             Log.i(TAG, "display $id created ${width}x$height")
             id
+        }
+    }
+
+    /**
+     * Without this, tapping a text field in the app puts the phone's keyboard on the phone's own
+     * screen, over the headset view. Only this private display's setting changes. Android allows it
+     * for trusted displays only; the answer says whether it took.
+     */
+    @Synchronized
+    override fun hideKeyboard(displayId: Int): Boolean {
+        checkCaller()
+        owned(displayId)
+        return asShell {
+            runCatching {
+                val windows = checkNotNull(
+                    Class.forName("android.view.WindowManagerGlobal").getMethod("getWindowManagerService").invoke(null)
+                )
+                val integer = Int::class.javaPrimitiveType
+                windows.javaClass.getMethod("setDisplayImePolicy", integer, integer).invoke(windows, displayId, IME_HIDDEN)
+                windows.javaClass.getMethod("getDisplayImePolicy", integer).invoke(windows, displayId) == IME_HIDDEN
+            }.onFailure { Log.w(TAG, "Android kept the keyboard for display $displayId", it) }.getOrDefault(false)
+                .also { Log.i(TAG, "keyboard hidden on display $displayId: $it") }
         }
     }
 

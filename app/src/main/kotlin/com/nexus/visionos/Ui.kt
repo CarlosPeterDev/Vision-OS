@@ -2,40 +2,37 @@ package com.nexus.visionos
 
 import android.app.Activity
 import android.view.View
-import android.widget.*
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TextView
+import com.nexus.visionos.phone.PhoneColors
+import com.nexus.visionos.phone.body
+import com.nexus.visionos.phone.heading
+import com.nexus.visionos.phone.page
+import com.nexus.visionos.phone.pill
+import com.nexus.visionos.phone.px
+import com.nexus.visionos.phone.section
 
-fun Activity.dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+/** The voice screens, in the same look as the rest of the phone app. */
+fun Activity.column(build: LinearLayout.() -> Unit): View = page(build)
 
-/** A scrolling column that stays clear of system bars (edge-to-edge is enforced on new Android). */
-fun Activity.column(build: LinearLayout.() -> Unit): View {
-    val content = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        setPadding(dp(20), dp(20), dp(20), dp(20))
-        build()
-    }
-    return ScrollView(this).apply {
-        addView(content)
-        ViewCompat.setOnApplyWindowInsetsListener(this) { v, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
-            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            insets
-        }
-    }
+/** Large text is the screen's title, medium text starts a section, and the rest is ordinary text. */
+fun LinearLayout.label(text: CharSequence = "", size: Float = 15f): TextView = when {
+    size >= 24f -> heading(text)
+    size >= 20f -> section(text)
+    else -> body(text, if (size > 15f) PhoneColors.TEXT else PhoneColors.SOFT, size)
 }
 
-fun LinearLayout.label(text: CharSequence = "", size: Float = 15f): TextView = TextView(context).also {
-    it.text = text
-    it.textSize = size
-    it.textAlignment = View.TEXT_ALIGNMENT_VIEW_START
-    it.setPadding(0, 12, 0, 12)
-    addView(it)
-}
+fun LinearLayout.button(text: CharSequence, primary: Boolean = false, onClick: () -> Unit): TextView = pill(text, primary, onClick)
 
-fun LinearLayout.button(text: CharSequence, onClick: () -> Unit): Button = Button(context).also {
-    it.text = text
-    it.isAllCaps = false
-    it.setOnClickListener { _ -> onClick() }
-    addView(it)
+/** A text box that can be read on the dark background. */
+fun styledInput(input: EditText) {
+    input.setTextColor(PhoneColors.TEXT)
+    input.setHintTextColor(PhoneColors.SOFT)
+    input.background = android.graphics.drawable.GradientDrawable().apply {
+        setColor(PhoneColors.CARD)
+        cornerRadius = input.context.px(14).toFloat()
+        setStroke(input.context.px(1), PhoneColors.EDGE)
+    }
+    input.setPadding(input.context.px(14), input.context.px(12), input.context.px(14), input.context.px(12))
 }

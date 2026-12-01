@@ -6,6 +6,7 @@ import com.nexus.xr.GestureConfig
 import com.nexus.xr.HandChoice
 import com.nexus.xr.HandPose
 import com.nexus.xr.HeadsetFit
+import com.nexus.xr.InputButton
 import com.nexus.xr.PoseAction
 import kotlin.reflect.KProperty
 
@@ -62,6 +63,9 @@ class XrSettings(context: Context) {
     fun poseAction(pose: HandPose): PoseAction =
         PoseAction.entries.firstOrNull { it.name == prefs.getString("pose_" + pose.name, null) } ?: pose.usual
     fun setPoseAction(pose: HandPose, action: PoseAction) = prefs.edit().putString("pose_" + pose.name, action.name).apply()
+    fun buttonAction(button: InputButton): PoseAction =
+        PoseAction.entries.firstOrNull { it.name == prefs.getString("button_" + button.name, null) } ?: button.usual
+    fun setButtonAction(button: InputButton, action: PoseAction) = prefs.edit().putString("button_" + button.name, action.name).apply()
     var occlusion by Bool(false)
     var cameraTurns by Number(0, 0..3)
 
@@ -126,6 +130,42 @@ class XrSettings(context: Context) {
     var restoreTabs by Bool(true)
     var webTextZoom by Number(100, 60..200)
     var weatherCity by Text("")
+
+    // The listening caption.
+    var captionShow by Bool(true)
+    /** A [com.nexus.xr.CaptionSpot]. */
+    var captionSpot by Number(0, 0..3)
+    var captionSize by Decimal(1f, 0.7f, 1.7f)
+    /** How far in from the corner, in percent of the way to the middle. */
+    var captionInset by Number(18, 0..40)
+    var captionHoldSeconds by Number(4, 0..30)
+    var captionLines by Number(2, 1..4)
+    /** 0 clear, 1 soft, 2 solid. */
+    var captionBackground by Number(2, 0..2)
+    var captionEngineName by Bool(true)
+
+    /** How long short messages stay, in percent of the usual time. */
+    var messageTime by Number(100, 50..300)
+    var messageSize by Decimal(1f, 0.8f, 1.5f)
+    /** 0 white, 1 blue, 2 green, 3 yellow, 4 pink. */
+    var cursorColour by Number(0, 0..4)
+    var windowOpacity by Number(100, 60..100)
+    var soundVolume by Number(100, 20..100)
+    /** 0 light, 1 normal, 2 strong. */
+    var hapticStrength by Number(1, 0..2)
+    /** How far one spoken scroll goes, in percent of the window. */
+    var scrollStep by Number(70, 30..100)
+    var photoCountdown by Number(0, 0..10)
+    /** Stops a recording after this many minutes; 0 leaves it running. */
+    var recordMinutes by Number(0, 0..30)
+    /** A quiet sound that belongs to the chosen virtual place. */
+    var ambientSound by Bool(false)
+    var ambientVolume by Number(35, 5..100)
+    /** Short hints that can each be dismissed for good. */
+    var tips by Bool(true)
+
+    /** Puts only these settings back to their starting values. */
+    fun resetOnly(names: List<String>) = prefs.edit().apply { names.forEach(::remove) }.apply()
 
     var sounds by Bool(true)
     var haptics by Bool(true)

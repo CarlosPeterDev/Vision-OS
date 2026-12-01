@@ -77,5 +77,23 @@ enum class PoseAction(val say: String?) {
     HOME(null), ALL_APPS("all apps"), CONTROL_CENTER("open control center"), ANDROID_APPS(null),
     BROWSER("open browser"), MINIMIZE("minimize"), SHOW_DESKTOP("show desktop"), SHOW_ALL("restore all"),
     NEXT_WINDOW("next window"), CINEMA("cinema"), VOLUME_UP("volume up"), VOLUME_DOWN("volume down"),
-    MUTE("mute"), SCROLL_LEFT("scroll left"), SCROLL_RIGHT("scroll right")
+    MUTE("mute"), SCROLL_LEFT("scroll left"), SCROLL_RIGHT("scroll right"),
+    /** Locks the window in use, or unlocks it. */
+    LOCK_WINDOW(null)
+}
+
+/**
+ * The extra buttons of a mouse or game controller that can each be given an action. The main
+ * button (left click, A) always clicks, and Escape on a keyboard always goes back.
+ */
+enum class InputButton(val usual: PoseAction) {
+    MOUSE_RIGHT(PoseAction.BACK), MOUSE_MIDDLE(PoseAction.HOME), PAD_B(PoseAction.BACK),
+    PAD_X(PoseAction.KEYBOARD), PAD_Y(PoseAction.HOME), PAD_START(PoseAction.RECENTER),
+    PAD_SELECT(PoseAction.ALL_APPS), PAD_L1(PoseAction.VOICE)
+}
+
+object Shortcuts {
+    /** The other hand shapes and buttons already set to [action], so a repeat is never a surprise. */
+    fun <K> alsoOn(action: PoseAction, assigned: Map<K, PoseAction>, except: K): List<K> =
+        if (action == PoseAction.NOTHING) emptyList() else assigned.filter { it.key != except && it.value == action }.keys.toList()
 }

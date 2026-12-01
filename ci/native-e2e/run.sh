@@ -29,7 +29,7 @@ finish() {
 adb wait-for-device
 adb install -r app/build/outputs/apk/debug/app-debug.apk || exit 1
 adb install -r ci/native-probe/out/target.apk || exit 1
-for name in two three four; do adb install -r ci/native-probe/out/$name.apk || exit 1; done
+for name in two three four type; do adb install -r ci/native-probe/out/$name.apk || exit 1; done
 adb shell pm grant $PKG android.permission.CAMERA
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
 adb shell settings put secure immersive_mode_confirmations confirmed
@@ -359,6 +359,48 @@ shot voice-opened
 check "one app window is open" test "$(displays)" = 1
 adb shell setprop debug.nexus.say 0
 adb shell am force-stop $PKG
+sleep 8
+
+# The phone's keyboard must not come up over the headset view when a text box in an app is used.
+keyboard_up() { adb shell dumpsys input_method | grep -qE 'mInputShown=true'; }
+keyboard_down() { ! keyboard_up; }
+adb shell settings put secure show_ime_with_hard_keyboard 1
+# First, that this emulator does show a keyboard for this text box on the phone's own screen.
+adb shell am start -W -n com.nexus.probetype/com.nexus.probetarget.TargetActivity > /dev/null
+sleep 6
+adb shell input tap $((W / 2)) $((H / 2))
+sleep 6
+shot keyboard-on-phone
+if keyboard_up; then keyboard_shows=1; pass "baseline: on the phone screen this text box brings the keyboard up"
+else keyboard_shows=0; echo "NOTE: no keyboard even on the phone screen, so the hidden-keyboard check proves little here" | tee -a e2e/result.txt; fi
+adb shell am force-stop com.nexus.probetype
+adb shell input keyevent KEYCODE_HOME
+sleep 3
+adb shell setprop debug.nexus.open_native 0
+check "open an app before the keyboard test" reopen
+check "that app is up" wait_log "target created on display [1-9][0-9]* in $TARGET" 90
+sleep 12
+continue_if_halted
+ask_open 7 com.nexus.probetype
+check "the text app opens in a window" wait_log "target created on display [1-9][0-9]* in com.nexus.probetype" 90
+check "Android accepts hiding the keyboard on that window's display" wait_log "keyboard hidden on display [0-9]*: true" 20
+sleep 15
+continue_if_halted
+ask_open 8 com.nexus.probetype
+sleep 8
+tap_centre
+check "a tap reaches the text box" wait_log "text box tapped in com.nexus.probetype" 30
+sleep 8
+shot keyboard-in-nexus
+if [ $keyboard_shows = 1 ]; then
+  check "the phone keyboard stays hidden for the app in Nexus" keyboard_down
+fi
+adb shell dumpsys input_method | grep -E "mInputShown|mCurTokenDisplayId|mDisplayIdToShowIme|mImeHiddenByDisplayPolicy" | head
+echo "=== keyboard: what happened"
+log | grep -aE "keyboard|NexusProbe|native window"
+adb shell am force-stop $PKG
+adb shell am force-stop com.nexus.probetype
+adb shell setprop debug.nexus.open_native 0
 sleep 8
 
 # Losing the helper must close the window with a message and leave Nexus running.

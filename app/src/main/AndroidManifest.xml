@@ -52,6 +52,7 @@
         <activity android:name=".VoiceActivity" />
         <activity android:name=".phone.OnboardingActivity" />
         <activity android:name=".phone.LensActivity" />
+        <activity android:name=".phone.ShortcutsActivity" />
         <activity android:name=".nativeapps.NativeAppsActivity" android:launchMode="singleTop" />
         <service android:name=".nativeapps.PairingService" android:exported="false" android:foregroundServiceType="shortService" />
         <!-- For Nexus's own helper process only. Ordinary apps cannot hold this permission, and the

@@ -97,6 +97,17 @@ fun MainActivity.homeTab(page: LinearLayout) = with(page) {
         pill(getString(R.string.native_open_setup)) { openNativeSetup() }
     }
 
+    // One tip at a time, below everything needed to get started; turning tips off also stops them in spatial mode.
+    if (xr.tips && setup.finished) {
+        val tips = resources.getStringArray(R.array.home_tips)
+        card {
+            section(getString(R.string.home_tip_title))
+            body(tips[Math.floorMod(phone.tip, tips.size)])
+            pill(getString(R.string.home_tip_next)) { phone.tip = Math.floorMod(phone.tip + 1, tips.size); refresh() }
+            pill(getString(R.string.home_tip_off)) { xr.tips = false; refresh() }
+        }
+    }
+
     card {
         section(getString(R.string.tab_learn))
         row(getString(R.string.home_learn_row), getString(R.string.home_learn_detail),

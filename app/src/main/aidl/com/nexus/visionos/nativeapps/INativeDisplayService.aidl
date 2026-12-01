@@ -15,4 +15,6 @@ interface INativeDisplayService {
     boolean touch(int displayId, int action, float x, float y, long downTime) = 4;
     boolean key(int displayId, int action, int keyCode, int metaState) = 5;
     void release(int displayId) = 6;
+    // Asks Android never to show an on-screen keyboard for this private display. True when it agreed.
+    boolean hideKeyboard(int displayId) = 7;
 }
