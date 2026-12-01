@@ -202,20 +202,7 @@ adb logcat -c
 adb shell "am start -W -n $PKG/.xr.XrActivity --ez fixedHead true --ez fresh true --es say 'open notes|show desktop|all apps'"
 if wait_for "Library shelf ALL lists" 100; then sleep 6; adb exec-out screencap -p > smoke/voice-all-apps.png; fi
 adb logcat -d >> smoke/logcat-batch2.txt
-# A camera that stops is tried again, and the view returns once new pictures arrive.
-adb shell am force-stop $PKG
-adb shell setprop debug.nexus.drop_camera 0
-adb logcat -c
-adb shell am start -W -n $PKG/.xr.XrActivity --ez fixedHead true --ez fresh true
-if wait_for "Windows placed" 60 && wait_for "First camera frame" 60; then
-  sleep 12
-  adb shell setprop debug.nexus.drop_camera 1
-  wait_for "Camera lost, trying again" 40
-  sleep 1
-  adb exec-out screencap -p > smoke/camera-retrying.png
-  if wait_for "Camera is back" 60; then sleep 5; adb exec-out screencap -p > smoke/camera-back.png; fi
-fi
-adb shell setprop debug.nexus.drop_camera 0
+# The camera-retry check needs a debuggable build, so it runs in the native-apps workflow instead.
 # The phone's volume buttons change the media volume from inside spatial mode.
 adb shell input keyevent KEYCODE_VOLUME_DOWN
 wait_for "Media volume" 30
@@ -301,7 +288,7 @@ adb shell am start -W -n $PKG/.MainActivity; sleep 8
 adb exec-out screencap -p > smoke/start-screen.png
 adb logcat -d > smoke/logcat-last.txt
 # Screens to look at in the job log, where the artifact cannot be fetched.
-for shot in headset-captions headset-fitted window-locked browser-find app-browser app-settings spatial-home home-library home-library-all home-library-scrolled taskbar voice-all-apps camera-retrying camera-back app-center control-places control-exit-asked restored; do
+for shot in headset-captions headset-fitted window-locked browser-find app-browser app-settings spatial-home home-library home-library-all home-library-scrolled taskbar voice-all-apps app-center control-places control-exit-asked restored; do
   [ -f smoke/$shot.png ] && echo "IMG smoke/$shot.png $(base64 -w0 smoke/$shot.png)"
 done
 cat smoke/logcat-capture.txt smoke/logcat-voice.txt smoke/logcat-headset.txt smoke/logcat-batch2.txt smoke/logcat-last.txt > smoke/logcat.txt
