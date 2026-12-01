@@ -20,7 +20,7 @@ android {
         versionName = "0.1.${System.getenv("GITHUB_RUN_NUMBER") ?: "0"}"
     }
     // A fixed key from the build environment lets updates install over the old app and keep its data.
-    // The key file is never part of the repository.
+    // Without secrets the workflow uses the shared key in ci/keys, which is public on purpose.
     val keystore = System.getenv("NEXUS_KEYSTORE_FILE")
     if (!keystore.isNullOrBlank()) {
         signingConfigs {

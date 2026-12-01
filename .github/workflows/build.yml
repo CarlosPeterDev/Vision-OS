@@ -38,13 +38,18 @@ jobs:
               exit 1
             fi
             echo "NEXUS_KEYSTORE_FILE=$RUNNER_TEMP/nexus.jks" >> "$GITHUB_ENV"
+            echo "NEXUS_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
           elif [ -n "$KEYSTORE_BASE64$KEYSTORE_PASSWORD" ]; then
             echo "::error::Only one of the two signing secrets is set. Add both, or remove both."
             exit 1
+          else
+            # No secrets: the key kept in the repository, so that updates install over each other.
+            # It is public on purpose (a personal app); it proves continuity, not who published it.
+            cp ci/keys/nexus-shared.jks "$RUNNER_TEMP/nexus.jks"
+            echo "NEXUS_KEYSTORE_FILE=$RUNNER_TEMP/nexus.jks" >> "$GITHUB_ENV"
+            echo "NEXUS_KEYSTORE_PASSWORD=$(tr -d ' \r\n' < ci/keys/PASSWORD.txt)" >> "$GITHUB_ENV"
           fi
       - name: Build APK
-        env:
-          NEXUS_KEYSTORE_PASSWORD: ${{ secrets.NEXUS_KEYSTORE_PASSWORD }}
         run: |
           if [ -n "${NEXUS_KEYSTORE_FILE:-}" ]; then
             gradle :app:assembleRelease :app:bundleRelease --stacktrace
