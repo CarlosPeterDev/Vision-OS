@@ -118,4 +118,5 @@
     <string name="missing_hands">تتبع الإيد</string>
     <string name="missing_motion">حساس الحركة</string>
     <string name="not_started">لسه مش شغال: %1$s. افتح الفحص علشان التفاصيل.</string>
+    <string name="taskbar_cannot_close">شريط المهام ممكن تحركه، لكن مينفعش يتقفل.</string>
 </resources>

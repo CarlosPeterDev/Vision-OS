@@ -25,7 +25,6 @@
     <string name="set_photo_note">صورة ‎360°‎ بنسبة 2:1 بتبان صح</string>
     <string name="set_occlusion_note">إيديك الحقيقية بتترسم فوق النوافذ</string>
     <string name="set_camera_turn">لف صورة الكاميرا</string>
-    <string name="set_dock_note">الرئيسية والنوافذ المفتوحة تحت النوافذ</string>
     <string name="set_swap_note">لو إيدك الشمال بتظهر كأنها اليمين</string>
     <string name="set_pinch">حساسية القرصة</string>
     <string name="set_voice_language">لغة الصوت</string>

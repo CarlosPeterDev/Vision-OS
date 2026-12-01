@@ -13,6 +13,8 @@ object Dock {
     private const val EDGES = 0.05f
     const val HEIGHT = 0.135f
     const val DISTANCE = 1.4f
+    /** How far under the bar its drag handle sits. */
+    const val HANDLE_DROP = 0.035f
 
     /** The windows the dock lists. Home has a button of its own. */
     fun listed(windows: List<SpatialWindow>) =
@@ -55,6 +57,13 @@ object Dock {
         if (!home.minimized && windows.focused?.id == home.id && inView(home, headYaw, headPitch)) windows.minimize(home.id)
         else windows.bringForward(home.id, headYaw, headPitch)
     }
+
+    /**
+     * Where the dock rests after a frame. Until the user has moved it, it follows the viewer; once
+     * moved, it stays where it was put and only its width changes with the number of windows.
+     */
+    fun place(dock: SpatialWindow, moved: Boolean, followed: SpatialWindow, count: Int): SpatialWindow =
+        if (moved) dock.copy(width = width(count)) else followed
 
     /** The dock turns to follow only after the viewer has looked well away from it. */
     fun follow(dockYaw: Float, headYaw: Float): Float = if (turn(dockYaw, headYaw) > 0.75f) headYaw else dockYaw

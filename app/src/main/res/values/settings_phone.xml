@@ -25,7 +25,6 @@
     <string name="set_photo_note">A 2:1 360° picture looks right</string>
     <string name="set_occlusion_note">Your real hands are drawn over the windows</string>
     <string name="set_camera_turn">Turn the camera picture</string>
-    <string name="set_dock_note">Home and open windows, under the windows</string>
     <string name="set_swap_note">Use if your left hand is shown as the right one</string>
     <string name="set_pinch">Pinch sensitivity</string>
     <string name="set_voice_language">Voice language</string>

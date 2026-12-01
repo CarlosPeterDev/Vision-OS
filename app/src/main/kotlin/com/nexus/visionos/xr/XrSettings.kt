@@ -107,8 +107,6 @@ class XrSettings(context: Context) {
     var palmShortcuts by Bool(true)
     var cursorSize by Decimal(1f, 0.6f, 1.8f)
     var showStatus by Bool(true)
-    /** The taskbar under the windows. */
-    var showDock by Bool(true)
     var gpuTracking by Bool(false)
 
     /** Hands-free voice control starts together with spatial mode. */

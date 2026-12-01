@@ -317,7 +317,6 @@ internal fun settingsApp(context: Context, shell: Shell): SpatialApp {
         heading(R.string.section_windows)
         row(height = context.px(56)) {
             option({ named(R.string.free_resize, onOff(settings.freeResize)) }) { settings.freeResize = !settings.freeResize }
-            option({ named(R.string.dock_setting, onOff(settings.showDock)) }) { settings.showDock = !settings.showDock }
             option({ named(R.string.palm_shortcuts, onOff(settings.palmShortcuts)) }) { settings.palmShortcuts = !settings.palmShortcuts }
             option({ named(R.string.status_line, onOff(settings.showStatus)) }) { settings.showStatus = !settings.showStatus }
         }

@@ -118,4 +118,5 @@
     <string name="missing_hands">hand tracking</string>
     <string name="missing_motion">motion sensor</string>
     <string name="not_started">Not working yet: %1$s. Open Check-up for details.</string>
+    <string name="taskbar_cannot_close">The taskbar can be moved, but it cannot be closed.</string>
 </resources>

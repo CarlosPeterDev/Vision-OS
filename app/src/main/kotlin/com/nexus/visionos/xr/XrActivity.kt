@@ -1449,14 +1449,22 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
 
     /** The direction that counted as level when the taskbar last turned to follow. */
     private var dockLevel = 0f
+    /** The taskbar was moved by hand, so it stays put instead of following the viewer. */
+    private var dockMoved = false
+    private var dockHeldFrom: Pair<Float, Float>? = null
 
     /** Keeps the taskbar under the windows, turning with the viewer only after a big turn. */
     private fun placeDock(look: Quat) {
         if (!placed) return
         val existing = windows.find(AppType.DOCK)
-        if (!settings.showDock) {
-            existing?.let { windows.close(it.id) }
+        // The taskbar can be moved but never closed or hidden. Once moved it stays where it was put.
+        if (existing != null && controller.isHeld(existing.id)) {
+            dockHeldFrom = dockHeldFrom ?: (existing.yaw to existing.pitch)
             return
+        }
+        dockHeldFrom?.let { (yaw0, pitch0) ->
+            dockHeldFrom = null
+            if (existing != null && kotlin.math.abs(kotlin.math.atan2(kotlin.math.sin(existing.yaw - yaw0), kotlin.math.cos(existing.yaw - yaw0))) + kotlin.math.abs(existing.pitch - pitch0) > 0.05f) dockMoved = true
         }
         // Nothing moves while a hand is holding a window.
         if (windows.windows.any { controller.isHeld(it.id) }) return
@@ -1468,6 +1476,10 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         if (yaw != dock.yaw || walkedAway) dockLevel = level
         val pitch = Dock.pitch(windows.windows, yaw, dockLevel)
         val width = Dock.width(Dock.listed(windows.windows).size)
+        if (dockMoved) {
+            if (width != dock.width) windows.replace(dock.copy(width = width))
+            return
+        }
         if (yaw != dock.yaw || walkedAway || kotlin.math.abs(pitch - dock.pitch) > 0.03f || width != dock.width) {
             windows.replace(dock.copy(yaw = yaw, pitch = pitch, width = width, anchor = if (walkedAway) windows.viewer else dock.anchor))
         }
@@ -2516,8 +2528,9 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             } ?: false
             Act.SHOW_DESKTOP -> windows.windows.filter { !it.minimized && !it.app.isFixture }.forEach { windows.minimize(it.id) }
             Act.ALL_APPS -> showAllApps()
-            Act.SHOW_TASKBAR -> settings.showDock = true
-            Act.HIDE_TASKBAR -> settings.showDock = false
+            // The taskbar cannot be closed; "show" brings it back in front of the viewer.
+            Act.SHOW_TASKBAR -> dockMoved = false
+            Act.HIDE_TASKBAR -> { feedback.refused(); say(getString(R.string.taskbar_cannot_close)) }
             // Handled before this, by repeating the last action.
             Act.AGAIN -> return false
             Act.LONG_CLICK -> {

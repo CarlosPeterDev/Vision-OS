@@ -43,7 +43,7 @@ private val HEADSET_KEYS = listOf(
     "fitGap", "fitWidth", "fitHeight", "fitLeftX", "fitLeftY", "fitRightX", "fitRightY", "cameraTurns", "ipd", "distortion", "lensZoom"
 )
 private val WINDOW_KEYS = listOf(
-    "windowDistance", "textScale", "freeResize", "keepApparentSize", "reduceMotion", "restoreLayout", "showStatus", "showDock", "cursorSize"
+    "windowDistance", "textScale", "freeResize", "keepApparentSize", "reduceMotion", "restoreLayout", "showStatus", "cursorSize"
 )
 private val INPUT_KEYS = listOf(
     "lookAndPinch", "poke", "handChoice", "smoothing", "longPressMs", "showHands", "palmShortcuts", "airInput", "swapHandSides",
@@ -161,7 +161,6 @@ private fun MainActivity.categories(): List<Category> {
             flag(R.string.reduce_motion, R.string.reduce_motion_note, { xr.reduceMotion }) { xr.reduceMotion = it },
             flag(R.string.set_restore, R.string.set_restore_note, { xr.restoreLayout }) { xr.restoreLayout = it },
             flag(R.string.set_status, null, { xr.showStatus }) { xr.showStatus = it },
-            flag(R.string.dock_setting, R.string.set_dock_note, { xr.showDock }) { xr.showDock = it },
             choice(R.string.cursor_size, { pointers.map { "${(it * 100).toInt()}%" } }, { nearest(pointers, xr.cursorSize) }) {
                 xr.cursorSize = pointers[it]
             }

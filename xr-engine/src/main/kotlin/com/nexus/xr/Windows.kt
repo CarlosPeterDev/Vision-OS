@@ -86,7 +86,10 @@ data class Control(val region: Region, val x: Float, val y: Float, val halfWidth
  * Drawing and hit testing share this.
  */
 fun controlLayout(win: SpatialWindow): List<Control> {
-    if (win.app == AppType.DOCK) return emptyList()
+    // The taskbar has only a handle under it, to move it by. It has no close or minimize button.
+    if (win.app == AppType.DOCK) return listOf(
+        Control(Region.GRAB, 0f, -win.h / 2 - Dock.HANDLE_DROP, (win.w * 0.25f).coerceIn(0.05f, 0.12f), 0.02f)
+    )
     val r = SpatialWindow.CONTROL_RADIUS
     val gap = SpatialWindow.CONTROL_GAP
     val grabHalf = (win.w * 0.15f).coerceIn(0.06f, 0.13f)
@@ -486,7 +489,8 @@ class WindowManager(
         focus(id)
     }
 
-    fun close(id: Int) { items.removeAll { it.id == id } }
+    /** The taskbar is never closed. */
+    fun close(id: Int) { items.removeAll { it.id == id && it.app != AppType.DOCK } }
     fun minimize(id: Int) { get(id)?.let { replace(it.copy(minimized = true)) } }
 
     /** The window seen under the ray: closing and minimized windows take no input. */

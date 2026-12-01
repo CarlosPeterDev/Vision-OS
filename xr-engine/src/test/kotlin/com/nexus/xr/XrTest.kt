@@ -1400,6 +1400,23 @@ class XrTest {
         assertEquals(CameraAttempt.State.FAILED, attempt.state(1_000 + CameraAttempt.TIMEOUT_MS, 100, 900))
     }
 
+    @Test fun theTaskbarCanBeMovedButNeverClosed() {
+        val m = WindowManager(); val c = InteractionController(m, Recorder())
+        val dock = m.ensureDock(0f, -0.4f)
+        // Dragging the handle under the bar moves it.
+        val handle = controlLayout(dock).single()
+        val grab = Ray(Vec3(0f, 0f, 0f), dock.point(handle.x, handle.y).normalized())
+        assertEquals(Region.GRAB, m.pick(grab)?.region)
+        c.handle(1, PointerPhase.DOWN, grab)
+        c.handle(1, PointerPhase.MOVE, Ray(grab.origin, Quat.axisAngle(Vec3(0f, 1f, 0f), -0.5f).rotate(grab.direction)))
+        c.handle(1, PointerPhase.UP, grab)
+        assertTrue(abs(m.get(dock.id)!!.yaw - dock.yaw) > 0.3f)
+        // Closing it, however it is asked, does nothing.
+        m.close(dock.id)
+        assertEquals(dock.id, m.find(AppType.DOCK)?.id)
+        assertTrue(controlLayout(dock).none { it.region == Region.CLOSE || it.region == Region.MINIMIZE })
+    }
+
     @Test fun theDockBringsBackMinimizedWindowsAndAClosedHome() {
         val windows = WindowManager()
         val home = windows.open(AppType.HOME, 0f)
@@ -1409,7 +1426,8 @@ class XrTest {
         // The dock is never the window in use, and is not saved.
         assertEquals(notes.id, windows.focused?.id)
         assertFalse(LayoutCodec.encodeSession(windows.windows, 0f, 0f).contains("DOCK"))
-        assertTrue(controlLayout(dock).isEmpty())
+        // Only a handle to move it by: no close or minimize button.
+        assertEquals(listOf(Region.GRAB), controlLayout(dock).map { it.region })
         assertEquals(listOf(notes.id), Dock.listed(windows.windows).map { it.id })
 
         windows.replace(windows.get(notes.id)!!.copy(yaw = 0f, pitch = 0f))
