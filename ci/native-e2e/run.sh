@@ -426,6 +426,7 @@ check "setup asks to pair again" wait_log "setup state PAIR" 30
 check "the helper is stopped" helper_gone
 # A camera that stops is tried again and the view returns. The drop hook only exists in debuggable
 # builds, so this runs here and not against the signed release build the smoke test installs.
+adb root > /dev/null; sleep 3; adb wait-for-device
 adb shell am force-stop $PKG
 adb shell setprop debug.nexus.drop_camera 0
 adb logcat -c
@@ -436,5 +437,6 @@ adb shell setprop debug.nexus.drop_camera 1
 check "camera: lost, trying again" wait_log "Camera lost, trying again" 40
 check "camera: back" wait_log "Camera is back" 60
 adb shell setprop debug.nexus.drop_camera 0
+adb unroot > /dev/null; sleep 2; adb wait-for-device
 check "no crash" bash -c "! adb logcat -d | grep -A3 'FATAL EXCEPTION' | grep -q 'com.nexus'"
 finish
