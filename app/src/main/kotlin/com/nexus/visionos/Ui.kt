@@ -13,6 +13,8 @@ import com.nexus.visionos.phone.pill
 import com.nexus.visionos.phone.px
 import com.nexus.visionos.phone.section
 
+fun Activity.dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
 /** The voice screens, in the same look as the rest of the phone app. */
 fun Activity.column(build: LinearLayout.() -> Unit): View = page(build)
 
