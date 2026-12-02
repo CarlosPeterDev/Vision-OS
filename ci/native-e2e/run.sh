@@ -404,7 +404,7 @@ if wait_log "text now 06450631062d0628062706450631062d06280627" 15; then echo "N
 else echo "NOTE: the text-key route does not work on this Android version; only the paste route is used" | tee -a e2e/result.txt; fi
 adb shell dumpsys input_method | grep -E "mInputShown|mCurTokenDisplayId|mDisplayIdToShowIme|mImeHiddenByDisplayPolicy" | head
 echo "=== keyboard: what happened"
-log | grep -aE "keyboard|NexusProbe|native window"
+log | grep -aE "keyboard|NexusProbe|native window|test typing|typed [0-9]|input failed|Exception"
 adb shell am force-stop $PKG
 adb shell am force-stop com.nexus.probetype
 adb shell setprop debug.nexus.open_native 0
