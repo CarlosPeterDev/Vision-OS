@@ -223,7 +223,8 @@ class NativeDisplayService @Keep constructor(private val context: Context) : INa
                     send(event, displayId)
                 }
                 else -> {
-                    val clipboard = context.getSystemService(ClipboardManager::class.java)
+                    // As the shell package: Android checks that the caller really belongs to the package it names.
+                    val clipboard = ShellContext(context).getSystemService(ClipboardManager::class.java)
                     clipboard.setPrimaryClip(ClipData.newPlainText("nexus", text))
                     val now = SystemClock.uptimeMillis()
                     val pasted = listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP).all { action ->
