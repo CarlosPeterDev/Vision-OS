@@ -66,6 +66,13 @@ class NativeDisplayService @Keep constructor(private val context: Context) : INa
             .apply { isAccessible = true }.newInstance(ShellContext(context))
     }
 
+    /** Built by hand, since the one Android hands out is tied to this process's own package name. */
+    private val shellClipboard: ClipboardManager by lazy {
+        val thread = android.os.HandlerThread("nexus-clipboard").apply { start() }
+        ClipboardManager::class.java.getDeclaredConstructor(Context::class.java, android.os.Handler::class.java)
+            .apply { isAccessible = true }.newInstance(ShellContext(context), android.os.Handler(thread.looper))
+    }
+
     private fun checkSize(width: Int, height: Int, dpi: Int) =
         require(width in 200..2400 && height in 200..2400 && dpi in 120..480) { "Unsupported display size" }
 
@@ -224,7 +231,7 @@ class NativeDisplayService @Keep constructor(private val context: Context) : INa
                 }
                 else -> {
                     // As the shell package: Android checks that the caller really belongs to the package it names.
-                    val clipboard = ShellContext(context).getSystemService(ClipboardManager::class.java)
+                    val clipboard = shellClipboard
                     clipboard.setPrimaryClip(ClipData.newPlainText("nexus", text))
                     val now = SystemClock.uptimeMillis()
                     val pasted = listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP).all { action ->
