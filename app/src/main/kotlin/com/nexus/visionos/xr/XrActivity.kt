@@ -1819,9 +1819,9 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         val asked = testProperty("debug.nexus.type_native")
         if (asked == testTyped) return
         testTyped = asked
-        val method = asked.substringAfter(':', "").substringBefore(':').toIntOrNull() ?: return
+        val method = asked.substringBefore(':').toIntOrNull() ?: return
         // The text is written as u0645u0631... so that adb can carry it.
-        val text = Regex("u([0-9a-f]{4})").replace(asked.substringAfter(':', "").substringAfter(':', "")) { it.groupValues[1].toInt(16).toChar().toString() }
+        val text = Regex("u([0-9a-f]{4})").replace(asked.substringAfter(':', "")) { it.groupValues[1].toInt(16).toChar().toString() }
             .takeIf { it.isNotEmpty() } ?: return
         focusedNative()?.type(text, method)
     }
