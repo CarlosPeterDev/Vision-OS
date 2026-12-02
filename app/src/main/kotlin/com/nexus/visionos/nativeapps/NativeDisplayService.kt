@@ -4,6 +4,8 @@ import android.annotation.SuppressLint
 import android.annotation.TargetApi
 import android.app.ActivityManager
 import android.content.AttributionSource
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.ContextWrapper
 import android.hardware.display.DisplayManager
@@ -204,6 +206,37 @@ class NativeDisplayService @Keep constructor(private val context: Context) : INa
                 KeyEvent(now, now, action, keyCode, 0, metaState, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD),
                 displayId
             )
+        }
+    }
+
+    @Synchronized
+    override fun typeText(displayId: Int, text: String, method: Int): Boolean {
+        checkCaller()
+        owned(displayId)
+        require(text.isNotEmpty() && text.length <= 200 && text.none { it.isISOControl() }) { "Unsupported text" }
+        return asShell {
+            if (!mayType(displayId)) return@asShell false
+            when (method) {
+                0 -> {
+                    val event = KeyEvent(SystemClock.uptimeMillis(), text, KeyCharacterMap.VIRTUAL_KEYBOARD, 0)
+                    event.javaClass.getMethod("setSource", Int::class.javaPrimitiveType).invoke(event, InputDevice.SOURCE_KEYBOARD)
+                    send(event, displayId)
+                }
+                else -> {
+                    val clipboard = context.getSystemService(ClipboardManager::class.java)
+                    clipboard.setPrimaryClip(ClipData.newPlainText("nexus", text))
+                    val now = SystemClock.uptimeMillis()
+                    val pasted = listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP).all { action ->
+                        send(
+                            KeyEvent(now, now, action, KeyEvent.KEYCODE_PASTE, 0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD),
+                            displayId
+                        )
+                    }
+                    // The pasted text is not left on the clipboard.
+                    Thread { Thread.sleep(1500); runCatching { asShell { clipboard.clearPrimaryClip() } } }.start()
+                    pasted
+                }
+            }.also { Log.i(TAG, "typed ${text.length} characters on display $displayId by method $method: $it") }
         }
     }
 

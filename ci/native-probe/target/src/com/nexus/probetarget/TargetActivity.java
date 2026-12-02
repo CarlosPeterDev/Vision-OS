@@ -35,6 +35,15 @@ public class TargetActivity extends Activity {
             getSystemService(InputMethodManager.class).showSoftInput(v, InputMethodManager.SHOW_IMPLICIT);
             Log.i("NexusProbe", "text box tapped in " + getPackageName());
         });
+        box.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void afterTextChanged(android.text.Editable e) {
+                StringBuilder hex = new StringBuilder();
+                for (int i = 0; i < e.length(); i++) hex.append(String.format("%04x", (int) e.charAt(i)));
+                Log.i("NexusProbe", "text now " + hex);
+            }
+        });
         setContentView(box);
         box.requestFocus();
         Log.i("NexusProbe", "target created on display " + getWindowManager().getDefaultDisplay().getDisplayId() + " in " + getPackageName());

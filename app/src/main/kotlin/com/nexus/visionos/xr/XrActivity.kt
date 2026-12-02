@@ -621,6 +621,8 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         asked.substringAfter(':', "").takeIf { it.isNotEmpty() }?.let { captionSentence(it); lifecycleScope.launch { heard(it) } }
     }
 
+    private var testTypeCheckedAt = 0L
+    private var testTyped = ""
     private var testSaidCheckedAt = 0L
     private var testSaid = ""
 
@@ -878,6 +880,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         placeWhenSettled(now)
         testOpensAnApp(now)
         testSaysSomething(now)
+        testTypesIntoApp(now)
         val pose = currentPose()
         val orientation = pose.orientation
         windows.viewer = pose.position
@@ -1807,6 +1810,20 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
     override fun typeText(text: String) {
         val app = focusedNative() ?: run { target()?.type(text); return }
         if (!app.type(text)) say(getString(R.string.native_latin_only), 5000)
+    }
+
+    /** Test hook: "method:text", typed into the app in front as if the Arabic keys had been pressed. */
+    private fun testTypesIntoApp(now: Long) {
+        if (!placed || now - testTypeCheckedAt < 1000) return
+        testTypeCheckedAt = now
+        val asked = testProperty("debug.nexus.type_native")
+        if (asked == testTyped) return
+        testTyped = asked
+        val method = asked.substringAfter(':', "").substringBefore(':').toIntOrNull() ?: return
+        // The text is written as u0645u0631... so that adb can carry it.
+        val text = Regex("u([0-9a-f]{4})").replace(asked.substringAfter(':', "").substringAfter(':', "")) { it.groupValues[1].toInt(16).toChar().toString() }
+            .takeIf { it.isNotEmpty() } ?: return
+        focusedNative()?.type(text, method)
     }
     override fun textBeforeCursor() = target()?.textBeforeCursor().orEmpty()
     override fun replaceBeforeCursor(count: Int, text: String) { target()?.replaceBeforeCursor(count, text) }

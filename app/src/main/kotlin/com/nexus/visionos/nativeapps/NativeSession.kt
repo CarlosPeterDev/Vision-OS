@@ -160,10 +160,22 @@ class NativeSession(
 
     fun back() = key(KeyEvent.KEYCODE_BACK)
 
-    /** Types as key presses. Returns false for text a key map cannot spell, such as Arabic. */
-    fun type(text: String): Boolean {
-        val events = KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD).getEvents(text.toCharArray()) ?: return false
-        for (e in events) call({ s, id -> s.key(id, e.action, e.keyCode, e.metaState) }, false)
+    /**
+     * English letters, numbers and symbols go in as key presses. Anything else, such as Arabic, is
+     * entered as text through the helper. [method] 0 or 1 forces that route and is only for tests.
+     */
+    fun type(text: String, method: Int = -1): Boolean {
+        val events = KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD).getEvents(text.toCharArray())
+        if (events != null && method < 0) { // text a key map can spell
+            for (e in events) call({ s, id -> s.key(id, e.action, e.keyCode, e.metaState) }, false)
+            return true
+        }
+        return typeUnicode(text, if (method < 0) 1 else method)
+    }
+
+    private fun typeUnicode(text: String, method: Int): Boolean {
+        if (text.isEmpty() || text.length > 200 || text.any { it.isISOControl() }) return false
+        call({ s, id -> s.typeText(id, text, method) }, false)
         return true
     }
 
