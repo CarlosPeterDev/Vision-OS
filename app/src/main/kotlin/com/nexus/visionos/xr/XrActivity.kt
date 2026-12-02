@@ -1823,7 +1823,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         // The text is written as u0645u0631... so that adb can carry it.
         val text = Regex("u([0-9a-f]{4})").replace(asked.substringAfter(':', "")) { it.groupValues[1].toInt(16).toChar().toString() }
             .takeIf { it.isNotEmpty() } ?: return
-        val app = focusedNative()
+        val app = focusedNative() ?: nativeSlots[lastNativeId]?.session
         Log.i("NexusXR", "test typing: method $method, ${text.length} characters, app in front: ${app != null}")
         app?.type(text, method)
     }
