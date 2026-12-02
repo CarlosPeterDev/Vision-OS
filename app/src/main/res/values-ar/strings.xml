@@ -463,7 +463,7 @@
     <string name="native_no_display">الموبايل مسمحش بنافذة للتطبيق.</string>
     <string name="native_launch_refused">أندرويد مفتحش التطبيق في نافذة. افتحه بالطريقة العادية.</string>
     <string name="native_input_blocked">اللمس ممنوع على الشاشة دي أو متبعتش. استخدم الموبايل في شاشات الأمان.</string>
-    <string name="native_latin_only">الكتابة في التطبيق ده متاحة بالحروف الإنجليزي والأرقام والرموز بس.</string>
+    <string name="native_latin_only">مقدرتش أكتب في التطبيق ده. دوس على خانة كتابة فيه الأول.</string>
     <string name="native_install_apk">ثبت ملف APK</string>
     <string name="native_apk_reading">بيقرا الملف…</string>
     <string name="native_apk_details">الحزمة: %1$s
@@ -504,7 +504,7 @@
     <string name="native_problem_wireless">Wireless debugging مش ظاهر. محتاج واي فاي، وأندرويد ممكن يقفله بعد إعادة التشغيل أو تغيير الشبكة.</string>
     <string name="native_problem_not_paired">الموبايل مبقاش واثق في الاقتران. اقترن تاني.</string>
     <string name="native_problem_helper">Wireless debugging رد، بس المساعد بتاع Nexus مشتغلش. ممكن الموبايل ده ميسمحش بكده.</string>
-    <string name="native_help">• بعد إعادة التشغيل شغل Wireless debugging تاني ودوس اتصال. الاقتران غالبًا محتاج مرة واحدة بس.\n• بعد الاتصال، نافذة التطبيق بتفضل شغالة طول ما Nexus شغال حتى لو قفلت Wireless debugging.\n• أندرويد بيعرض إشعار إن فيه اتصال debugging. Nexus بيقفل الاتصال ده أول ما المساعد يشتغل.\n• علشان تشيله خالص: دوس “اقفل الميزة وامسح الاقتران”، وبعدين من Wireless debugging امسح “Nexus Vision OS” من الأجهزة المقترنة.\n• بعض الموبايلات محتاجة “USB debugging (Security settings)” أو حاجة زيها علشان اللمس يشتغل. اقفلها تاني لما تبطل تستخدم الميزة.\n• نافذة سودا أو تطبيق مش بيفتح: غالبًا التطبيق مش بيدعم شاشة تانية.\n• Nexus عمره ما بيبعت لمس لشاشات الإعدادات أو الأذونات أو التثبيت. اقفل النافذة واستخدم الموبايل.\n• زرار السهم في النافذة هو رجوع أندرويد. الكتابة من كيبورد Nexus بالإنجليزي والأرقام والرموز بس.\n• متقفلش أي حماية علشان تشغل تطبيق.</string>
+    <string name="native_help">• بعد إعادة التشغيل شغل Wireless debugging تاني ودوس اتصال. الاقتران غالبًا محتاج مرة واحدة بس.\n• بعد الاتصال، نافذة التطبيق بتفضل شغالة طول ما Nexus شغال حتى لو قفلت Wireless debugging.\n• أندرويد بيعرض إشعار إن فيه اتصال debugging. Nexus بيقفل الاتصال ده أول ما المساعد يشتغل.\n• علشان تشيله خالص: دوس “اقفل الميزة وامسح الاقتران”، وبعدين من Wireless debugging امسح “Nexus Vision OS” من الأجهزة المقترنة.\n• بعض الموبايلات محتاجة “USB debugging (Security settings)” أو حاجة زيها علشان اللمس يشتغل. اقفلها تاني لما تبطل تستخدم الميزة.\n• نافذة سودا أو تطبيق مش بيفتح: غالبًا التطبيق مش بيدعم شاشة تانية.\n• Nexus عمره ما بيبعت لمس لشاشات الإعدادات أو الأذونات أو التثبيت. اقفل النافذة واستخدم الموبايل.\n• زرار السهم في النافذة هو رجوع أندرويد. الكتابة من كيبورد Nexus شغالة بالإنجليزي والعربي؛ أي نص تاني بيتلصق، فممكن ما يشتغلش في خانة بتمنع اللصق.\n• متقفلش أي حماية علشان تشغل تطبيق.</string>
     <string name="native_lost">الاتصال بمساعد Nexus اتقطع فالنافذة اتقفلت.</string>
     <string name="pair_channel">الاقتران لنوافذ تطبيقات أندرويد</string>
     <string name="pair_title">اقتران Nexus</string>

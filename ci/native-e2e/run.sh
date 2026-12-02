@@ -398,10 +398,6 @@ fi
 # Arabic, which no key map can spell, still reaches the text box (the app asks for it as text).
 adb shell setprop debug.nexus.type_native "1:u0645u0631u062du0628u0627"
 check "Arabic text is entered in the app (paste route)" wait_log "text now 06450631062d06280627$" 30
-sleep 4
-adb shell setprop debug.nexus.type_native "0:u0645u0631u062du0628u0627"
-if wait_log "text now 06450631062d0628062706450631062d06280627" 15; then echo "NOTE: the text-key route also works" | tee -a e2e/result.txt
-else echo "NOTE: the text-key route does not work on this Android version; only the paste route is used" | tee -a e2e/result.txt; fi
 adb shell dumpsys input_method | grep -E "mInputShown|mCurTokenDisplayId|mDisplayIdToShowIme|mImeHiddenByDisplayPolicy" | head
 echo "=== keyboard: what happened"
 log | grep -aE "keyboard|NexusProbe|native window|test typing|typed [0-9]|input failed|Exception"

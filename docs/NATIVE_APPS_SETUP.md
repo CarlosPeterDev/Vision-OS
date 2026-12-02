@@ -35,7 +35,7 @@ or the Android apps window (or press **Connect**). Pairing is normally needed on
 - Pinch, poke or tap inside a window as you would on the phone screen. Holding for 2 seconds
   (adjustable) lets the app see a long press.
 - The **arrow** under a window is Android Back.
-- The Nexus keyboard types English letters, numbers and symbols only, into the window used last.
+- The Nexus keyboard types into the window used last. English letters, numbers and symbols go in as key presses; Arabic and other text is pasted through the clipboard (checked on Android 13 and 14 emulators, not on a phone). A text box that blocks pasting will not take it.
 - Voice and AI commands cannot tap, type or go Back inside another app. This is on purpose.
 - A Bluetooth keyboard or game controller may talk to the other app directly after you use it,
   because Android sends keys to the display that has focus. **Not tested with real hardware.**

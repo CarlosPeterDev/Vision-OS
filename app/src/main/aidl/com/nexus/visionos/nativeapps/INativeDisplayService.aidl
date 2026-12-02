@@ -17,7 +17,7 @@ interface INativeDisplayService {
     void release(int displayId) = 6;
     // Asks Android never to show an on-screen keyboard for this private display. True when it agreed.
     boolean hideKeyboard(int displayId) = 7;
-    // Enters text, in any language, into the focused text box of an app on this display. Method 0 sends
-    // it as a text key event, method 1 puts it on the clipboard and presses Paste.
+    // Enters text, in any language, into the focused text box of an app on this display, by pasting it.
+    // The method argument is unused and kept for compatibility.
     boolean typeText(int displayId, String text, int method) = 8;
 }

@@ -217,19 +217,14 @@ class NativeDisplayService @Keep constructor(private val context: Context) : INa
     }
 
     @Synchronized
+    /** Puts the text on the clipboard and presses Paste (injected text key events are refused by Android). [method] is unused. */
     override fun typeText(displayId: Int, text: String, method: Int): Boolean {
         checkCaller()
         owned(displayId)
         require(text.isNotEmpty() && text.length <= 200 && text.none { it.isISOControl() }) { "Unsupported text" }
         return asShell {
             if (!mayType(displayId)) return@asShell false
-            when (method) {
-                0 -> {
-                    val event = KeyEvent(SystemClock.uptimeMillis(), text, KeyCharacterMap.VIRTUAL_KEYBOARD, 0)
-                    event.javaClass.getMethod("setSource", Int::class.javaPrimitiveType).invoke(event, InputDevice.SOURCE_KEYBOARD)
-                    send(event, displayId)
-                }
-                else -> {
+            run {
                     // As the shell package: Android checks that the caller really belongs to the package it names.
                     val clipboard = shellClipboard
                     clipboard.setPrimaryClip(ClipData.newPlainText("nexus", text))
@@ -243,8 +238,7 @@ class NativeDisplayService @Keep constructor(private val context: Context) : INa
                     // The pasted text is not left on the clipboard.
                     Thread { Thread.sleep(1500); runCatching { asShell { clipboard.clearPrimaryClip() } } }.start()
                     pasted
-                }
-            }.also { Log.i(TAG, "typed ${text.length} characters on display $displayId by method $method: $it") }
+            }.also { Log.i(TAG, "typed ${text.length} characters on display $displayId: $it") }
         }
     }
 
