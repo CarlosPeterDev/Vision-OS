@@ -1400,6 +1400,26 @@ class XrTest {
         assertEquals(CameraAttempt.State.FAILED, attempt.state(1_000 + CameraAttempt.TIMEOUT_MS, 100, 900))
     }
 
+    @Test fun aTiltedWindowTurnsAboutTheLineOfSight() {
+        val flat = SpatialWindow(1, AppType.NOTES, 0f, 0f, 2f, 1f, 1f)
+        val tilted = flat.copy(roll = SpatialWindow.MAX_ROLL)
+        // Its middle and its facing stay put; a quarter turn swaps the sides.
+        assertTrue((tilted.center - flat.center).length < 1e-4f)
+        assertTrue((tilted.forward - flat.forward).length < 1e-4f)
+        assertTrue((tilted.right - flat.up).length < 1e-3f)
+        assertTrue((tilted.up + flat.right).length < 1e-3f)
+        // A ray at what was the window's top-right corner now hits where the tilted window has its corner.
+        val corner = tilted.point(0.4f, 0.3f)
+        val ray = Ray(Vec3(0f, 0f, 0f), corner.normalized())
+        val hit = hitTest(ray, tilted)
+        assertEquals(Region.CONTENT, hit?.region)
+        assertTrue(abs(hit!!.u - 0.9f) < 0.01f && abs(hit.v - 0.2f) < 0.01f)
+        // Upright windows are unchanged.
+        assertTrue((flat.right - Vec3(1f, 0f, 0f)).length < 1e-4f)
+        assertEquals(VoiceCommand.Do(Act.TILT_LEFT), VoiceCommands().parse("tilt left"))
+        assertEquals(VoiceCommand.Do(Act.LEVEL_WINDOW), VoiceCommands().parse("level window"))
+    }
+
     @Test fun theTaskbarCanBeMovedButNeverClosed() {
         val m = WindowManager(); val c = InteractionController(m, Recorder())
         val dock = m.ensureDock(0f, -0.4f)

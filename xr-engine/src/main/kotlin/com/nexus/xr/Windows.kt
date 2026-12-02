@@ -35,7 +35,9 @@ data class SpatialWindow(
     /** The distance at which [scale] is the true size; the window then looks as big from nearer or farther. Zero: fixed size. */
     val sizeAt: Float = 0f,
     /** Stays where it is: no dragging, resizing or moving, and tidying up leaves it alone. It can still be used and closed. */
-    val locked: Boolean = false
+    val locked: Boolean = false,
+    /** Turned about the line of sight, in radians: a tilted window. Zero is upright. */
+    val roll: Float = 0f
 ) {
     /** How much the window grows or shrinks to make up for its distance. */
     val follow get() = if (sizeAt > 0f) (distance / sizeAt).coerceIn(MIN_FOLLOW, MAX_FOLLOW) else 1f
@@ -45,8 +47,10 @@ data class SpatialWindow(
     val h get() = height * zoom
     val pivot get() = anchor + nudge
     val center get() = pivot + direction(yaw, pitch) * distance
-    val right get() = Vec3(cos(yaw), 0f, sin(yaw))
-    val up get() = Vec3(-sin(yaw) * sin(pitch), cos(pitch), cos(yaw) * sin(pitch))
+    private val levelRight get() = Vec3(cos(yaw), 0f, sin(yaw))
+    private val levelUp get() = Vec3(-sin(yaw) * sin(pitch), cos(pitch), cos(yaw) * sin(pitch))
+    val right get() = if (roll == 0f) levelRight else levelRight * cos(roll) + levelUp * sin(roll)
+    val up get() = if (roll == 0f) levelUp else levelUp * cos(roll) - levelRight * sin(roll)
     val forward get() = direction(yaw, pitch)
     fun point(u: Float, v: Float): Vec3 {
         if (!curved) return center + right * u + up * v
@@ -68,6 +72,9 @@ data class SpatialWindow(
         /** Limits for a window's own width and height in metres, before scaling. */
         const val MIN_SIDE = 0.4f
         const val MAX_SIDE = 2.0f
+        /** A window can be tilted this far either way. */
+        const val MAX_ROLL = 1.5708f
+        const val ROLL_STEP = 0.2618f
     }
 }
 

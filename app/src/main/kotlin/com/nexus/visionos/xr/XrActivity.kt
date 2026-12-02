@@ -2514,6 +2514,9 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             Act.MOVE_RIGHT -> return change { it.copy(yaw = it.yaw + 0.3f) }
             Act.MOVE_UP -> return change { it.copy(pitch = (it.pitch + 0.2f).coerceAtMost(1.1f)) }
             Act.MOVE_DOWN -> return change { it.copy(pitch = (it.pitch - 0.2f).coerceAtLeast(-1.1f)) }
+            Act.TILT_LEFT -> return change { it.copy(roll = (it.roll + SpatialWindow.ROLL_STEP).coerceAtMost(SpatialWindow.MAX_ROLL)) }
+            Act.TILT_RIGHT -> return change { it.copy(roll = (it.roll - SpatialWindow.ROLL_STEP).coerceAtLeast(-SpatialWindow.MAX_ROLL)) }
+            Act.LEVEL_WINDOW -> return change { it.copy(roll = 0f) }
             Act.BRING_HERE -> return change { it.copy(yaw = yawOf(look), pitch = pitchOf(look)) }
             Act.NEXT_WINDOW -> {
                 val next = windows.windows.firstOrNull { !it.minimized && !it.app.isFixture && it.id != focused?.id } ?: return false
