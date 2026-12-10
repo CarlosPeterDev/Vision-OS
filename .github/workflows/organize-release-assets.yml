@@ -28,7 +28,12 @@ jobs:
           tag="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           mkdir -p "$RUNNER_TEMP/release-images"
-          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern '*.png' --dir "$RUNNER_TEMP/release-images"
+          if ! gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern '*.png' --dir "$RUNNER_TEMP/release-images"; then
+            echo "No PNG assets remain on the release; falling back to screenshots already tracked in the repository."
+          fi
+          if ! find "$RUNNER_TEMP/release-images" -maxdepth 1 -type f -iname '*.png' -print -quit | grep -q .; then
+            cp screenshots/*.png "$RUNNER_TEMP/release-images/"
+          fi
           test "$(find "$RUNNER_TEMP/release-images" -maxdepth 1 -type f -iname '*.png' | wc -l)" -gt 0
 
       - name: Move screenshots into the repository and build galleries
