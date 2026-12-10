@@ -295,7 +295,7 @@ Pure logic tests: `./run-core-tests.sh`.
 
 Screenshots from the **v0.1.70-dev** release. Select any image to open it at full size.
 
-<details><summary><strong>Apps</strong> · 19 screenshots</summary>
+### Apps · 19 screenshots
 
 <table>
 <tr><td align="center" width="33%"><a href="screenshots/app-browser.png"><img src="screenshots/app-browser.png" alt="App Browser" width="240"></a><br><sub>App Browser</sub></td><td align="center" width="33%"><a href="screenshots/app-calendar.png"><img src="screenshots/app-calendar.png" alt="App Calendar" width="240"></a><br><sub>App Calendar</sub></td><td align="center" width="33%"><a href="screenshots/app-camera.png"><img src="screenshots/app-camera.png" alt="App Camera" width="240"></a><br><sub>App Camera</sub></td></tr>
@@ -307,36 +307,36 @@ Screenshots from the **v0.1.70-dev** release. Select any image to open it at ful
 <tr><td align="center" width="33%"><a href="screenshots/app-weather.png"><img src="screenshots/app-weather.png" alt="App Weather" width="240"></a><br><sub>App Weather</sub></td><td></td><td></td></tr>
 </table>
 
-</details>
 
-<details><summary><strong>Home and navigation</strong> · 5 screenshots</summary>
+
+### Home and navigation · 5 screenshots
 
 <table>
 <tr><td align="center" width="33%"><a href="screenshots/home-library-all.png"><img src="screenshots/home-library-all.png" alt="Home Library All" width="240"></a><br><sub>Home Library All</sub></td><td align="center" width="33%"><a href="screenshots/home-library-scrolled.png"><img src="screenshots/home-library-scrolled.png" alt="Home Library Scrolled" width="240"></a><br><sub>Home Library Scrolled</sub></td><td align="center" width="33%"><a href="screenshots/home-library.png"><img src="screenshots/home-library.png" alt="Home Library" width="240"></a><br><sub>Home Library</sub></td></tr>
 <tr><td align="center" width="33%"><a href="screenshots/start-screen.png"><img src="screenshots/start-screen.png" alt="Start Screen" width="240"></a><br><sub>Start Screen</sub></td><td align="center" width="33%"><a href="screenshots/taskbar.png"><img src="screenshots/taskbar.png" alt="Taskbar" width="240"></a><br><sub>Taskbar</sub></td><td></td></tr>
 </table>
 
-</details>
 
-<details><summary><strong>Headset and fitting</strong> · 5 screenshots</summary>
+
+### Headset and fitting · 5 screenshots
 
 <table>
 <tr><td align="center" width="33%"><a href="screenshots/headset-captions.png"><img src="screenshots/headset-captions.png" alt="Headset Captions" width="240"></a><br><sub>Headset Captions</sub></td><td align="center" width="33%"><a href="screenshots/headset-finger-fit.png"><img src="screenshots/headset-finger-fit.png" alt="Headset Finger Fit" width="240"></a><br><sub>Headset Finger Fit</sub></td><td align="center" width="33%"><a href="screenshots/headset-fitted.png"><img src="screenshots/headset-fitted.png" alt="Headset Fitted" width="240"></a><br><sub>Headset Fitted</sub></td></tr>
 <tr><td align="center" width="33%"><a href="screenshots/headset-recording.png"><img src="screenshots/headset-recording.png" alt="Headset Recording" width="240"></a><br><sub>Headset Recording</sub></td><td align="center" width="33%"><a href="screenshots/headset.png"><img src="screenshots/headset.png" alt="Headset" width="240"></a><br><sub>Headset</sub></td><td></td></tr>
 </table>
 
-</details>
 
-<details><summary><strong>Spatial mode and places</strong> · 4 screenshots</summary>
+
+### Spatial mode and places · 4 screenshots
 
 <table>
 <tr><td align="center" width="33%"><a href="screenshots/new-place.png"><img src="screenshots/new-place.png" alt="New Place" width="240"></a><br><sub>New Place</sub></td><td align="center" width="33%"><a href="screenshots/spatial-after-tap.png"><img src="screenshots/spatial-after-tap.png" alt="Spatial After Tap" width="240"></a><br><sub>Spatial After Tap</sub></td><td align="center" width="33%"><a href="screenshots/spatial-home.png"><img src="screenshots/spatial-home.png" alt="Spatial Home" width="240"></a><br><sub>Spatial Home</sub></td></tr>
 <tr><td align="center" width="33%"><a href="screenshots/walk-mode.png"><img src="screenshots/walk-mode.png" alt="Walk Mode" width="240"></a><br><sub>Walk Mode</sub></td><td></td><td></td></tr>
 </table>
 
-</details>
 
-<details><summary><strong>Controls and interactions</strong> · 10 screenshots</summary>
+
+### Controls and interactions · 10 screenshots
 
 <table>
 <tr><td align="center" width="33%"><a href="screenshots/browser-find.png"><img src="screenshots/browser-find.png" alt="Browser Find" width="240"></a><br><sub>Browser Find</sub></td><td align="center" width="33%"><a href="screenshots/calendar-day.png"><img src="screenshots/calendar-day.png" alt="Calendar Day" width="240"></a><br><sub>Calendar Day</sub></td><td align="center" width="33%"><a href="screenshots/control-exit-asked.png"><img src="screenshots/control-exit-asked.png" alt="Control Exit Asked" width="240"></a><br><sub>Control Exit Asked</sub></td></tr>
@@ -345,5 +345,5 @@ Screenshots from the **v0.1.70-dev** release. Select any image to open it at ful
 <tr><td align="center" width="33%"><a href="screenshots/window-locked.png"><img src="screenshots/window-locked.png" alt="Window Locked" width="240"></a><br><sub>Window Locked</sub></td><td></td><td></td></tr>
 </table>
 
-</details>
+
 <!-- RELEASE-SCREENSHOTS:END -->
