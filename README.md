@@ -307,16 +307,12 @@ Screenshots from the **v0.1.70-dev** release. Select any image to open it at ful
 <tr><td align="center" width="33%"><a href="screenshots/app-weather.png"><img src="screenshots/app-weather.png" alt="App Weather" width="240"></a><br><sub>App Weather</sub></td><td></td><td></td></tr>
 </table>
 
-
-
 ### Home and navigation · 5 screenshots
 
 <table>
 <tr><td align="center" width="33%"><a href="screenshots/home-library-all.png"><img src="screenshots/home-library-all.png" alt="Home Library All" width="240"></a><br><sub>Home Library All</sub></td><td align="center" width="33%"><a href="screenshots/home-library-scrolled.png"><img src="screenshots/home-library-scrolled.png" alt="Home Library Scrolled" width="240"></a><br><sub>Home Library Scrolled</sub></td><td align="center" width="33%"><a href="screenshots/home-library.png"><img src="screenshots/home-library.png" alt="Home Library" width="240"></a><br><sub>Home Library</sub></td></tr>
 <tr><td align="center" width="33%"><a href="screenshots/start-screen.png"><img src="screenshots/start-screen.png" alt="Start Screen" width="240"></a><br><sub>Start Screen</sub></td><td align="center" width="33%"><a href="screenshots/taskbar.png"><img src="screenshots/taskbar.png" alt="Taskbar" width="240"></a><br><sub>Taskbar</sub></td><td></td></tr>
 </table>
-
-
 
 ### Headset and fitting · 5 screenshots
 
@@ -325,16 +321,12 @@ Screenshots from the **v0.1.70-dev** release. Select any image to open it at ful
 <tr><td align="center" width="33%"><a href="screenshots/headset-recording.png"><img src="screenshots/headset-recording.png" alt="Headset Recording" width="240"></a><br><sub>Headset Recording</sub></td><td align="center" width="33%"><a href="screenshots/headset.png"><img src="screenshots/headset.png" alt="Headset" width="240"></a><br><sub>Headset</sub></td><td></td></tr>
 </table>
 
-
-
 ### Spatial mode and places · 4 screenshots
 
 <table>
 <tr><td align="center" width="33%"><a href="screenshots/new-place.png"><img src="screenshots/new-place.png" alt="New Place" width="240"></a><br><sub>New Place</sub></td><td align="center" width="33%"><a href="screenshots/spatial-after-tap.png"><img src="screenshots/spatial-after-tap.png" alt="Spatial After Tap" width="240"></a><br><sub>Spatial After Tap</sub></td><td align="center" width="33%"><a href="screenshots/spatial-home.png"><img src="screenshots/spatial-home.png" alt="Spatial Home" width="240"></a><br><sub>Spatial Home</sub></td></tr>
 <tr><td align="center" width="33%"><a href="screenshots/walk-mode.png"><img src="screenshots/walk-mode.png" alt="Walk Mode" width="240"></a><br><sub>Walk Mode</sub></td><td></td><td></td></tr>
 </table>
-
-
 
 ### Controls and interactions · 10 screenshots
 
@@ -344,6 +336,4 @@ Screenshots from the **v0.1.70-dev** release. Select any image to open it at ful
 <tr><td align="center" width="33%"><a href="screenshots/restored.png"><img src="screenshots/restored.png" alt="Restored" width="240"></a><br><sub>Restored</sub></td><td align="center" width="33%"><a href="screenshots/voice-all-apps.png"><img src="screenshots/voice-all-apps.png" alt="Voice All Apps" width="240"></a><br><sub>Voice All Apps</sub></td><td align="center" width="33%"><a href="screenshots/voice-typing.png"><img src="screenshots/voice-typing.png" alt="Voice Typing" width="240"></a><br><sub>Voice Typing</sub></td></tr>
 <tr><td align="center" width="33%"><a href="screenshots/window-locked.png"><img src="screenshots/window-locked.png" alt="Window Locked" width="240"></a><br><sub>Window Locked</sub></td><td></td><td></td></tr>
 </table>
-
-
 <!-- RELEASE-SCREENSHOTS:END -->
