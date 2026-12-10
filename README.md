@@ -1,13 +1,111 @@
-# Nexus Vision OS
+<div align="center">
 
-An Android spatial computing app: floating glass windows over the camera view (or a virtual sky),
-controlled by your hands, your voice or the screen.
+<img src="https://capsule-render.vercel.app/api?type=waving&height=170&color=0:07111f,40:172554,75:4c1d95,100:0891b2&text=NEXUS%20VISION%20OS&fontColor=ffffff&fontSize=42&fontAlignY=42&desc=Spatial%20computing%20for%20Android&descAlignY=65&descSize=17&animation=fadeIn" width="100%" alt="Nexus Vision OS — spatial computing for Android">
 
-## Install
-Download the APK from the latest [release](../../releases). It needs Android 10 or newer on an
-**arm64** phone. See [Keep your data across updates](#keep-your-data-across-updates).
+<p>
+  <a href="https://github.com/CarlosPeterDev/Vision-OS/releases"><img src="https://img.shields.io/github/v/release/CarlosPeterDev/Vision-OS?style=for-the-badge&color=7c3aed&label=LATEST%20RELEASE" alt="Latest release"></a>
+  <a href="https://github.com/CarlosPeterDev/Vision-OS/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/CarlosPeterDev/Vision-OS/build.yml?branch=main&style=for-the-badge&label=BUILD" alt="Build status"></a>
+  <img src="https://img.shields.io/badge/Android-10%2B-3ddc84?style=for-the-badge&logo=android&logoColor=white" alt="Android 10 and newer">
+  <img src="https://img.shields.io/badge/Platform-ARM64-0ea5e9?style=for-the-badge" alt="ARM64">
+</p>
 
-## Features
+**Your Android screen becomes a spatial workspace.**  
+Float glass-like windows in your camera view or immersive virtual places. Reach them with hand gestures, voice, touch, or connected input devices.
+
+<a href="https://github.com/CarlosPeterDev/Vision-OS/releases/latest"><img src="https://img.shields.io/badge/⬇%20Download-Latest%20APK-6d28d9?style=for-the-badge" alt="Download latest APK"></a>
+<a href="#screenshots"><img src="https://img.shields.io/badge/Explore-Screenshots-0891b2?style=for-the-badge" alt="Explore screenshots"></a>
+<a href="docs/VOICE.md"><img src="https://img.shields.io/badge/Explore-Voice%20Commands-334155?style=for-the-badge" alt="Voice commands"></a>
+
+</div>
+
+## First look
+
+<table>
+<tr><td align="center" width="33%"><a href="screenshots/start-screen.png"><img src="screenshots/start-screen.png" alt="Start screen" width="260"></a><br><strong>Start screen</strong></td><td align="center" width="33%"><a href="screenshots/spatial-home.png"><img src="screenshots/spatial-home.png" alt="Spatial home" width="260"></a><br><strong>Spatial home</strong></td><td align="center" width="33%"><a href="screenshots/headset.png"><img src="screenshots/headset.png" alt="Headset view" width="260"></a><br><strong>Headset view</strong></td></tr>
+<tr><td align="center" width="33%"><a href="screenshots/app-center.png"><img src="screenshots/app-center.png" alt="App center" width="260"></a><br><strong>App center</strong></td><td align="center" width="33%"><a href="screenshots/control-places.png"><img src="screenshots/control-places.png" alt="Control Center" width="260"></a><br><strong>Control Center</strong></td><td align="center" width="33%"><a href="screenshots/walk-mode.png"><img src="screenshots/walk-mode.png" alt="Walk mode" width="260"></a><br><strong>Walk mode</strong></td></tr>
+</table>
+
+<div align="center"><sub>Real project screenshots from the Android 14 emulator. Select any image to view it at full size.</sub></div>
+
+## What is Nexus Vision OS?
+
+Nexus is an experimental Android spatial-computing environment. It places resizable, movable app windows over a live camera view or a virtual environment, then gives you several ways to interact with them.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### ✋ Natural interaction
+Pinch, poke, point, drag, flick, or use configurable hand shortcuts. Touch and connected mouse, keyboard, and game controllers are also supported.
+
+</td>
+<td width="50%" valign="top">
+
+### 🎙️ Voice-first control
+Use 100+ offline English and Arabic commands for windows, navigation, typing, media, and system actions. Optional AI control is permission-limited.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### 🪟 Spatial windows
+Move, resize, scale, curve, minimize, restore, and arrange liquid-glass windows. Your workspace can return when you reopen Nexus.
+
+</td>
+<td width="50%" valign="top">
+
+### 🌌 Immersive places
+Switch between camera passthrough and virtual environments such as mountains, ocean, cinema, beach, dusk, and deep space.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### 📱 Phone companion
+Manage apps, settings, help, lens fit, and setup from a bilingual English/Arabic phone interface.
+
+</td>
+<td width="50%" valign="top">
+
+### 🧩 Built-in tools
+Browser, files, media player, notes, calendar, tasks, photos, games, weather, calculator, paint, and more.
+
+</td>
+</tr>
+</table>
+
+## How the experience fits together
+
+```mermaid
+flowchart LR
+    A["Android phone<br/>Camera + sensors"] --> B["Nexus spatial engine"]
+    B --> C["Floating windows"]
+    C --> D["Built-in apps"]
+    C --> E["Optional Android apps"]
+    F["Hands / touch"] --> B
+    G["Voice commands"] --> B
+    H["Mouse / keyboard / controller"] --> B
+    I["Camera view or virtual place"] --> C
+    B --> J["Saved workspace"]
+```
+
+> **Designed as an experimental project:** compatibility and some advanced capabilities depend on the Android version, device hardware, and optional services. See the testing and limitations sections before relying on a feature.
+
+## Get started
+
+| Requirement | Details |
+|---|---|
+| Android | Android 10 or newer |
+| CPU architecture | ARM64 |
+| Install | Download the APK from the [latest GitHub release](https://github.com/CarlosPeterDev/Vision-OS/releases/latest) |
+| Account | No Nexus account required |
+| AI | Not required for core features; optional AI control needs a model you configure |
+
+---
+
+## Detailed capabilities
 - **Home and Control Center in the headset:** Home keeps its icon pages and adds a list of everything it can open
   (built-in apps, saved web pages, installed Android apps) with search, favourites and recent apps shared with the
   phone screens. Control Center adds a list of places, immersion, microphone status, tracking controls, Home, Settings
@@ -99,6 +197,7 @@ No account, API key or paid plan is needed. AI control of free-form requests nee
 
 The app no longer slows or stops itself when the phone is hot. Android's own heat protection still
 applies. If the phone gets hot, take it out of the headset and let it cool.
+
 
 ## What has been tested
 "Emulator" means an Android 14 emulator in CI. **The assistant that wrote this has not tested on a
