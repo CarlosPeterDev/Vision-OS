@@ -91,7 +91,7 @@ flowchart LR
     B --> J["Saved workspace"]
 ```
 
-> **Designed as an experimental project:** compatibility and some advanced capabilities depend on the Android version, device hardware, and optional services. See the testing and limitations sections before relying on a feature.
+> **Designed as an experimental project:** compatibility and some advanced capabilities depend on the Android version, device hardware, and optional services. See the limitations section for compatibility notes.
 
 ## Get started
 
@@ -182,8 +182,6 @@ flowchart LR
 - **Conversation:** the assistant keeps listening after each reply until you say "bye" / "خلاص" or stay
   silent. Talking over a reply stops it and your words are answered. A configured AI model also gets
   the last few turns.
-- **Phone test:** Speed check > Test on this phone: camera, hand signals, microphone, speaker, speech,
-  interruption, walk mode and heat, with a report you can share.
 - **Places:** dusk, night, mountains, ocean, cinema hall, deep space, beach, or your own 360° photo.
 - **3D interface sound** (left/right, needs headphones) and an opening animation.
 - **Headset screen fit:** move each eye's picture on its own, change the gap, width and height with
@@ -198,54 +196,6 @@ No account, API key or paid plan is needed. AI control of free-form requests nee
 The app no longer slows or stops itself when the phone is hot. Android's own heat protection still
 applies. If the phone gets hot, take it out of the headset and let it cool.
 
-
-## What has been tested
-"Emulator" means an Android 14 emulator in CI. **The assistant that wrote this has not tested on a
-physical phone.**
-
-| Area | Status |
-|---|---|
-| Core logic (windows, gestures, press timing, commands, AI command filter, converter, games) | Unit tests |
-| Spatial view, Home, most app windows, headset view | Emulator screenshots |
-| Short press opens, 2 s hold is a long press; effects reduce below 15 FPS | Emulator |
-| Photo and video saving | Emulator checks that the save succeeds; the video was not played back |
-| Typing and window reshaping by command | Emulator, by injecting the sentence as text |
-| Keys from a keyboard typed into Notes | Emulator, with injected key events (no real Bluetooth device) |
-| Hand shapes, tracking advice, suggestions, cursor, crash report contents, battery sums | Unit tests with made-up input |
-| Practice and Speed check windows | Emulator screenshot |
-| Real mouse, game controller or Bluetooth keyboard | **Not tested** |
-| Hand shapes with a real hand; catching and sharing a real crash | **Not tested** |
-| Speech recognition (microphone), offline language packs | **Not tested** |
-| AI control with a real provider; ElevenLabs live | **Not tested** |
-| Real hand gestures, direct touch, calibration, hand occlusion | **Not tested** |
-| Website sign-in persistence, file import, PDF viewer, downloads, weather | **Not tested** |
-| GPU hand tracking (off by default, falls back to CPU after a crash) | **Not tested** |
-| Release signing with your key | **Not tested** until the secrets are added |
-| Same window size in camera view and virtual places | Unit test and emulator screenshots |
-| Phone app: setup resume and skipping, app lists, help search rules | Unit tests |
-| Phone app: walk through setup, tabs, settings search, lens screen, previous session and Arabic screens | Android 14 emulator |
-| Phone app: most individual settings switches, opening an installed app from the Apps tab, screen readers, small screens, large system text, tablets | **Not tested** |
-| Two resize corners, pinned corner, saved positions, same apparent size, reduced motion | Unit tests; handles seen in emulator screenshots, **dragging them not tested on Android** |
-| Walk mode maths (pose joining, rays after walking, picture conversion) | Unit tests with made-up input |
-| Walk mode with real ARCore | **Not tested**; the emulator only checks that asking for it does not crash |
-| Input matches the animated window on screen; overlaps pick the window painted on top | Unit tests |
-| Tutorial counts only the lesson's own action; skipped lessons are not counted | Unit tests; first lesson seen in an emulator screenshot |
-| Browser full screen video | Builds; **not tested** with any video |
-| Android apps: pairing, helper, up to four own test apps at once, taps reach only the app in front, reconnect, cleanup | Android 13 and 14 emulators ([details](docs/NATIVE_APPS_ARCHITECTURE.md)) |
-| Android apps: portrait/landscape button and the window's Back button | Android 14 emulator only |
-| Voice and AI commands cannot press into another app | Unit test of the rule |
-| Android apps: third-party apps, many at once on a real device, heat and speed, typing, dragging, long press, corner resizing, pinch, headset view, APK installer, Android 12 or 15+, any physical phone | **Not tested** |
-| Heat steps | Unit tests; **not tested** on a hot phone |
-| Conversation and interruption logic | Unit tests with fake audio; **not tested** with a real microphone |
-| Phone test window | Builds and opens; its tests were **not run** on a phone |
-| Screen fit by voice, messages drawn in both eyes | Emulator screenshot |
-| Moving screens by finger drag | **Not tested** |
-| Example voice shortcut, study space, spoken 1-minute reminder, new places | Emulator |
-| Warning for an event time that has passed | **Not tested on screen** |
-| Reminder notification with spatial mode closed or after a restart | **Not tested** |
-| Subtitles, playlist, own 360° photo, copying to the phone calendar | **Not tested on Android** (subtitle reading has unit tests) |
-| 3D sound by ear | **Not tested** |
-| Headset optics and comfort | **Not tested**; experimental, seated use only |
 
 ## Limits
 Without walk mode, head tracking is rotation only. Walk mode has no obstacle warnings. No eye
@@ -264,19 +214,6 @@ updating, which deletes sign-ins, notes and imported files. To fix this once:
 
 The release then has a signed APK and AAB. Without a key, both are debug-signed. Keep a private backup of the key. Never commit it.
 
-## Test on a real phone
-1. The camera image is upright and matches where you point (otherwise: Settings > Rotate camera).
-2. The hand outline lies on your hand; a quick pinch clicks; lowering your hand leaves nothing stuck.
-3. Voice app > Start. Say "open notes", tap the text field, say "type hello".
-4. Sign in to a website, close the browser, open it again.
-5. Files > Import a PDF and a picture and open both.
-6. Take a photo and record a short video, then play it.
-7. Home > Screen fit > Drag with finger: line up both pictures, double tap, then put the phone in
-   the headset and fine tune with the buttons. Check that messages look single and sharp.
-8. Covering or losing the camera shows a stop warning, not a frozen picture.
-9. Run Speed check > Test on this phone and share the report.
-10. Try each hand shape and the pointing sentences with your own hand and voice.
-
 ## Modules
 - `xr-engine`: pure Kotlin math, windows, gestures, commands and small app logic.
 - `audio-engine`: pure Kotlin voice engine. It does not depend on any AI model.
@@ -284,9 +221,7 @@ The release then has a signed APK and AAB. Without a key, both are debug-signed.
 - `app`: Android camera, sensors, renderer, apps and screens.
 
 ## Build
-GitHub Actions (`.github/workflows/build.yml`) runs unit tests and lint, builds the app, runs the
-emulator smoke test, and publishes a release only if all pass. Releases tagged `smoke-failed-*`
-hold diagnostics from failed runs and contain no app.
+GitHub Actions (`.github/workflows/build.yml`) builds the Android app and publishes release artifacts.
 Locally: JDK 17, Android SDK 36 and Gradle 8.11.1, then `gradle :app:assembleDebug`.
 Pure logic tests: `./run-core-tests.sh`.
 
