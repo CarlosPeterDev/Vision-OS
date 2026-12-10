@@ -1,0 +1,155 @@
+name: Organize latest release assets
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/organize-release-assets.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  organize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Find latest release and download screenshots
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          mkdir -p "$RUNNER_TEMP/release-images"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern '*.png' --dir "$RUNNER_TEMP/release-images"
+          test "$(find "$RUNNER_TEMP/release-images" -maxdepth 1 -type f -iname '*.png' | wc -l)" -gt 0
+
+      - name: Move screenshots into the repository and build galleries
+        env:
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          mkdir -p screenshots
+          cp "$RUNNER_TEMP"/release-images/*.png screenshots/
+          python3 <<'PY'
+          from pathlib import Path
+          import os
+
+          root = Path(".")
+          images = sorted(p.name for p in (root / "screenshots").glob("*.png"))
+          if not images:
+              raise SystemExit("No screenshots were downloaded.")
+
+          groups = [
+              ("Apps", [n for n in images if n.startswith("app-")]),
+              ("Home and navigation", [n for n in images if n.startswith(("home-", "start-screen", "taskbar"))]),
+              ("Headset and fitting", [n for n in images if n.startswith("headset-") or n == "headset.png"]),
+              ("Spatial mode and places", [n for n in images if n.startswith(("spatial-", "new-place", "walk-mode"))]),
+              ("Controls and interactions", [n for n in images if n.startswith(("control-", "browser-", "calendar-", "hardware-", "voice-", "window-", "reminder", "restored"))]),
+          ]
+          grouped = {n for _, items in groups for n in items}
+          groups.append(("More screenshots", [n for n in images if n not in grouped]))
+
+          def gallery(items):
+              if not items:
+                  return ""
+              cells = []
+              for name in items:
+                  label = name.rsplit(".", 1)[0].replace("-", " ").replace("_", " ").title()
+                  cells.append(f'<td align="center" width="33%"><a href="screenshots/{name}"><img src="screenshots/{name}" alt="{label}" width="240"></a><br><sub>{label}</sub></td>')
+              rows = []
+              for i in range(0, len(cells), 3):
+                  row = cells[i:i+3]
+                  row += ["<td></td>"] * (3-len(row))
+                  rows.append("<tr>" + "".join(row) + "</tr>")
+              return "<table>\n" + "\n".join(rows) + "\n</table>"
+
+          readme = (root / "README.md").read_text()
+          start = "<!-- RELEASE-SCREENSHOTS:START -->"
+          end = "<!-- RELEASE-SCREENSHOTS:END -->"
+          section = [
+              "## Screenshots",
+              "",
+              f"Screenshots from the **{os.environ['RELEASE_TAG']}** release. Select any image to open it at full size.",
+              "",
+          ]
+          for title, items in groups:
+              if items:
+                  section += [f"<details><summary><strong>{title}</strong> · {len(items)} screenshots</summary>", "", gallery(items), "", "</details>", ""]
+          block = start + "\n" + "\n".join(section) + end
+          if start in readme and end in readme:
+              before = readme.split(start, 1)[0].rstrip()
+              after = readme.split(end, 1)[1].lstrip()
+              readme = before + "\n\n" + block + ("\n\n" + after if after else "\n")
+          else:
+              readme = readme.rstrip() + "\n\n" + block + "\n"
+          (root / "README.md").write_text(readme)
+          print(f"Prepared {len(images)} screenshots across {len([g for g in groups if g[1]])} sections.")
+          PY
+
+      - name: Commit screenshots and README gallery
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add screenshots README.md
+          if ! git diff --cached --quiet; then
+            git commit -m "docs: move release screenshots into README gallery"
+            git push
+          fi
+
+      - name: Replace release notes and remove non-installation assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          python3 <<'PY'
+          from pathlib import Path
+          import os
+
+          images = sorted(p.name for p in Path("screenshots").glob("*.png"))
+          featured = [n for n in images if n in {
+              "start-screen.png", "spatial-home.png", "headset.png",
+              "app-center.png", "control-places.png", "walk-mode.png"
+          }]
+          if not featured:
+              featured = images[:6]
+          lines = [
+              f"# Nexus Vision OS — {os.environ['RELEASE_TAG']}",
+              "",
+              "Development build. Download the Android APK for direct installation or the AAB for app-store distribution.",
+              "",
+              "## Downloads",
+              "",
+              "- **APK:** direct installation on a compatible Android device.",
+              "- **AAB:** Android App Bundle for store distribution.",
+              "",
+              "## Screenshots",
+              "",
+              "The complete, categorized screenshot gallery is in the [repository README](https://github.com/" + os.environ["GITHUB_REPOSITORY"] + "#screenshots).",
+              "",
+          ]
+          for name in featured:
+              label = name.rsplit(".", 1)[0].replace("-", " ").title()
+              lines.append(f'<img src="https://raw.githubusercontent.com/{os.environ["GITHUB_REPOSITORY"]}/main/screenshots/{name}" alt="{label}" width="260">')
+          lines += ["", f"All {len(images)} screenshots are stored in the repository, not as cluttered release downloads.", ""]
+          Path(os.environ["RUNNER_TEMP"], "release-notes.md").write_text("\n".join(lines))
+          PY
+
+          gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --notes-file "$RUNNER_TEMP/release-notes.md"
+
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' |
+          while IFS= read -r asset; do
+            case "$asset" in
+              *.apk|*.aab) ;;
+              *) gh release delete-asset "$RELEASE_TAG" "$asset" --repo "$GITHUB_REPOSITORY" --yes ;;
+            esac
+          done
+
+          echo "Final release assets:"
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name'
