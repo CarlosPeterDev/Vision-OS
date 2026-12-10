@@ -81,7 +81,7 @@ jobs:
           ]
           for title, items in groups:
               if items:
-                  section += [f"<details><summary><strong>{title}</strong> · {len(items)} screenshots</summary>", "", gallery(items), "", "</details>", ""]
+                  section += [f"### {title} · {len(items)} screenshots", "", gallery(items), ""]
           block = start + "\n" + "\n".join(section) + end
           if start in readme and end in readme:
               before = readme.split(start, 1)[0].rstrip()
