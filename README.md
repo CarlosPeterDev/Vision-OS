@@ -190,3 +190,61 @@ emulator smoke test, and publishes a release only if all pass. Releases tagged `
 hold diagnostics from failed runs and contain no app.
 Locally: JDK 17, Android SDK 36 and Gradle 8.11.1, then `gradle :app:assembleDebug`.
 Pure logic tests: `./run-core-tests.sh`.
+
+<!-- RELEASE-SCREENSHOTS:START -->
+## Screenshots
+
+Screenshots from the **v0.1.70-dev** release. Select any image to open it at full size.
+
+<details><summary><strong>Apps</strong> · 19 screenshots</summary>
+
+<table>
+<tr><td align="center" width="33%"><a href="screenshots/app-browser.png"><img src="screenshots/app-browser.png" alt="App Browser" width="240"></a><br><sub>App Browser</sub></td><td align="center" width="33%"><a href="screenshots/app-calendar.png"><img src="screenshots/app-calendar.png" alt="App Calendar" width="240"></a><br><sub>App Calendar</sub></td><td align="center" width="33%"><a href="screenshots/app-camera.png"><img src="screenshots/app-camera.png" alt="App Camera" width="240"></a><br><sub>App Camera</sub></td></tr>
+<tr><td align="center" width="33%"><a href="screenshots/app-center.png"><img src="screenshots/app-center.png" alt="App Center" width="240"></a><br><sub>App Center</sub></td><td align="center" width="33%"><a href="screenshots/app-checkup.png"><img src="screenshots/app-checkup.png" alt="App Checkup" width="240"></a><br><sub>App Checkup</sub></td><td align="center" width="33%"><a href="screenshots/app-converter.png"><img src="screenshots/app-converter.png" alt="App Converter" width="240"></a><br><sub>App Converter</sub></td></tr>
+<tr><td align="center" width="33%"><a href="screenshots/app-files.png"><img src="screenshots/app-files.png" alt="App Files" width="240"></a><br><sub>App Files</sub></td><td align="center" width="33%"><a href="screenshots/app-fit.png"><img src="screenshots/app-fit.png" alt="App Fit" width="240"></a><br><sub>App Fit</sub></td><td align="center" width="33%"><a href="screenshots/app-games.png"><img src="screenshots/app-games.png" alt="App Games" width="240"></a><br><sub>App Games</sub></td></tr>
+<tr><td align="center" width="33%"><a href="screenshots/app-keyboard.png"><img src="screenshots/app-keyboard.png" alt="App Keyboard" width="240"></a><br><sub>App Keyboard</sub></td><td align="center" width="33%"><a href="screenshots/app-media.png"><img src="screenshots/app-media.png" alt="App Media" width="240"></a><br><sub>App Media</sub></td><td align="center" width="33%"><a href="screenshots/app-paint.png"><img src="screenshots/app-paint.png" alt="App Paint" width="240"></a><br><sub>App Paint</sub></td></tr>
+<tr><td align="center" width="33%"><a href="screenshots/app-photos.png"><img src="screenshots/app-photos.png" alt="App Photos" width="240"></a><br><sub>App Photos</sub></td><td align="center" width="33%"><a href="screenshots/app-practice.png"><img src="screenshots/app-practice.png" alt="App Practice" width="240"></a><br><sub>App Practice</sub></td><td align="center" width="33%"><a href="screenshots/app-settings.png"><img src="screenshots/app-settings.png" alt="App Settings" width="240"></a><br><sub>App Settings</sub></td></tr>
+<tr><td align="center" width="33%"><a href="screenshots/app-spaces.png"><img src="screenshots/app-spaces.png" alt="App Spaces" width="240"></a><br><sub>App Spaces</sub></td><td align="center" width="33%"><a href="screenshots/app-tasks.png"><img src="screenshots/app-tasks.png" alt="App Tasks" width="240"></a><br><sub>App Tasks</sub></td><td align="center" width="33%"><a href="screenshots/app-voice.png"><img src="screenshots/app-voice.png" alt="App Voice" width="240"></a><br><sub>App Voice</sub></td></tr>
+<tr><td align="center" width="33%"><a href="screenshots/app-weather.png"><img src="screenshots/app-weather.png" alt="App Weather" width="240"></a><br><sub>App Weather</sub></td><td></td><td></td></tr>
+</table>
+
+</details>
+
+<details><summary><strong>Home and navigation</strong> · 5 screenshots</summary>
+
+<table>
+<tr><td align="center" width="33%"><a href="screenshots/home-library-all.png"><img src="screenshots/home-library-all.png" alt="Home Library All" width="240"></a><br><sub>Home Library All</sub></td><td align="center" width="33%"><a href="screenshots/home-library-scrolled.png"><img src="screenshots/home-library-scrolled.png" alt="Home Library Scrolled" width="240"></a><br><sub>Home Library Scrolled</sub></td><td align="center" width="33%"><a href="screenshots/home-library.png"><img src="screenshots/home-library.png" alt="Home Library" width="240"></a><br><sub>Home Library</sub></td></tr>
+<tr><td align="center" width="33%"><a href="screenshots/start-screen.png"><img src="screenshots/start-screen.png" alt="Start Screen" width="240"></a><br><sub>Start Screen</sub></td><td align="center" width="33%"><a href="screenshots/taskbar.png"><img src="screenshots/taskbar.png" alt="Taskbar" width="240"></a><br><sub>Taskbar</sub></td><td></td></tr>
+</table>
+
+</details>
+
+<details><summary><strong>Headset and fitting</strong> · 5 screenshots</summary>
+
+<table>
+<tr><td align="center" width="33%"><a href="screenshots/headset-captions.png"><img src="screenshots/headset-captions.png" alt="Headset Captions" width="240"></a><br><sub>Headset Captions</sub></td><td align="center" width="33%"><a href="screenshots/headset-finger-fit.png"><img src="screenshots/headset-finger-fit.png" alt="Headset Finger Fit" width="240"></a><br><sub>Headset Finger Fit</sub></td><td align="center" width="33%"><a href="screenshots/headset-fitted.png"><img src="screenshots/headset-fitted.png" alt="Headset Fitted" width="240"></a><br><sub>Headset Fitted</sub></td></tr>
+<tr><td align="center" width="33%"><a href="screenshots/headset-recording.png"><img src="screenshots/headset-recording.png" alt="Headset Recording" width="240"></a><br><sub>Headset Recording</sub></td><td align="center" width="33%"><a href="screenshots/headset.png"><img src="screenshots/headset.png" alt="Headset" width="240"></a><br><sub>Headset</sub></td><td></td></tr>
+</table>
+
+</details>
+
+<details><summary><strong>Spatial mode and places</strong> · 4 screenshots</summary>
+
+<table>
+<tr><td align="center" width="33%"><a href="screenshots/new-place.png"><img src="screenshots/new-place.png" alt="New Place" width="240"></a><br><sub>New Place</sub></td><td align="center" width="33%"><a href="screenshots/spatial-after-tap.png"><img src="screenshots/spatial-after-tap.png" alt="Spatial After Tap" width="240"></a><br><sub>Spatial After Tap</sub></td><td align="center" width="33%"><a href="screenshots/spatial-home.png"><img src="screenshots/spatial-home.png" alt="Spatial Home" width="240"></a><br><sub>Spatial Home</sub></td></tr>
+<tr><td align="center" width="33%"><a href="screenshots/walk-mode.png"><img src="screenshots/walk-mode.png" alt="Walk Mode" width="240"></a><br><sub>Walk Mode</sub></td><td></td><td></td></tr>
+</table>
+
+</details>
+
+<details><summary><strong>Controls and interactions</strong> · 10 screenshots</summary>
+
+<table>
+<tr><td align="center" width="33%"><a href="screenshots/browser-find.png"><img src="screenshots/browser-find.png" alt="Browser Find" width="240"></a><br><sub>Browser Find</sub></td><td align="center" width="33%"><a href="screenshots/calendar-day.png"><img src="screenshots/calendar-day.png" alt="Calendar Day" width="240"></a><br><sub>Calendar Day</sub></td><td align="center" width="33%"><a href="screenshots/control-exit-asked.png"><img src="screenshots/control-exit-asked.png" alt="Control Exit Asked" width="240"></a><br><sub>Control Exit Asked</sub></td></tr>
+<tr><td align="center" width="33%"><a href="screenshots/control-places.png"><img src="screenshots/control-places.png" alt="Control Places" width="240"></a><br><sub>Control Places</sub></td><td align="center" width="33%"><a href="screenshots/hardware-keyboard.png"><img src="screenshots/hardware-keyboard.png" alt="Hardware Keyboard" width="240"></a><br><sub>Hardware Keyboard</sub></td><td align="center" width="33%"><a href="screenshots/reminder.png"><img src="screenshots/reminder.png" alt="Reminder" width="240"></a><br><sub>Reminder</sub></td></tr>
+<tr><td align="center" width="33%"><a href="screenshots/restored.png"><img src="screenshots/restored.png" alt="Restored" width="240"></a><br><sub>Restored</sub></td><td align="center" width="33%"><a href="screenshots/voice-all-apps.png"><img src="screenshots/voice-all-apps.png" alt="Voice All Apps" width="240"></a><br><sub>Voice All Apps</sub></td><td align="center" width="33%"><a href="screenshots/voice-typing.png"><img src="screenshots/voice-typing.png" alt="Voice Typing" width="240"></a><br><sub>Voice Typing</sub></td></tr>
+<tr><td align="center" width="33%"><a href="screenshots/window-locked.png"><img src="screenshots/window-locked.png" alt="Window Locked" width="240"></a><br><sub>Window Locked</sub></td><td></td><td></td></tr>
+</table>
+
+</details>
+<!-- RELEASE-SCREENSHOTS:END -->
