@@ -272,3 +272,7 @@ Screenshots from the **v0.1.70-dev** release. Select any image to open it at ful
 <tr><td align="center" width="33%"><a href="screenshots/window-locked.png"><img src="screenshots/window-locked.png" alt="Window Locked" width="240"></a><br><sub>Window Locked</sub></td><td></td><td></td></tr>
 </table>
 <!-- RELEASE-SCREENSHOTS:END -->
+
+## License
+
+The code in this repository is released under the [MIT License](LICENSE). Third-party components keep their own licences; see [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md).
