@@ -1,0 +1,22 @@
+name: Restore v0.1.70 as latest release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/restore-release-70.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Remove the unwanted newer release and restore v0.1.70
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete v0.1.77-dev --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
+          gh release edit v0.1.70-dev --repo "$GITHUB_REPOSITORY" --latest
+          echo "Removed v0.1.77-dev and restored v0.1.70-dev as latest."
