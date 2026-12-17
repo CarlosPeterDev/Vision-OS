@@ -3,6 +3,10 @@ name: Build
 on:
   push:
     branches: [main]
+    # Ignore organizer-only commits to prevent a duplicate release loop.
+    paths-ignore:
+      - "README.md"
+      - "screenshots/**"
   pull_request:
   workflow_dispatch:
     inputs:
@@ -122,22 +126,18 @@ jobs:
 
   release:
     needs: [build, smoke]
-    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_release == true
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true))
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
         with: { name: dist, path: dist }
-      - uses: actions/download-artifact@v4
-        with: { name: smoke, path: smoke }
-      # Emulator screenshots and the app's own log lines; the full system log stays in the run artifact.
-      - run: cp smoke/*.png smoke/summary.txt dist/
       - name: Publish development release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v0.1.${GITHUB_RUN_NUMBER}-dev" dist/* \
+          gh release create "v0.1.${GITHUB_RUN_NUMBER}-dev" dist/*.apk dist/*.aab \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
             --title "Nexus Vision OS 0.1.${GITHUB_RUN_NUMBER} (development build)" \
             --notes "Development build. $(cat dist/SIGNING.txt) Not yet validated on a physical device."
