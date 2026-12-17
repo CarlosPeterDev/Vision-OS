@@ -135,3 +135,11 @@ jobs:
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
             --title "Nexus Vision OS 0.1.${GITHUB_RUN_NUMBER} (development build)" \
             --notes "Development build. $(cat dist/SIGNING.txt) Not yet validated on a physical device."
+
+  organize-release-assets:
+    needs: release
+    permissions:
+      contents: write
+    uses: ./.github/workflows/organize-release-assets.yml
+    with:
+      release_tag: v0.1.${{ github.run_number }}-dev
