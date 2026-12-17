@@ -1,11 +1,22 @@
 name: Organize latest release assets
 
 on:
+  workflow_call:
+    inputs:
+      release_tag:
+        description: "Exact release tag to organize"
+        required: true
+        type: string
   push:
     branches: [main]
     paths:
       - ".github/workflows/organize-release-assets.yml"
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag to organize (leave empty for latest)"
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -24,8 +35,10 @@ jobs:
         id: release
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
-          tag="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)"
+          tag="${RELEASE_TAG:-$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)}"
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           mkdir -p "$RUNNER_TEMP/release-images"
           if ! gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern '*.png' --dir "$RUNNER_TEMP/release-images"; then
