@@ -57,6 +57,8 @@ object UpdateChecker {
      * told when they are up to date or the check failed.
      */
     suspend fun check(activity: Activity, manual: Boolean = false) {
+        // Debug builds (the screenshot and smoke tests) are never offered a release.
+        if (!manual && activity.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) return
         val latest = withContext(Dispatchers.IO) { withTimeoutOrNull(15_000) { fetchLatest() } }
         if (activity.isFinishing || activity.isDestroyed) return
         when {
