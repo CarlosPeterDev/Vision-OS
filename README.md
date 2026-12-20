@@ -19,12 +19,12 @@ Float glass-like windows in your camera view or immersive virtual places. Reach 
 </div>
 
 <!-- LATEST-RELEASE:START -->
-**Latest version: [v0.1.84-dev](https://github.com/CarlosPeterDev/Vision-OS/releases/tag/v0.1.84-dev)** · released 2026-12-20
+**Latest version: [v0.1.85-dev](https://github.com/CarlosPeterDev/Vision-OS/releases/tag/v0.1.85-dev)** · released 2026-12-20
 
 | File | Size |
 | --- | --- |
-| [NexusVisionOS-0.1.84.aab](https://github.com/CarlosPeterDev/Vision-OS/releases/download/v0.1.84-dev/NexusVisionOS-0.1.84.aab) | 21.2 MB |
-| [NexusVisionOS-0.1.84.apk](https://github.com/CarlosPeterDev/Vision-OS/releases/download/v0.1.84-dev/NexusVisionOS-0.1.84.apk) | 46.6 MB |
+| [NexusVisionOS-0.1.85.aab](https://github.com/CarlosPeterDev/Vision-OS/releases/download/v0.1.85-dev/NexusVisionOS-0.1.85.aab) | 21.2 MB |
+| [NexusVisionOS-0.1.85.apk](https://github.com/CarlosPeterDev/Vision-OS/releases/download/v0.1.85-dev/NexusVisionOS-0.1.85.apk) | 46.6 MB |
 
 The app checks this page for a newer release every time it opens.
 <!-- LATEST-RELEASE:END -->
@@ -239,7 +239,7 @@ Pure logic tests: `./run-core-tests.sh`.
 <!-- RELEASE-SCREENSHOTS:START -->
 ## Screenshots
 
-Screenshots from the **v0.1.84-dev** release. Select any image to open it at full size.
+Screenshots from the **v0.1.85-dev** release. Select any image to open it at full size.
 
 ### Apps · 19 screenshots
 
