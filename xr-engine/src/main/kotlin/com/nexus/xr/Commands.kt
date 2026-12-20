@@ -267,7 +267,11 @@ class VoiceCommands(private val confirmWindowMs: Long = 20_000) {
         const val MAX_REMIND_MINUTES = 7 * 24 * 60
 
         /** Lower case, no punctuation, and Arabic spelling variants folded together. */
-        fun normalize(text: String): String = text.lowercase()
+        fun normalize(text: String): String = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFKC)
+            // Recognisers sometimes add invisible marks or non-breaking spaces around a capitalised word.
+            .replace(Regex("[\\u200B-\\u200F\\u202A-\\u202E\\u2060\\uFEFF]"), "")
+            .replace('\u00A0', ' ').replace('\u2019', '\'')
+            .lowercase(java.util.Locale.ROOT)
             .replace(Regex("[\\u064B-\\u0652\\u0640]"), "")
             .replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ة', 'ه').replace('ى', 'ي')
             .replace("'", "")

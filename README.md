@@ -18,6 +18,17 @@ Float glass-like windows in your camera view or immersive virtual places. Reach 
 
 </div>
 
+<!-- LATEST-RELEASE:START -->
+**Latest version: [v0.1.70-dev](https://github.com/CarlosPeterDev/Vision-OS/releases/tag/v0.1.70-dev)**
+
+| File | Size |
+| --- | --- |
+| [NexusVisionOS-0.1.70.aab](https://github.com/CarlosPeterDev/Vision-OS/releases/download/v0.1.70-dev/NexusVisionOS-0.1.70.aab) | - |
+| [NexusVisionOS-0.1.70.apk](https://github.com/CarlosPeterDev/Vision-OS/releases/download/v0.1.70-dev/NexusVisionOS-0.1.70.apk) | - |
+
+The app checks this page for a newer release every time it opens.
+<!-- LATEST-RELEASE:END -->
+
 ## First look
 
 <table>

@@ -522,4 +522,13 @@ Only install files you trust. Android will ask you to confirm.</string>
     <string name="pair_done">Paired. Open Nexus and press Connect.</string>
     <string name="pair_ready">Paired and connected. Return to Nexus.</string>
     <string name="pair_no_notification">Without notifications, use split screen and type the code below.</string>
+    <string name="update_title">Update available</string>
+    <string name="update_body">A newer version (%1$s) is on GitHub. Download it and open the file to update. Your data is kept.</string>
+    <string name="update_download">Download</string>
+    <string name="update_later">Later</string>
+    <string name="update_current">You have the latest version</string>
+    <string name="update_failed">Could not check for updates</string>
+    <string name="check_updates">Check for updates</string>
+    <string name="set_duck_media">Quiet media while listening</string>
+    <string name="set_duck_media_note">Videos and sounds inside Nexus play quieter while the microphone is on, so they are not heard as speech.</string>
 </resources>

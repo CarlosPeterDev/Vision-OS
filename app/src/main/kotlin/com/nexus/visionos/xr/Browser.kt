@@ -104,11 +104,19 @@ internal class Bookmarks(context: Context) {
     }
 }
 
+/** Script that sets every media element on the page to [level] of the volume the page chose. */
+internal fun duckScript(level: Float): String =
+    "(function(l){window.__nexusDuck=l;function a(e){if(e.__nv===undefined)e.__nv=e.volume;e.volume=Math.max(0,Math.min(1,e.__nv*window.__nexusDuck))}" +
+        "document.querySelectorAll('video,audio').forEach(a);" +
+        "if(!window.__nexusDuckOn){window.__nexusDuckOn=true;document.addEventListener('play',function(ev){if(ev.target&&ev.target.volume!==undefined)a(ev.target)},true)}})($level)"
+
 /** A small tabbed browser. Web content gets no device permissions and no access to files. */
 @SuppressLint("SetJavaScriptEnabled")
 internal fun browser(context: Context, shell: Shell): SpatialApp {
     val bookmarks = Bookmarks(context)
     val tabs = mutableListOf<WebView>()
+    // Web video and audio are played quieter while the microphone listens.
+    MediaDuck.onChange { level -> tabs.toList().forEach { tab -> tab.post { tab.evaluateJavascript(duckScript(level), null) } } }
     var current = 0
     val address = editor(context).apply { isSingleLine = true; hint = context.getString(R.string.address_hint) }
     val pages = FrameLayout(context)
@@ -321,6 +329,7 @@ internal fun browser(context: Context, shell: Shell): SpatialApp {
             override fun onPageFinished(v: WebView, url: String) {
                 if (v === web()) { if (!address.hasFocus()) address.setText(url); refreshStar() }
                 if (shell.settings.saveHistory && url.startsWith("https://")) BrowserData.visited(context, v.title.orEmpty(), url)
+                v.evaluateJavascript(duckScript(MediaDuck.level), null)
                 persist()
             }
         }

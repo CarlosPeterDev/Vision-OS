@@ -111,6 +111,44 @@ jobs:
           print(f"Prepared {len(images)} screenshots across {len([g for g in groups if g[1]])} sections.")
           PY
 
+      - name: Update the latest-release block in the README
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          # Wait until the release shows its final asset list (the APK and AAB are uploaded before this job runs).
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json tagName,name,publishedAt,url,assets > "$RUNNER_TEMP/release.json"
+          python3 <<'PY'
+          import json, os
+          from pathlib import Path
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          rel = json.load(open(os.path.join(os.environ["RUNNER_TEMP"], "release.json")))
+          assets = [a for a in rel["assets"] if a["name"].endswith((".apk", ".aab"))]
+          rows = ["| File | Size |", "| --- | --- |"]
+          for a in sorted(assets, key=lambda a: a["name"]):
+              url = f"https://github.com/{repo}/releases/download/{rel['tagName']}/{a['name']}"
+              rows.append(f"| [{a['name']}]({url}) | {a['size'] / 1048576:.1f} MB |")
+          block = "\n".join([
+              "<!-- LATEST-RELEASE:START -->",
+              f"**Latest version: [{rel['tagName']}]({rel['url']})** · released {rel['publishedAt'][:10]}",
+              "",
+              *rows,
+              "",
+              "The app checks this page for a newer release every time it opens.",
+              "<!-- LATEST-RELEASE:END -->",
+          ])
+          path = Path("README.md")
+          text = path.read_text()
+          start, end = "<!-- LATEST-RELEASE:START -->", "<!-- LATEST-RELEASE:END -->"
+          if start in text and end in text:
+              text = text.split(start, 1)[0] + block + text.split(end, 1)[1]
+          else:
+              anchor = "## First look"
+              text = text.replace(anchor, block + "\n\n" + anchor, 1) if anchor in text else block + "\n\n" + text
+          path.write_text(text)
+          PY
+
       - name: Commit screenshots and README gallery
         run: |
           git config user.name "github-actions[bot]"

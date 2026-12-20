@@ -1703,4 +1703,15 @@ class XrTest {
         assertEquals(VoiceCommand.Do(Act.SHOW_DOWNLOADS), parser.parse("show downloads"))
         assertFalse(AiControl.needsConfirmation(VoiceCommand.Find("a")))
     }
+
+    @Test fun capitalisedAndDecoratedSpeechIsUnderstood() {
+        val c = VoiceCommands()
+        assertEquals(c.parse("go home"), c.parse("Go Home."))
+        assertEquals(c.parse("close all"), c.parse("CLOSE ALL"))
+        assertEquals(c.parse("open notes"), c.parse("Open\u00A0Notes"))
+        assertEquals(c.parse("scroll down"), c.parse("\u200FScroll Down!"))
+        assertEquals(VoiceCommand.Type("Hello World"), c.parse("Type Hello World"))
+        assertEquals(VoiceCommand.Timer(5), c.parse("Set Timer For 5 Minutes"))
+        assertEquals(VoiceCommands.normalize("Don\u2019t"), VoiceCommands.normalize("dont"))
+    }
 }

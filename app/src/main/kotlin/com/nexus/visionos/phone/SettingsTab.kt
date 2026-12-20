@@ -13,6 +13,9 @@ import com.nexus.visionos.MainActivity
 import com.nexus.visionos.PassthroughActivity
 import com.nexus.visionos.R
 import com.nexus.visionos.SettingsActivity
+import com.nexus.visionos.UpdateChecker
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import com.nexus.visionos.VoiceActivity
 import com.nexus.visionos.xr.BrowserData
 import com.nexus.visionos.xr.Dial
@@ -50,7 +53,7 @@ private val INPUT_KEYS = listOf(
     "pressRatio", "releaseRatio"
 )
 private val SOUND_KEYS = listOf("sounds", "spatialSound", "haptics")
-private val VOICE_KEYS = listOf("voiceAutoStart", "voiceOfflineOnly", "wakeWord", "voiceAi", "voiceLanguage", "conversation")
+private val VOICE_KEYS = listOf("voiceAutoStart", "voiceOfflineOnly", "wakeWord", "duckMedia", "voiceAi", "voiceLanguage", "conversation")
 private val BROWSER_KEYS = listOf(
     "saveHistory", "restoreTabs", "desktopSites", "thirdPartyCookies", "searchEngine", "webTextZoom", "homePage"
 )
@@ -210,6 +213,7 @@ private fun MainActivity.categories(): List<Category> {
             flag(R.string.set_voice_start, null, { xr.voiceAutoStart }) { xr.voiceAutoStart = it },
             flag(R.string.set_voice_offline, R.string.set_voice_offline_note, { xr.voiceOfflineOnly }) { xr.voiceOfflineOnly = it },
             flag(R.string.set_wake_word, null, { xr.wakeWord }) { xr.wakeWord = it },
+            flag(R.string.set_duck_media, R.string.set_duck_media_note, { xr.duckMedia }) { xr.duckMedia = it },
             flag(R.string.set_voice_ai, R.string.set_voice_ai_note, { xr.voiceAi }) { xr.voiceAi = it },
             choice(R.string.set_voice_language, { strings(R.array.voice_languages) }, { xr.voiceLanguage }) { xr.voiceLanguage = it },
             flag(R.string.conversation_mode, R.string.set_conversation_note, { xr.conversation }) { xr.conversation = it },
@@ -261,7 +265,11 @@ fun MainActivity.settingsTab(page: LinearLayout) {
     results = page.group()
     fillSettings(results)
     val version = packageManager.getPackageInfo(packageName, 0).versionName
-    page.body(getString(R.string.set_version, version.orEmpty()), size = 13f)
+    page.body(getString(R.string.set_version, version.orEmpty()) + "\n" + getString(R.string.check_updates) + " ›", size = 13f)
+    // Tapping the version line checks GitHub for a newer release right now.
+    page.getChildAt(page.childCount - 1)?.setOnClickListener {
+        lifecycleScope.launch { UpdateChecker.check(this, manual = true) }
+    }
 }
 
 private fun MainActivity.fillSettings(into: LinearLayout) {

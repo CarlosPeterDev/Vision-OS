@@ -104,6 +104,8 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null && !setup.finished && !usedBefore) {
             startActivity(Intent(this, OnboardingActivity::class.java))
         }
+        // Every time the app is opened, look for a newer release on GitHub.
+        if (savedInstanceState == null) lifecycleScope.launch { UpdateChecker.check(this@MainActivity) }
     }
 
     override fun onResume() {

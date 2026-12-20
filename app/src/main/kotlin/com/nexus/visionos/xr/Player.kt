@@ -61,7 +61,14 @@ internal fun playerApp(context: Context, shell: Shell): SpatialApp {
             key(context.getString(R.string.screen_size), 2f) { shell.toggleCinema() }
         }, LinearLayout.LayoutParams(-1, context.px(48)))
     }
-    video.setOnPreparedListener { prepared = true; video.start() }
+    var mediaPlayer: android.media.MediaPlayer? = null
+    MediaDuck.onChange { level -> runCatching { mediaPlayer?.setVolume(level, level) } }
+    video.setOnPreparedListener { mp ->
+        mediaPlayer = mp
+        mp.setVolume(MediaDuck.level, MediaDuck.level)
+        prepared = true
+        video.start()
+    }
     video.setOnCompletionListener { shell.stepVideo(1) }
     video.setOnErrorListener { _, _, _ -> note = context.getString(R.string.media_error); describe(); true }
     var version = -1

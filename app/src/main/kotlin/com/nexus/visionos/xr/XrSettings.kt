@@ -117,6 +117,8 @@ class XrSettings(context: Context) {
     var voiceLanguage by Number(0, 0..2)
     /** Only react to sentences that start with "Nexus". */
     var wakeWord by Bool(false)
+    /** Play in-app video and sound quietly while the microphone is listening. */
+    var duckMedia by Bool(true)
     /** Sentences that are not commands go to the configured AI model as text. */
     var voiceAi by Bool(true)
 

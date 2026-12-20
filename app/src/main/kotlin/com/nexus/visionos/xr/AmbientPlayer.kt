@@ -14,12 +14,14 @@ class AmbientPlayer {
     /** The place being played or made; -1 when silent. Read and written on the main thread. */
     private var wanted = -1
     private var volume = 0f
+    private val duck: (Float) -> Unit = { track?.setVolume(volume * it) }
+    init { MediaDuck.onChange(duck) }
     private val main = android.os.Handler(android.os.Looper.getMainLooper())
 
     fun play(place: Int, level: Float) {
         if (level != volume) {
             volume = level
-            track?.setVolume(level)
+            track?.setVolume(level * MediaDuck.level)
         }
         if (place == wanted || maker.isShutdown) return
         stop()
@@ -47,7 +49,7 @@ class AmbientPlayer {
                 .also {
                     it.write(samples, 0, samples.size)
                     it.setLoopPoints(0, samples.size, -1)
-                    it.setVolume(volume)
+                    it.setVolume(volume * MediaDuck.level)
                     it.play()
                 }
         }.onFailure { Log.w("NexusXR", "Place sound could not start", it) }.getOrNull()

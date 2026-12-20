@@ -499,6 +499,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
     }
 
     override fun onDestroy() {
+        for (who in listOf("listen", "talk", "dictate")) MediaDuck.hold(who, false)
         surfaces.values.forEach { it.release() }
         surfaces.clear()
         nativeSlots.values.forEach { it.session?.release() }
@@ -1708,8 +1709,9 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         voiceNotice = ""
         stopListening()
         dictation?.cancel()
+        MediaDuck.hold("talk", true, settings.duckMedia)
         voice.engine.start(voice.settings.selectedLanguage, continuous = settings.conversation)
-            .invokeOnCompletion { audio.abandonAudioFocusRequest(audioFocus) }
+            .invokeOnCompletion { audio.abandonAudioFocusRequest(audioFocus); MediaDuck.hold("talk", false) }
     }
 
     // ---- InteractionListener ----
@@ -2022,6 +2024,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         voice.engine.cancel() // one user of the microphone at a time
         val audio = getSystemService(AudioManager::class.java)
         if (audio.requestAudioFocus(audioFocus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return
+        MediaDuck.hold("dictate", true, settings.duckMedia)
         dictation = lifecycleScope.launch {
             try {
                 caption.clear()
@@ -2040,6 +2043,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
                 showHud(e.message ?: e.javaClass.simpleName, SystemClock.uptimeMillis() + 4000)
             } finally {
                 audio.abandonAudioFocusRequest(audioFocus)
+                MediaDuck.hold("dictate", false)
                 dictation = null
                 showListening()
             }
@@ -2145,6 +2149,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             { sentence -> captionSentence(sentence); heard(sentence) },
             { reason ->
                 voiceMessage = reason
+                MediaDuck.hold("listen", false)
                 listeningBadge.visibility = View.GONE
                 Log.w("NexusXR", "Voice control stopped: $reason")
                 showHud(reason, SystemClock.uptimeMillis() + 8000)
@@ -2152,6 +2157,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         )
         voiceControl = control
         voiceMessage = ""
+        MediaDuck.hold("listen", true, settings.duckMedia)
         control.start()
         showListening()
         tip("voice", R.string.tip_voice)
@@ -2159,6 +2165,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
     }
 
     private fun stopListening() {
+        MediaDuck.hold("listen", false)
         voiceControl?.stop()
         voiceControl = null
         caption.clear()

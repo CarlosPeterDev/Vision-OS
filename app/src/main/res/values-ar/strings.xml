@@ -522,4 +522,13 @@
     <string name="pair_done">تم الاقتران. افتح Nexus ودوس اتصال.</string>
     <string name="pair_ready">تم الاقتران والاتصال. ارجع لـ Nexus.</string>
     <string name="pair_no_notification">من غير إشعارات، استخدم تقسيم الشاشة واكتب الكود تحت.</string>
+    <string name="update_title">يوجد تحديث</string>
+    <string name="update_body">يوجد إصدار أحدث (%1$s) على GitHub. نزّله وافتح الملف للتحديث. بياناتك محفوظة.</string>
+    <string name="update_download">تنزيل</string>
+    <string name="update_later">لاحقاً</string>
+    <string name="update_current">عندك أحدث إصدار</string>
+    <string name="update_failed">تعذّر البحث عن تحديثات</string>
+    <string name="check_updates">بحث عن تحديثات</string>
+    <string name="set_duck_media">خفض صوت الوسائط أثناء الاستماع</string>
+    <string name="set_duck_media_note">الفيديو والأصوات داخل Nexus تشتغل بصوت أهدى لما الميكروفون يكون شغال، علشان ماتتسمعش كأنها كلام.</string>
 </resources>
