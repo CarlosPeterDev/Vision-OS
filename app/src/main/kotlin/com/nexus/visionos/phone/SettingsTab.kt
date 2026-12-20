@@ -267,8 +267,9 @@ fun MainActivity.settingsTab(page: LinearLayout) {
     val version = packageManager.getPackageInfo(packageName, 0).versionName
     page.body(getString(R.string.set_version, version.orEmpty()) + "\n" + getString(R.string.check_updates) + " ›", size = 13f)
     // Tapping the version line checks GitHub for a newer release right now.
+    val activity = this
     page.getChildAt(page.childCount - 1)?.setOnClickListener {
-        lifecycleScope.launch { UpdateChecker.check(this, manual = true) }
+        lifecycleScope.launch { UpdateChecker.check(activity, manual = true) }
     }
 }
 
