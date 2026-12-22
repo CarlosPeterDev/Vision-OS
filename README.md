@@ -7,6 +7,8 @@
   <a href="https://github.com/CarlosPeterDev/Vision-OS/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/CarlosPeterDev/Vision-OS/build.yml?branch=main&style=for-the-badge&label=BUILD" alt="Build status"></a>
   <img src="https://img.shields.io/badge/Android-10%2B-3ddc84?style=for-the-badge&logo=android&logoColor=white" alt="Android 10 and newer">
   <img src="https://img.shields.io/badge/Platform-ARM64-0ea5e9?style=for-the-badge" alt="ARM64">
+  <img src="https://img.shields.io/github/downloads/CarlosPeterDev/Vision-OS/v0.1.70-dev/NexusVisionOS-0.1.70.apk?style=for-the-badge&label=v0.1.70%20APK%20downloads&logo=android" alt="v0.1.70 APK downloads">
+  <img src="https://img.shields.io/github/downloads/CarlosPeterDev/Vision-OS/v0.1.85-dev/NexusVisionOS-0.1.85.apk?style=for-the-badge&label=Latest%20APK%20downloads&logo=android" alt="Latest APK downloads">
 </p>
 
 **Your Android screen becomes a spatial workspace.**  
